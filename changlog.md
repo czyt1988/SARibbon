@@ -1,5 +1,13 @@
 # 版本更新记录(change log):
 
+## 2026-11-30 -> 2.9.8
+
+- 修复：程序退出时崩溃（访问违例）。`SARibbonPanel` 的私有数据是成员，先于子控件释放；而布局析构里 `QWidgetAction::releaseWidget()` 会把自定义控件摘成顶层窗口，Qt 随之派发 `StyleChange` / `ParentChange`，控件若在这些事件里回查 `panelLayout()`（`SARibbonParamGrid` 会用它清面板的 sizeHint 缓存）就会读到已释放的内存，日志表现为退出瞬间 `DADumpCapture` 写 dump、异常码 `0xC0000005`、调用栈落在 `SARibbonPanel::PrivateData::panelLayout()`。现在面板在自身私有数据销毁前先让参数网格脱离面板（`attachToPanel(nullptr)`），网格收到父对象变化且新父对象不再是面板时也会立即断开。新增 `SARibbonParamGridTest::testPanelDestructionWithGrid` 固化（修复前 Debug 下稳定崩溃）。
+- 调整：大按钮最小宽度比例默认值由 0.75 改为 0.6。两个汉字这类短文本的大按钮此前被最小宽度撑到约 54px（文字只有 24px、图标 22px），现在收紧到约 43px，与图标宽度相称、排布更紧凑；需要旧效果可在 `SARibbonBar` / `SARibbonCategory` / `SARibbonPanel` 任一级调用 `setLargeButtonMinimumWidthRatio(0.75)`。新增 `SARibbonLargeButtonMinWidthTest` 固化「默认紧凑度」与「下限不低于图标宽度」。
+- 构建：合并文件 `src/SARibbon.h` / `src/SARibbon.cpp` 已用 amalgamate 重新生成。
+- 文档：尺寸设置文档（中英文）更新默认值与效果参考。
+- 测试：新增 `SARibbonLargeButtonMinWidthTest`（4 项）与 `SARibbonParamGridTest::testPanelDestructionWithGrid`。
+
 ## 2026-11-20 -> 2.9.7
 
 - 新增：`SARibbonParamGrid` 参数网格控件，把一组「标签 + 控件」参数行排进丝带面板：

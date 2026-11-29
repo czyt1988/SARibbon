@@ -8969,7 +8969,6 @@ constexpr int MIN_BUTTON_WIDTH                  = 16;    ///< 按钮最小宽度
 constexpr int GLOBAL_STRUT_WIDTH                = 2;     ///< 全局尺寸约束宽度
 constexpr int GLOBAL_STRUT_HEIGHT               = 2;     ///< 全局尺寸约束高度
 constexpr qreal LARGE_BUTTON_HEIGHT_FACTOR      = 4.8;   ///< 大按钮高度系数 (相对于行间距)
-constexpr qreal LARGE_BUTTON_MIN_WIDTH_RATIO    = 0.75;  ///< 大按钮最小宽度比例 (相对于高度)
 constexpr int SMALL_BUTTON_HEIGHT_OFFSET        = 2;     ///< 小按钮文本绘制高度偏移
 constexpr qreal TWO_LINE_HEIGHT_FACTOR_DEFAULT  = 2.05;  ///< 两行文本高度系数默认值
 constexpr qreal ONE_LINE_HEIGHT_FACTOR_DEFAULT  = 1.2;   ///< 单行文本高度系数默认值
@@ -9934,7 +9933,12 @@ int SARibbonToolButton::PrivateData::estimateLargeButtonTextWidth(int buttonHeig
 			QRect textRect(0, 0, midWidth, textDrawRectHeight);
 			textRect = fm.boundingRect(textRect, alignment, text);
 
-			if (textRect.height() <= twoLineHeightBudget) {
+			// 接受一个宽度必须同时满足两点：换行后不超过两行，且换行后的文本没有超出试探宽度。
+			// Qt::TextWordWrap 不会在单词内部断行，当某个单词比试探宽度更宽时文本依然只有两行，
+			// 但 boundingRect 返回的矩形会比试探宽度更宽：只看高度会让二分查找一路收缩到
+			// 「单行宽度的一半」，最终按钮比最长单词还窄，单词被截断（issue #163）。
+			// 加上宽度判断后，收缩的下限就是最长单词自身的宽度。
+			if (textRect.height() <= twoLineHeightBudget && textRect.width() <= midWidth) {
 				// 可以在两行内显示，尝试更小的宽度
 				bestWidth = midWidth;
 				maxWidth  = midWidth - 1;
@@ -16268,6 +16272,15 @@ SARibbonPanel::SARibbonPanel(const QString& name, QWidget* parent)
  */
 SARibbonPanel::~SARibbonPanel()
 {
+	// PrivateData 是成员，先于子控件析构；而布局析构里 QWidgetAction::releaseWidget() 会把自定义
+	// 控件 setParent(nullptr)，Qt 随之向控件派发 StyleChange 等事件。控件若在这个窗口里回查
+	// panelLayout()（SARibbonParamGrid 会用量刷新尺寸缓存），读到的就是已经释放的 PrivateData，
+	// 表现为退出程序时崩在 SARibbonPanel::PrivateData::panelLayout()。
+	// 因此在 d_ptr 还活着的时候先让参数网格脱离面板，之后的析构期事件不会再回查面板。
+	const QList< SARibbonParamGrid* > grids = findChildren< SARibbonParamGrid* >();
+	for (SARibbonParamGrid* grid : grids) {
+		grid->attachToPanel(nullptr);
+	}
 }
 
 /**
@@ -19416,7 +19429,16 @@ bool SARibbonParamGrid::event(QEvent* e)
 {
 	SA_D(d);
 	switch (e->type()) {
-	case QEvent::ParentChange:
+	case QEvent::ParentChange: {
+		// 被移出面板时立刻断开（典型场景：面板析构期布局 releaseWidget() 把网格 setParent(nullptr)）。
+		// 不在这里断开的话，随后的 StyleChange 仍会按旧面板回查 panelLayout()，而那时面板的
+		// PrivateData 可能已经释放
+		SARibbonPanel* p = qobject_cast< SARibbonPanel* >(parentWidget());
+		if (d->panel != p) {
+			d->attachToPanel(p);  // p 为 nullptr 即断开与面板的关联
+		}
+		break;
+	}
 	case QEvent::Show:
 	case QEvent::LayoutRequest: {
 		SARibbonPanel* p = qobject_cast< SARibbonPanel* >(parentWidget());
@@ -19550,7 +19572,7 @@ public:
 	QSize panelLargeToolButtonIconSize { 32, 32 };  ///< 记录 panel 的默认大图标大小
 	int wheelScrollStep { 400 };                    ///< 默认滚轮滚动步长
 	qreal buttonMaximumAspectRatio { 1.4 };         ///< 按钮最大宽高比，这个系数决定按钮的最大宽度
-	qreal largeButtonMinimumWidthRatio { 0.75 };    ///< 大按钮最小宽度比例（相对于高度），这个系数决定大按钮的最小宽度
+	qreal largeButtonMinimumWidthRatio { 0.6 };     ///< 大按钮最小宽度比例（相对于高度），这个系数决定大按钮的最小宽度
 	SARibbonPanel::PanelLayoutMode defaultPanelLayoutMode { SARibbonPanel::ThreeRowMode };
 };
 SARibbonCategory::PrivateData::PrivateData(SARibbonCategory* p) : q_ptr(p)
@@ -25727,7 +25749,7 @@ public:
 	bool mEnableTabDoubleClickToMinimumMode { true };            ///< 是否允许tab双击激活ribbon的最小化模式
 	bool mEnableWordWrap { true };                               ///< 是否允许文字换行
 	qreal buttonMaximumAspectRatio { 1.4 };                      ///< 按钮的最大宽高比
-	qreal largeButtonMinimumWidthRatio { 0.75 };                 ///< 大按钮最小宽度比例（相对于高度）
+	qreal largeButtonMinimumWidthRatio { 0.6 };                  ///< 大按钮最小宽度比例（相对于高度）
 	int mUpdateDepth { 0 };                                      ///< 批量更新嵌套深度，>0 时跳过遍历
 	bool mPendingWordWrapChange { false };                       ///< 待刷新的 wordWrap 变更
 	bool mPendingShowPanelTitleChange { false };                 ///< 待刷新的 showPanelTitle 变更

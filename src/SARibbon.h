@@ -162,14 +162,14 @@
  * @def ribbon的数字版本 MAJ.MIN.{PAT}
  */
 #ifndef SA_RIBBON_BAR_VERSION_PAT
-#define SA_RIBBON_BAR_VERSION_PAT 7
+#define SA_RIBBON_BAR_VERSION_PAT 8
 #endif
 
 /**
  * @def 版本号（字符串）
  */
 #ifndef SARIBBON_VERSION
-#define SARIBBON_VERSION "2.9.7"
+#define SARIBBON_VERSION "2.9.8"
 #endif
 
 #endif // SARIBBONVERSIONINFO_H
@@ -1789,9 +1789,9 @@ public:
 		 * 设为0（或负值）则取消按高度计算的最小宽度约束，仅保留icon宽度（加边距）作为下限。
 		 *
 		 * @note Only effective for large buttons; small buttons are not affected. / 仅对大按钮生效，小按钮不受影响
-		 * @default 0.75
+		 * @default 0.6
 		 */
-		qreal largeButtonMinimumWidthRatio { 0.75 };
+		qreal largeButtonMinimumWidthRatio { 0.6 };
 	};
 
 public:
@@ -3094,7 +3094,7 @@ private:
 	QRect mOptionActionBtnGeometry;               ///< optionAction的位置
 	bool mEnableWordWrap { true };                ///< 是否允许文字换行
 	qreal mButtonMaximumAspectRatio { 1.4 };      ///< 按钮的宽高比
-	qreal mLargeButtonMinWidthRatio { 0.75 };     ///< 大按钮最小宽度比例（相对于高度）
+	qreal mLargeButtonMinWidthRatio { 0.6 };      ///< 大按钮最小宽度比例（相对于高度）
 	bool mInDoLayout { false };                   ///< doLayout执行期间为true；子控件show()会让Qt同步activate本布局造成重入，用此标志跳过
 };
 
@@ -3671,7 +3671,8 @@ public:
 	int labelSpacing() const;
 
 	// --- panel integration ---
-	// Attach the grid to a panel, the enclosing panel is resolved automatically when not called
+	// Attach the grid to a panel, the enclosing panel is resolved automatically when not called;
+	// pass nullptr to detach (the panel does it before its own private data goes away)
 	void attachToPanel(SARibbonPanel* panel);
 	// Panel this grid is attached to, may be nullptr
 	SARibbonPanel* panel() const;
