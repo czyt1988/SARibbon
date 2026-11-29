@@ -1302,7 +1302,16 @@ bool SARibbonParamGrid::event(QEvent* e)
 {
     SA_D(d);
     switch (e->type()) {
-    case QEvent::ParentChange:
+    case QEvent::ParentChange: {
+        // 被移出面板时立刻断开（典型场景：面板析构期布局 releaseWidget() 把网格 setParent(nullptr)）。
+        // 不在这里断开的话，随后的 StyleChange 仍会按旧面板回查 panelLayout()，而那时面板的
+        // PrivateData 可能已经释放
+        SARibbonPanel* p = qobject_cast< SARibbonPanel* >(parentWidget());
+        if (d->panel != p) {
+            d->attachToPanel(p);  // p 为 nullptr 即断开与面板的关联
+        }
+        break;
+    }
     case QEvent::Show:
     case QEvent::LayoutRequest: {
         SARibbonPanel* p = qobject_cast< SARibbonPanel* >(parentWidget());

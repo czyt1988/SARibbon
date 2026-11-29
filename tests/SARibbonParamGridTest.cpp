@@ -59,6 +59,7 @@ private Q_SLOTS:
     void testRowBudgetFollowsPanel();
     void testContextCategoryInheritsRibbonStyle();
     void testRibbonStyleReappliedToExistingCategories();
+    void testPanelDestructionWithGrid();
 };
 
 void SARibbonParamGridTest::testAutoLabelColumnWidth()
@@ -367,6 +368,36 @@ void SARibbonParamGridTest::testRibbonStyleReappliedToExistingCategories()
     QVERIFY(!page->isEnableWordWrap());
 }
 
-QTEST_MAIN(SARibbonParamGridTest)
+void SARibbonParamGridTest::testPanelDestructionWithGrid()
+{
+    // 退出崩溃回归：SARibbonPanel 的 PrivateData 是成员，先于子控件释放；而 SARibbonPanelLayout
+    // 析构时 QWidgetAction::releaseWidget() 会把网格 setParent(nullptr)，Qt 随之派发 StyleChange。
+    // 网格若在那个窗口里回查 panel->panelLayout() 去刷尺寸缓存，读到的就是已释放的 PrivateData，
+    // 表现为退出程序时崩在 SARibbonPanel::PrivateData::panelLayout()（Debug 下指针为 0xDD...）。
+    SARibbonPanel* panel      = new SARibbonPanel(QStringLiteral("Params"));
+    // 丝带实际运行时会带主题样式表（SARibbonThemeManager），子控件因此继承 QStyleSheetStyle；
+    // 被 releaseWidget 摘成顶层窗口时样式会变回去，Qt 正是借此派发 StyleChange。这里显式铺一层样式，
+    // 让用例覆盖到「析构期 StyleChange 回调」这条真实路径
+    panel->setStyleSheet(QStringLiteral("QWidget { color: #123456; }"));
+    SARibbonParamGrid* grid   = new SARibbonParamGrid(panel);
+    // 四行参数在 3 行模式下会分成两个列块；面板 PrivateData 释放后行预算取不到，列块划分随之变化，
+    // 网格重算出的总宽与上次通知值不同 —— 崩溃正是发生在「总宽变了就去清面板的 sizeHint 缓存」这一步
+    for (int i = 0; i < 4; ++i) {
+        grid->addRow(QStringLiteral("Row%1").arg(i), makeField(grid));
+    }
+    panel->addLargeWidget(grid);
+    // 真实运行时网格由 showEvent / LayoutRequest 自动挂到面板；这里直接调用公开接口把状态摆好，
+    // 并完成一次列宽通知（此时面板还活着，回调是安全的）
+    grid->attachToPanel(panel);
+    panel->resize(420, 140);
+    QVERIFY(panel->layout() != nullptr);
+    panel->layout()->setGeometry(QRect(0, 0, 420, 140));
+    panel->layout()->activate();
+    QCoreApplication::processEvents();
 
+    delete panel;  // 修复前：这里访问违例，进程直接退出
+    QVERIFY(true);
+}
+
+QTEST_MAIN(SARibbonParamGridTest)
 #include "SARibbonParamGridTest.moc"

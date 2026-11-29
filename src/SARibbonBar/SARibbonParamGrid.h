@@ -144,7 +144,8 @@ public:
     int labelSpacing() const;
 
     // --- panel integration ---
-    // Attach the grid to a panel, the enclosing panel is resolved automatically when not called
+    // Attach the grid to a panel, the enclosing panel is resolved automatically when not called;
+    // pass nullptr to detach (the panel does it before its own private data goes away)
     void attachToPanel(SARibbonPanel* panel);
     // Panel this grid is attached to, may be nullptr
     SARibbonPanel* panel() const;

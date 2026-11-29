@@ -4,6 +4,7 @@
 #include "SARibbonGallery.h"
 #include "SARibbonPanelLayout.h"
 #include "SARibbonPanelOptionButton.h"
+#include "SARibbonParamGrid.h"
 #include "SARibbonToolButton.h"
 #include <QAction>
 #include <QApplication>
@@ -195,6 +196,15 @@ SARibbonPanel::SARibbonPanel(const QString& name, QWidget* parent)
  */
 SARibbonPanel::~SARibbonPanel()
 {
+    // PrivateData 是成员，先于子控件析构；而布局析构里 QWidgetAction::releaseWidget() 会把自定义
+    // 控件 setParent(nullptr)，Qt 随之向控件派发 StyleChange 等事件。控件若在这个窗口里回查
+    // panelLayout()（SARibbonParamGrid 会用量刷新尺寸缓存），读到的就是已经释放的 PrivateData，
+    // 表现为退出程序时崩在 SARibbonPanel::PrivateData::panelLayout()。
+    // 因此在 d_ptr 还活着的时候先让参数网格脱离面板，之后的析构期事件不会再回查面板。
+    const QList< SARibbonParamGrid* > grids = findChildren< SARibbonParamGrid* >();
+    for (SARibbonParamGrid* grid : grids) {
+        grid->attachToPanel(nullptr);
+    }
 }
 
 /**
