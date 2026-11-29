@@ -110,16 +110,16 @@ Result: a compact yet fully functional interface with appropriate panel spacing 
 
 ## Large Button Minimum Width (Compact Layout)
 
-The minimum width of large buttons (buttons created by `addLargeAction`) defaults to **button height × 0.75**.
+The minimum width of large buttons (buttons created by `addLargeAction`) defaults to **button height × 0.6**.
 When the button text is short (e.g., two characters), the text width is smaller than this minimum, so the button
-is stretched to the minimum width and looks wider than necessary.
+width is decided by that lower bound; a larger factor makes such buttons look wider than necessary.
 
-Use `setLargeButtonMinimumWidthRatio` to lower this ratio so short-text buttons shrink to a width close to the icon/text:
+Use `setLargeButtonMinimumWidthRatio` to adjust this ratio:
 
 ```cpp
 SARibbonBar* ribbon = ribbonBar();
 
-// Globally compact: minimum width = button height × 0.4
+// Even more compact: minimum width = button height × 0.4
 ribbon->setLargeButtonMinimumWidthRatio(0.4);
 
 // Remove the height-based lower bound entirely; only the icon width (plus margins) is kept
@@ -130,18 +130,18 @@ ribbon->setLargeButtonMinimumWidthRatio(0.0);
 
 | Value | Behavior |
 |-------|----------|
-| `> 0` | Minimum width = button height × ratio (default 0.75) |
+| `> 0` | Minimum width = button height × ratio (default 0.6) |
 | `<= 0` | No height-based constraint; minimum width = large icon width + margins |
 
 - Only affects large buttons; small/medium buttons are not affected
-- The default value 0.75 is fully backward compatible with previous versions
-- It can also be set per `SARibbonCategory` / `SARibbonPanel` (e.g., `panel->setLargeButtonMinimumWidthRatio(0.3)`)
-  to affect only the buttons within that scope
+- With the default 0.6 a two-character button is no longer stretched to roughly twice its text width, while the
+  lower bound still covers the icon and the left/right margins
+- It can also be set per `SARibbonCategory` / `SARibbonPanel` (e.g., `panel->setLargeButtonMinimumWidthRatio(0.75)`)
+  to affect only the buttons within that scope; use 0.75 to get back the pre-2.9.8 look
 
 !!! tip "Effect Reference"
-    With the default font in three-row mode, a large button labeled with two characters is about 59px wide by default
-    (ratio 0.75); setting the ratio to 0.3 or 0 shrinks it to about 34px, close to the icon width, making the layout
-    noticeably more compact.
+    With the default font in three-row mode, a large button labeled with two characters (icon 22px, text 24px) is about
+    43px wide at the default 0.6, about 54px at 0.75, and about 34px when the ratio is 0.3 or 0 (close to the icon width).
 
 !!! example "Interactive Debugging"
     The "Large Button Min Width Ratio" spin box in the settings dock of `example/MainWindowExample` adjusts this ratio in real time.

@@ -63,7 +63,7 @@ public:
     QSize panelLargeToolButtonIconSize { 32, 32 };  ///< 记录 panel 的默认大图标大小
     int wheelScrollStep { 400 };                    ///< 默认滚轮滚动步长
     qreal buttonMaximumAspectRatio { 1.4 };         ///< 按钮最大宽高比，这个系数决定按钮的最大宽度
-    qreal largeButtonMinimumWidthRatio { 0.75 };    ///< 大按钮最小宽度比例（相对于高度），这个系数决定大按钮的最小宽度
+    qreal largeButtonMinimumWidthRatio { 0.6 };     ///< 大按钮最小宽度比例（相对于高度），这个系数决定大按钮的最小宽度
     SARibbonPanel::PanelLayoutMode defaultPanelLayoutMode { SARibbonPanel::ThreeRowMode };
 };
 SARibbonCategory::PrivateData::PrivateData(SARibbonCategory* p) : q_ptr(p)

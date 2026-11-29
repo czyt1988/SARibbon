@@ -101,7 +101,7 @@ public:
     bool mEnableTabDoubleClickToMinimumMode { true };            ///< 是否允许tab双击激活ribbon的最小化模式
     bool mEnableWordWrap { true };                               ///< 是否允许文字换行
     qreal buttonMaximumAspectRatio { 1.4 };                      ///< 按钮的最大宽高比
-    qreal largeButtonMinimumWidthRatio { 0.75 };                 ///< 大按钮最小宽度比例（相对于高度）
+    qreal largeButtonMinimumWidthRatio { 0.6 };                  ///< 大按钮最小宽度比例（相对于高度）
     int mUpdateDepth { 0 };                                      ///< 批量更新嵌套深度，>0 时跳过遍历
     bool mPendingWordWrapChange { false };                       ///< 待刷新的 wordWrap 变更
     bool mPendingShowPanelTitleChange { false };                 ///< 待刷新的 showPanelTitle 变更

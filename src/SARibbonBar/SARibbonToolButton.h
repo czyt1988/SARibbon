@@ -110,9 +110,9 @@ public:
          * 设为0（或负值）则取消按高度计算的最小宽度约束，仅保留icon宽度（加边距）作为下限。
          *
          * @note Only effective for large buttons; small buttons are not affected. / 仅对大按钮生效，小按钮不受影响
-         * @default 0.75
+         * @default 0.6
          */
-        qreal largeButtonMinimumWidthRatio { 0.75 };
+        qreal largeButtonMinimumWidthRatio { 0.6 };
     };
 
 public:

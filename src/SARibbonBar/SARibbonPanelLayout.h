@@ -191,7 +191,7 @@ private:
     QRect mOptionActionBtnGeometry;               ///< optionAction的位置
     bool mEnableWordWrap { true };                ///< 是否允许文字换行
     qreal mButtonMaximumAspectRatio { 1.4 };      ///< 按钮的宽高比
-    qreal mLargeButtonMinWidthRatio { 0.75 };     ///< 大按钮最小宽度比例（相对于高度）
+    qreal mLargeButtonMinWidthRatio { 0.6 };      ///< 大按钮最小宽度比例（相对于高度）
     bool mInDoLayout { false };                   ///< doLayout执行期间为true；子控件show()会让Qt同步activate本布局造成重入，用此标志跳过
 };
 

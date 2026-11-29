@@ -135,15 +135,15 @@ public:
 
 ## 大按钮最小宽度（紧凑布局）
 
-大按钮（`addLargeAction` 生成的按钮）的最小宽度默认为 **按钮高度 × 0.75**。当按钮文字很短（如两个汉字）时，
-文字宽度会小于这个最小值，按钮被撑到最小宽度，导致按钮显得过宽、布局不够紧凑。
+大按钮（`addLargeAction` 生成的按钮）的最小宽度默认为 **按钮高度 × 0.6**。当按钮文字很短（如两个汉字）时，
+文字宽度会小于这个最小值，按钮宽度就由这个下限决定；系数偏大时按钮会显得过宽、布局不够紧凑。
 
-通过 `setLargeButtonMinimumWidthRatio` 可以调小这个比例，让短文字按钮收缩到贴近文字/图标的宽度：
+通过 `setLargeButtonMinimumWidthRatio` 可以按需要调整这个比例：
 
 ```cpp
 SARibbonBar* ribbon = ribbonBar();
 
-// 全局紧凑：最小宽度 = 按钮高度 × 0.4
+// 更紧凑：最小宽度 = 按钮高度 × 0.4
 ribbon->setLargeButtonMinimumWidthRatio(0.4);
 
 // 完全取消按高度计算的下限，仅以 icon 宽度（加边距）作为最小宽度
@@ -154,17 +154,17 @@ ribbon->setLargeButtonMinimumWidthRatio(0.0);
 
 | 取值 | 行为 |
 |------|------|
-| `> 0` | 最小宽度 = 按钮高度 × 比例（默认 0.75） |
+| `> 0` | 最小宽度 = 按钮高度 × 比例（默认 0.6） |
 | `<= 0` | 取消高度比例约束，最小宽度 = 大图标宽度 + 边距 |
 
 - 仅对大按钮生效，小按钮/中按钮不受影响
-- 默认值 0.75，与旧版本行为完全一致
-- 也可在 `SARibbonCategory` / `SARibbonPanel` 级别单独设置（如 `panel->setLargeButtonMinimumWidthRatio(0.3)`），
-  仅影响该范围内的按钮
+- 默认值 0.6：两个汉字的大按钮不再被撑到文字宽度的两倍左右，同时下限仍把图标和左右边距包住
+- 也可在 `SARibbonCategory` / `SARibbonPanel` 级别单独设置（如 `panel->setLargeButtonMinimumWidthRatio(0.75)`），
+  仅影响该范围内的按钮；想恢复 2.9.7 及更早的观感，把它设为 0.75
 
 !!! tip "效果参考"
-    以默认字体下三行模式为例："打开"两字大按钮默认宽度约 59px（比例 0.75），设为 0.3 或 0 后收缩到约 34px，
-    与图标宽度相当，布局明显更紧凑。
+    以默认字体下三行模式为例："打开"两字大按钮（图标 22px、文字 24px）默认 0.6 时约 43px；设为 0.75 时约 54px；
+    设为 0.3 或 0 后收缩到约 34px，与图标宽度相当。
 
 !!! example "交互式调试"
     运行 `example/MainWindowExample` 示例左侧 dock 的参数设置区，"Large Button Min Width Ratio" 数值框可实时调整此比例并查看效果。
