@@ -1,5 +1,5 @@
 import QtQuick 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // RibbonColorGrid default visual leaf: one swatch per cell of the host's
 // published grid. Geometry authority stays in the C++ host — cell rects, the

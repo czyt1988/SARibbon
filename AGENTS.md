@@ -62,13 +62,11 @@ docs/zh/python-guide/     ← Python绑定文档（中文）
 docs/en/python-guide/     ← Python绑定文档（英文）
 ```
 
-新版本开发在 `dev-2.0` 长期分支进行（原名 `dev-3.0`，2026-12 已改名），版本号为 2.0.0，合并进 master 前不与 `dev`（2.x 维护线）互推。
-
-> 命名历史：架构契约与执行计划写在 `plans/3.0/`、度量对照表在 `docs/3.0/`、迁移指引文件名是 `migration-3.0.md`，这些**路径保留原名**（历史产物，改路径会断链）；正文里的版本号已统一为 2.0。
+3.0 开发在 `dev-3.0` 长期分支进行（版本号 3.0.0），合并进 master 前不与 `dev`（2.x 维护线）互推。
 
 两条线的同步规则：
 
-- `dev`（2.x）发布新版本后，把 `dev` 整体**合并**进 `dev-2.0`（不是 cherry-pick）。目录已重组（`src/SARibbonBar`→`src/core`+`src/widgets`，`example`→`examples/widgets`，`tests`→`tests/widgets`，submodule 上移 `3rdparty/`），合并时按新目录落位，冲突按「新架构优先、2.x 功能语义保留」解决；
+- `dev`（2.x）发布新版本后，把 `dev` 整体**合并**进 `dev-3.0`（不是 cherry-pick）。目录已重组（`src/SARibbonBar`→`src/core`+`src/widgets`，`example`→`examples/widgets`，`tests`→`tests/widgets`，submodule 上移 `3rdparty/`），合并时按新目录落位，冲突按「新架构优先、2.x 功能语义保留」解决；
 - 路径/选项类改名以本分支为准：`src/SARibbonBar/*` 一律落到 `src/widgets/*`，QWindowKit 固定在 `3rdparty/qwindowkit`；
 - 布局引擎相关 fix 在 `dev` 侧只改 `src/SARibbonBar/`，合并时必须手工落到 `src/core/` 的引擎实现，并重跑 `core_PanelLayoutGolden`（必要时 `SARIBBON_GOLDEN_REGEN=1` 刷新基线并在测试注释里写明原因）。
 

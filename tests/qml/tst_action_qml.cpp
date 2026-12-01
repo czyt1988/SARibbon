@@ -254,7 +254,7 @@ void TestActionQml::shortcutTriggersThroughWindow()
     QQmlComponent component(&engine);
     component.setData(R"(
 import QtQuick 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 RibbonBar {
     id: bar
     width: 600
@@ -320,7 +320,7 @@ void TestActionQml::ribbonActionQmlRoute()
     const QString qmlIcon = QUrl::fromLocalFile(iconPath).toString();
     QQmlComponent component(&engine);
     component.setData(QStringLiteral(R"(
-import SARibbon 2.0
+import SARibbon 3.0
 RibbonAction {
     id: cmd
     text: "Paste"
@@ -370,7 +370,7 @@ void TestActionQml::keyboardSpaceTriggers()
     QQmlComponent component(&engine);
     component.setData(R"(
 import QtQuick 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 RibbonBar {
     width: 600
     height: 90
@@ -434,7 +434,7 @@ void TestActionQml::menuPanelSharedCommand()
     QQmlComponent component(&engine);
     component.setData(R"(
 import QtQuick 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 RibbonBar {
     width: 600
     height: 90

@@ -1,12 +1,12 @@
-# SARibbonQml Development Guide (2.0)
+# SARibbonQml Development Guide (3.0)
 
-> Applies to 2.0. SARibbonQml is the new QML front end sharing the same core
+> Applies to 3.0. SARibbonQml is the new QML front end sharing the same core
 > layout engines as the widgets front end.
 
 ## Module Overview
 
 - **Build switch**: `SARIBBON_BUILD_QML=ON` (default OFF)
-- **import**: `import SARibbon 2.0`
+- **import**: `import SARibbon 3.0`
 - **Dependencies**: SARibbonCore + Qt (Core/Gui/Qml/Quick/**QuickControls2** —
   leaf popups use Controls Popup/ToolTip) only — linking
   SARibbonWidgets is FORBIDDEN (dependency matrix red line; the CI combination

@@ -1,6 +1,6 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // Shared ribbon popup menu leaf. Extracted from RibbonToolButton.qml so the
 // button popup, the bar application menu and every nested submenu render the

@@ -1,6 +1,6 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // RibbonColorToolButton default visual leaf. Everything structural is the
 // RibbonToolButton leaf: the same host-published draw rects, the same two-zone

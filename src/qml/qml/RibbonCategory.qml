@@ -1,5 +1,5 @@
 import QtQuick 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // RibbonCategory default visual leaf: the bar's content zone shows through;
 // panel separators are rendered at the x positions the C++ host publishes

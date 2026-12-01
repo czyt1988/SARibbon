@@ -1,6 +1,6 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // RibbonToolButton default visual leaf. Layout mirrors the widgets
 // SARibbonToolButton two modes: Large = icon above centered text (bottom,

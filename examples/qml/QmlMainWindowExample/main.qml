@@ -2,7 +2,7 @@ import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.12
 import QtQuick.Window 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // Mirrors the widgets MainWindowExample main scene: three categories with
 // mixed large/small buttons (icons!), theme switching, a central read-only
@@ -1577,7 +1577,7 @@ ApplicationWindow {
     }
 
     // The customize picker ships as a QML-only leaf inside the module resource,
-    // so an application reaches it by URL: `import SARibbon 2.0` carries the
+    // so an application reaches it by URL: `import SARibbon 3.0` carries the
     // C++ backed types only. It is created on first use and parented to the
     // window — NOTES B59: an object owning popups must never be the root of its
     // own component, and a Popup is no Loader item either.

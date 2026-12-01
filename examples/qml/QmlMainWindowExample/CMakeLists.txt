@@ -18,7 +18,7 @@ set_target_properties(QmlMainWindowExample PROPERTIES
 )
 
 if(NOT TARGET SARibbonQml)
-    find_package(SARibbon 2.0 REQUIRED COMPONENTS Qml)
+    find_package(SARibbon 3.0 REQUIRED COMPONENTS Qml)
 endif()
 target_link_libraries(QmlMainWindowExample PRIVATE SARibbon::Qml Qt${QT_VERSION_MAJOR}::QuickControls2 Qt${QT_VERSION_MAJOR}::Svg)
 # Qt5 lane: the backend constructs QAction objects, which live in QtWidgets

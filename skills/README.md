@@ -27,7 +27,7 @@ Restart the agent session (or trigger its skill reload) after copying.
 
 | Skill | Scope |
 |---|---|
-| `saribbon-qml` | Embedding the QML module (`import SARibbon 2.0`): CMake wiring, type registration, panel/button/gallery composition, dynamic gallery filling, theme bridging, the collapsed-preview embedding contract, frameless windows, the Qt 5.15 compatibility lane, and a testing cookbook. |
+| `saribbon-qml` | Embedding the QML module (`import SARibbon 3.0`): CMake wiring, type registration, panel/button/gallery composition, dynamic gallery filling, theme bridging, the collapsed-preview embedding contract, frameless windows, the Qt 5.15 compatibility lane, and a testing cookbook. |
 
 The widgets front end is not covered by a skill yet; see `examples/widgets`
 and the docs site for that side.

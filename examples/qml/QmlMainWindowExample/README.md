@@ -33,7 +33,7 @@ cmake --build build
 | toolbutton style 面板 | 弹出三模式 × 比例混合：MenuButtonPopup（分区命中）/InstantPopup/DelayedPopup（长按）+ checkable 变体 + 禁用带菜单 | SARibbonMenu 演示 |
 | toolbutton style 面板 | optionAction（右下角对角按钮，点击触发信号） | 面板 optionAction |
 | toolbutton style 面板 | 分隔符（Large 比例独占一列） | addSeparator |
-| widget test 面板 | 控件嵌入：RibbonComboBox（可编辑，带图标 + 标签条四态切换）/RibbonComboBox/RibbonTextField/RibbonCheckBox/RibbonSpinBox（带 `suffixText` 尾随单位标签）——基础控件为**库自带类型**（`RibbonCheckBox` 等五个，`import SARibbon 2.0` 直接可用，无需示例本地包装） | SARibbonCtrlContainer + SARibbonLineWidgetContainer |
+| widget test 面板 | 控件嵌入：RibbonComboBox（可编辑，带图标 + 标签条四态切换）/RibbonComboBox/RibbonTextField/RibbonCheckBox/RibbonSpinBox（带 `suffixText` 尾随单位标签）——基础控件为**库自带类型**（`RibbonCheckBox` 等五个，`import SARibbon 3.0` 直接可用，无需示例本地包装） | SARibbonCtrlContainer + SARibbonLineWidgetContainer |
 | widget test 面板 | 颜色按钮 ×2：Font Color（`ColorUnderIcon`，图标下方色带）+ Fill Color（`ColorFillToIcon`，选中色填充图标框）；点击色带区直接触发 `colorClicked`，点击箭头弹出标准色 + 深浅色板 + 自定义色 + 无颜色项 | SARibbonColorToolButton（color 分类页） |
 | Context Category 面板 | 上下文标签显隐开关（彩色 tab + 色带 + 页面切换） | setContextCategoryVisible |
 | Delete 类别 | 动态面板增删（ListModel+Repeater：移除尾部/插入 0/尾/-1） | removePanel/insertPanel |

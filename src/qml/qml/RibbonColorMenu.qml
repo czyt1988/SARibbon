@@ -1,6 +1,6 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // RibbonColorMenu default visual leaf: a popup holding the title, the theme
 // palette (standard row + shade rows), the optional "no color" row, the custom

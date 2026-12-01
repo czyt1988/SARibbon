@@ -1,7 +1,7 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Templates 2.12 as T
-import SARibbon 2.0
+import SARibbon 3.0
 
 // RibbonTextField: a compact theme-following single-line editor for ribbon
 // panels. Registered from this file as an importable type of the SARibbon

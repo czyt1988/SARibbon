@@ -1,4 +1,4 @@
-# SARibbon简介
+﻿# SARibbon简介
 
 [Click here for English](./readme.md)
 
@@ -112,7 +112,7 @@
 
 ## 构建及使用
 
-SARibbon 2.0 提供两个合并集成文件（`SARibbonCore.h/.cpp` 与 `SARibbonWidgets.h/.cpp`），由 `tools/Amalgamate.sh` 生成（不再随仓库提交）。在 `tools/` 目录运行 `bash Amalgamate.sh` 本地生成，或从 GitHub Release 附件下载。
+SARibbon 3.0 提供两个合并集成文件（`SARibbonCore.h/.cpp` 与 `SARibbonWidgets.h/.cpp`），由 `tools/Amalgamate.sh` 生成（不再随仓库提交）。在 `tools/` 目录运行 `bash Amalgamate.sh` 本地生成，或从 GitHub Release 附件下载。
 
 如果你想编译为动态库，你可以参考下面文档[SARibbon构建说明](./docs/zh/build-guide/build-instructions.md)
 

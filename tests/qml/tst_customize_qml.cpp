@@ -64,7 +64,7 @@ namespace
 /// RibbonAction 声明并绑定到按钮（契约 D1/D6：autoRegister 只收集 action 绑定
 /// 按钮，action 的 objectName 即注册表 key）
 const char* kSceneQml = R"QML(import QtQuick 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 Item {
     width: 900
     height: 320
@@ -115,7 +115,7 @@ Item {
 /// （契约 D6：无 action 的按钮是内容不是命令，行上无 key 因而不可定制；且
 /// autoRegister 本就只遍历主类别行）
 const char* kScopeQml = R"QML(import QtQuick 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 Item {
     width: 900
     height: 320

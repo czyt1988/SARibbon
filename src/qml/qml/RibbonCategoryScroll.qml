@@ -1,5 +1,5 @@
 import QtQuick 2.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // Scroll arrow overlay leaf. It is NOT the category's background leaf: panels are
 // z=0 siblings of that leaf (z=-1), so arrows drawn there would be covered exactly

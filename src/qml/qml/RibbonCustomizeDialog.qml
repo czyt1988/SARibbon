@@ -1,7 +1,7 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.12
-import SARibbon 2.0
+import SARibbon 3.0
 
 // Customize picker dialog (plan-04 WS-C3).
 //

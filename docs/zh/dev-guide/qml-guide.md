@@ -1,11 +1,11 @@
-# SARibbonQml 开发指引（2.0）
+# SARibbonQml 开发指引（3.0）
 
-> 适用版本：2.0。SARibbonQml 是 2.0 新增的 QML 前端，与 widgets 前端共享同一套 core 布局引擎。
+> 适用版本：3.0。SARibbonQml 是 3.0 新增的 QML 前端，与 widgets 前端共享同一套 core 布局引擎。
 
 ## 模块概览
 
 - **构建开关**：`SARIBBON_BUILD_QML=ON`（默认 OFF）
-- **import**：`import SARibbon 2.0`
+- **import**：`import SARibbon 3.0`
 - **依赖**：SARibbonCore + Qt（Core/Gui/Qml/Quick/**QuickControls2**，叶子弹出层用
   Controls 的 Popup/ToolTip），**禁止链接 SARibbonWidgets**（依赖矩阵红线，CI 组合矩阵
   `Widgets=OFF Qml=ON` 验证）
