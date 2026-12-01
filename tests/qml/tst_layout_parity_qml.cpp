@@ -288,18 +288,31 @@ void TestLayoutParityQml::layoutKnobsParity()
     const QString longText  = QStringLiteral("remove application button");
     const QString shortText = QStringLiteral("Paste");
 
-    // 宽高比上限放宽：大按钮允许更宽
+    // 宽高比上限：默认值下文字可能已经放得下（字体窄），也可能已经被压成换行（字体宽），
+    // 因此固定的 2.5 不一定"更宽"——先探一个必然改变 sizeHint 的比例：默认放得下就往小压成
+    // 换行，默认已换行就往大放到单行，两端都不成立才算旋钮没接上
     {
         WidgetsSide w = makeWidgetsButton(longText, SARibbonPanelItem::Large, true);
         QVERIFY(w.button);
         const QSize defaultHint = w.button->sizeHint();
-        w.button->setButtonMaximumAspectRatio(2.5);
-        w.button->invalidateSizeHint();
-        const QSize wHint = w.button->sizeHint();
-        QVERIFY(wHint != defaultHint);
+        qreal probeRatio        = 0.0;
+        QSize wHint;
+        for (const qreal candidate : { 0.5, 4.0 }) {
+            w.button->setButtonMaximumAspectRatio(candidate);
+            w.button->invalidateSizeHint();
+            const QSize hint = w.button->sizeHint();
+            if (hint != defaultHint) {
+                probeRatio = candidate;
+                wHint      = hint;
+                break;
+            }
+        }
+        QVERIFY2(probeRatio > 0.0,
+                 "neither 0.5 nor 4.0 changes the large-button sizeHint for this text/font: "
+                 "the aspect-ratio knob is not wired into the algorithm");
 
         auto q = makeQmlButton(longText, SARibbonQml::RibbonEnums::Large, true, w.largeButtonHeight, 0);
-        q->setButtonMaximumAspectRatio(2.5);
+        q->setButtonMaximumAspectRatio(probeRatio);
         QCOMPARE(q->sizeHint(), wHint);
     }
 
