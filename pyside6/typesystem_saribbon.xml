@@ -11,6 +11,7 @@
     #include "SARibbonBar.h"
     #include "SARibbonCategory.h"
     #include "SARibbonPanel.h"
+    #include "SARibbonParamGrid.h"
     #include "SARibbonPanelItem.h"
     #include "SARibbonToolButton.h"
     #include "SARibbonColorToolButton.h"
@@ -210,6 +211,15 @@
         <replace-default-expression with="SARibbon::Core::SARibbonRowProportion::Large"/>
       </modify-argument>
     </modify-function>
+  </object-type>
+
+  <!-- ============================================================
+       SARibbonParamGrid (QWidget)
+       ============================================================ -->
+  <object-type name="SARibbonParamGrid">
+    <include file-name="SARibbonParamGrid.h" location="global"/>
+    <enum-type name="LabelSides"/>
+    <enum-type name="FlowPolicy"/>
   </object-type>
 
   <!-- ============================================================

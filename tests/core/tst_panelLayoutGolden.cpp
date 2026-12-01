@@ -16,6 +16,12 @@
  * (itemWillSetGeometry / rowIndex / columnIndex) plus panel-level results
  * (sizeHint / columnCount / largeHeight / title geometry / option button geometry).
  * Regenerate with SARIBBON_GOLDEN_REGEN=1 when recording a new baseline.
+ *
+ * @note Baseline refreshed when the 2.x maintenance line (2.9.6) was merged into
+ *       this branch: `SARibbonPanel::largeButtonHeight()` now returns the smaller
+ *       of the widget height and the height used by the current layout pass, so a
+ *       large button's recorded sizeHint height equals its laid-out height. Only
+ *       the `rp=1` sizeHint heights changed; every geometry value is unchanged.
  */
 namespace {
 

@@ -2,7 +2,7 @@
 
 ## 禁止事项
 
-- **禁止读取或修改** `src/SARibbon.cpp` 和 `src/SARibbon.h` — 这是 amalgamate 工具生成的合并文件，所有源码改动应在 `src/widgets/` 与 `src/core/` 下进行，源码改动后，运行`tools/Amalgamate.sh`脚本即可自动更新`src/SARibbon.cpp` 和 `src/SARibbon.h`
+- **禁止读取或修改** `src/SARibbonCore.h/.cpp`、`src/SARibbonWidgets.h/.cpp`（旧名 `src/SARibbon.h/.cpp`）— 这是 amalgamate 工具生成的合并文件，不进仓库；所有源码改动应在 `src/core/`、`src/widgets/`、`src/qml/` 下进行，需要合并文件时运行 `tools/Amalgamate.sh` 重新生成
 - **禁止** `slots`/`signals`/`emit` → 用 `Q_SLOTS`/`Q_SIGNALS`/`Q_EMIT`
 - **禁止** 头文件 public 函数加双语 Doxygen → 仅用单行英文 `///`
 - **禁止** Q_PROPERTY 上加任何注释（分组注释如 `// == Ribbon properties ==` 可以）
@@ -113,13 +113,17 @@ cmake --build --preset=vcpkg-msvc-x64-release
 
 vcpkg 的 `frameless` feature 会自动启用 `SARIBBON_USE_FRAMELESS_LIB`；`qml` feature 会自动启用 `SARIBBON_BUILD_QML`（并连带依赖 `frameless`）。
 
+> `SARIBBON_USE_FRAMELESS_LIB=ON` 时无需单独编译安装 QWindowKit：顶层 CMake 会优先使用 `QWindowKit_DIR`/vcpkg 提供的包，否则直接把 `3rdparty/qwindowkit`（或 `SARIBBON_QWK_SOURCE_DIR` 指定的源码树）作为子目录构建；submodule 未初始化时默认自动执行 `git submodule update --init --recursive`。
+
 ### CMake 选项
 
 | 选项 | 默认值 | 说明 |
 |------|--------|------|
 | `SARIBBON_BUILD_STATIC_LIBS` | OFF | 静态库，ON 时自动定义 `SA_RIBBON_BAR_NO_EXPORT` |
-| `SARIBBON_USE_FRAMELESS_LIB` | OFF | 使用 QWindowKit 无边框方案，需 C++17 和 QWindowKit 库 |
+| `SARIBBON_USE_FRAMELESS_LIB` | OFF | 使用 QWindowKit 无边框方案，需 C++17 和 QWindowKit 库；默认自动编译仓库内 QWindowKit 源码（需 CMake 3.19+），已安装的包可通过 `QWindowKit_DIR` 优先指定 |
 | `SARIBBON_BUILD_QML` | OFF | 构建 SARibbonQml 模块；ON 时强制 `SARIBBON_USE_FRAMELESS_LIB=ON`（QML 模式无本地化无边框回退，必须引入 QWindowKit，其 Quick 组件需可用）。QWK 查找顺序：已安装包 → 3rdparty/qwindowkit 树内自动构建（submodule 初始化后无需单独编译，QWK 随顶层构建一起编译）；两者皆无时配置直接报错。**Qt5/Qt6 双车道（架构契约 D5：Qt6 为基准车道，Qt5 车道 PRIVATE 链 QtWidgets）** |
+| `SARIBBON_QWK_AUTO_INIT_SUBMODULE` | ON | QWindowKit 源码缺失时自动执行 `git submodule update --init --recursive` |
+| `SARIBBON_QWK_SOURCE_DIR` | `3rdparty/qwindowkit` | 无已安装包时使用的 QWindowKit 源码目录，留空则只查找已安装的包 |
 | `SARIBBON_BUILD_EXAMPLES` | ON | 控制是否编译示例程序 |
 | `SARIBBON_ENABLE_SNAPLAYOUT` | OFF | 启用 Windows 11 Snap Layout（仅 frameless 模式有效） |
 | `SARIBBON_INSTALL_IN_CURRENT_DIR` | ON (Windows) | 安装到 `bin_qt{版本}_{编译器}_x{架构}/` |

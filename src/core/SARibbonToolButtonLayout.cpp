@@ -172,11 +172,11 @@ int SARibbonToolButtonLayout::estimateLargeButtonTextWidth(const Input& in, int 
         int maxWidth  = textSize.width();      // 最大宽度（原始宽度）
         int bestWidth = maxWidth;              // 最佳宽度
 
-        // 两行判定基准用单行实测高度而非 lineSpacing：部分字体（如 Microsoft YaHei UI）的
-        // boundingRect 多行高度按单行高度累计（2 行 = 2×单行高），大于 2×lineSpacing，
-        // 用 lineSpacing*2 判定会使二分查找永远判为"超过两行"、宽度退化为单行全宽，
-        // buttonMaximumAspectRatio 宽度上限对这些字体静默失效
-        const int twoLineHeightBudget = 2 * textSize.height() + 2;
+        // 两行判定基准取「单行实测高度×2」与「lineSpacing×2」的较大值再加余量：
+        // 部分字体（如 Microsoft YaHei UI）的多行高度按单行高度累计，而西文/回退字体的
+        // 两行高度接近 2×lineSpacing；只采用其中一个基准，另一类字体的二分查找会永远
+        // 判为“超过两行”，宽度退化为单行全宽，buttonMaximumAspectRatio 上限静默失效
+        const int twoLineHeightBudget = qMax(2 * textSize.height(), 2 * fm.lineSpacing()) + 2;
 
         // 二分查找，最多10次迭代
         for (int i = 0; i < 10; ++i) {
@@ -184,7 +184,12 @@ int SARibbonToolButtonLayout::estimateLargeButtonTextWidth(const Input& in, int 
             QRect textRect(0, 0, midWidth, textHeight);
             textRect = fm.boundingRect(textRect, alignment, in.text);
 
-            if (textRect.height() <= twoLineHeightBudget) {
+            // 接受一个宽度必须同时满足两点：换行后不超过两行，且换行后的文本没有超出试探宽度。
+            // Qt::TextWordWrap 不会在单词内部断行，当某个单词比试探宽度更宽时文本依然只有两行，
+            // 但 boundingRect 返回的矩形会比试探宽度更宽：只看高度会让二分查找一路收缩到
+            // 「单行宽度的一半」，最终按钮比最长单词还窄，单词被截断（issue #163）。
+            // 加上宽度判断后，收缩的下限就是最长单词自身的宽度。
+            if (textRect.height() <= twoLineHeightBudget && textRect.width() <= midWidth) {
                 // 可以在两行内显示，尝试更小的宽度
                 bestWidth = midWidth;
                 maxWidth  = midWidth - 1;

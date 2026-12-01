@@ -1,4 +1,4 @@
-﻿// core set first (nested): all SARibbonCore public headers come in through it
+// core set first (nested): all SARibbonCore public headers come in through it
 #include "SARibbonCoreAmalgamTemplatePublicHeaders.h"
 // Global
 #include "../../src/widgets/colorWidgets/SAColorWidgetsGlobal.h"
@@ -35,6 +35,7 @@
 #include "../../src/widgets/SARibbonPanelOptionButton.h"
 #include "../../src/widgets/SARibbonPanelItem.h"
 #include "../../src/widgets/SARibbonPanelLayout.h"
+#include "../../src/widgets/SARibbonParamGrid.h"
 #include "../../src/widgets/SARibbonPanel.h"
 #include "../../src/widgets/SARibbonCategory.h"
 #include "../../src/widgets/SARibbonCategoryLayout.h"

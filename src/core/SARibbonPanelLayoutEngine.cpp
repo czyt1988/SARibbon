@@ -87,8 +87,10 @@ SARibbonPanelLayoutEngine::Result SARibbonPanelLayoutEngine::layout(QVector< SAR
     // 获取panel的布局模式 3行或者2行
     //  rowcount 是ribbon的行，有2行和3行两种
     const short rowCount = static_cast< short >(input.rowCount);
-    // largeHeight是对应large占比的高度
-    const int largeHeight = qMax(height - mag.bottom() - mag.top() - titleH - titleSpace, 2);  // 大按钮高度不小于2
+    // largeHeight是对应large占比的高度。setrect无效时（布局尚未获得几何）用调用方给的
+    // fallbackHeight 兜底，保证首次sizeHint仍然能按字号推算出合理的大按钮高度
+    const int layoutHeight = (height > 0) ? height : qMax(input.fallbackHeight, 0);
+    const int largeHeight  = qMax(layoutHeight - mag.bottom() - mag.top() - titleH - titleSpace, 2);  // 大按钮高度不小于2
 
     result.largeHeight = largeHeight;
     // sizeHint缓存和大按钮高度绑定：高度变化（panel首次获得真实几何、调整category高度或

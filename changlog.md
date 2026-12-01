@@ -19,6 +19,65 @@
 - 新增：SARibbonQml 模块首版（`import SARibbon 3.0`）：RibbonTheme/RibbonMetrics 单例、RibbonBar/Category/Tab/Panel/ToolButton 结构宿主——C++ 宿主驱动与 widgets 完全相同的 core 布局引擎，QML 只做视觉（examples/qml/QmlMainWindowExample）；
 - 新增：跨前端一致性测试（tests/common 场景双端共享）与 QML 纯净性门禁（禁 QtWidgets/SARibbonWidgets 头）；
 
+---
+
+> 以下为 2.x 维护线（`dev` 分支）的发布记录。2.9.6–2.9.8 已并入本开发线，
+> 对应改动分别落在 `src/widgets/`、`src/core/` 与 `tests/widgets/` 下；
+> 2.9.5 及更早为本分支的起点基线，仅作历史追溯。
+
+## 2026-11-30 -> 2.9.8
+
+- 修复：程序退出时崩溃（访问违例）。`SARibbonPanel` 的私有数据是成员，先于子控件释放；而布局析构里 `QWidgetAction::releaseWidget()` 会把自定义控件摘成顶层窗口，Qt 随之派发 `StyleChange` / `ParentChange`，控件若在这些事件里回查 `panelLayout()`（`SARibbonParamGrid` 会用它清面板的 sizeHint 缓存）就会读到已释放的内存，日志表现为退出瞬间 `DADumpCapture` 写 dump、异常码 `0xC0000005`、调用栈落在 `SARibbonPanel::PrivateData::panelLayout()`。现在面板在自身私有数据销毁前先让参数网格脱离面板（`attachToPanel(nullptr)`），网格收到父对象变化且新父对象不再是面板时也会立即断开。新增 `SARibbonParamGridTest::testPanelDestructionWithGrid` 固化（修复前 Debug 下稳定崩溃）。
+- 调整：大按钮最小宽度比例默认值由 0.75 改为 0.6。两个汉字这类短文本的大按钮此前被最小宽度撑到约 54px（文字只有 24px、图标 22px），现在收紧到约 43px，与图标宽度相称、排布更紧凑；需要旧效果可在 `SARibbonBar` / `SARibbonCategory` / `SARibbonPanel` 任一级调用 `setLargeButtonMinimumWidthRatio(0.75)`。新增 `SARibbonLargeButtonMinWidthTest` 固化「默认紧凑度」与「下限不低于图标宽度」。
+- 构建：合并文件 `src/SARibbon.h` / `src/SARibbon.cpp` 已用 amalgamate 重新生成。
+- 文档：尺寸设置文档（中英文）更新默认值与效果参考。
+- 测试：新增 `SARibbonLargeButtonMinWidthTest`（4 项）与 `SARibbonParamGridTest::testPanelDestructionWithGrid`。
+
+## 2026-11-20 -> 2.9.7
+
+- 新增：`SARibbonParamGrid` 参数网格控件，把一组「标签 + 控件」参数行排进丝带面板：
+  - 三列制（前标签 | 控件 | 后标签）：`addRow()` 支持只有控件、前置标签、双侧标签，也可用 `LabelSides` 显式指定标签侧；`addSpanRow()` 增加跨列提示行；
+  - 所有行共享同一个标签列宽与控件列宽，标签与控件左边界齐平；自动标签列宽按列块内最长标签计算并限制在可设置的范围内，每个列块各自计算，短标签列块不会被另一列块的长标签撑宽；`setLabelSpacing()` 调整标签与控件的间距；
+  - 行数超出面板行预算时自动横向分列：`ceil(行数 / 面板行数)` 个列块，`FlowPolicy` 可选均衡摊分（默认）或先填满一列；跨列行与普通行一起参与分列，横跨它所在的列块，只含跨列行的列块按内容定宽；
+  - 行高跟随面板行网格（3 行面板里的 2 行网格占前两行、第三行留空，与相邻面板的小项对齐），控件垂直居中不拉伸；不在面板里时退化为自然行高；
+  - 跟随 `SARibbonBar::panelLayoutMode` 自动重排，宽度变化时清面板的 sizeHint 缓存；可用 `attachToPanel()` 手动挂接，也可按父控件自动解析所属面板。
+- 新增：`SARibbonBar::panelLayoutMode` 属性补上 `panelLayoutModeChanged` 通知信号（参数为 `SARibbonPanel::PanelLayoutMode`）。面板行数变化时通知嵌入控件，嵌入控件可在同一次布局中先更新 `sizeHint()`，避免二次重排；批量切换样式（`setRibbonStyle`）时在 `endUpdate` 重排之前只发一次。
+- 新增：标题栏图标点击控制——`SARibbonTitleIconWidget::setClickEnabled()` / `isClickEnabled()` 可完全禁用图标点击，`setMenuEnabled()` / `isMenuEnabled()` 可关闭内置窗口控制菜单；关闭内置菜单后点击图标发射 `titleIconClicked(int button, const QPoint& globalPos)` 信号，由使用方接管点击行为（例如弹出自己的菜单）。
+- 修复：上下文标签（context category）与在样式设置之后新建的 category 不继承当前丝带样式。`setRibbonStyle()` 的批量 setter 只在值变化时才排 pending，若 bar 的值早已等于目标值（样式在 category 创建前设置、插件随后添加上下文标签），新页面会一直沿用默认的 3 行 + 文字换行，2 行样式下表现为文字换行、行高错乱。现在抽出 `applyRibbonStyleToCategory()`，插入分类、上下文分类显示与 `setRibbonStyle()` 末尾统一走它下发，并在 `setRibbonStyle()` 末尾对所有 category 再完整下发一次。
+- 修复：`SARibbonApplicationWidget` 在程序启动时自动弹出——父窗口未显示时创建的子控件会在父窗口显示时被一并显示，且尺寸停留在显示前的旧几何（不再是 `setWidthRatio` 设定的 2/3 宽度、全高）。现在构造与 `SARibbonMainWindow::setApplicationWidget` 绑定后都保持隐藏，仅在点击应用按钮时显示；事件过滤器改为读取父窗口当前尺寸并响应 `WindowStateChange`，最大化/还原时面板尺寸不再滞后。
+- 构建：PyQt5 / PyQt6 / PySide6 三套 Python 绑定补齐 `SARibbonParamGrid`（sip 定义、`pyproject` 头/源列表、PySide6 typesystem 与 CMake 列表）。
+- 构建：合并文件 `src/SARibbon.h` / `src/SARibbon.cpp` 已用 amalgamate 重新生成，含参数网格、标题图标点击配置 API、`panelLayoutModeChanged` 等 2.9.6 之后的全部改动。
+- 文档：新增参数网格中英文文档（`docs/zh|en/use-guide/parameter-grid.md`：三列制模型、标签列宽算法、行数自适应与分列示意、API 速查）并挂到 mkdocs nav；`layout-of-SARibbon.md` 的三种占位段落补「参数网格」交叉引用；标题栏文档补点击/菜单控制说明与示例。
+- 示例：`MainWindowExample` 增加参数网格演示面板（通道 / 窗函数 / 幅值口径 / 频率分辨率 + 跨列提示行），切换 3 行 / 2 行 / 1 行样式可见自动分列。
+- 测试：新增 `SARibbonParamGridTest`（列宽、对齐、分列、重叠、跨列行、面板行模式跟随、样式继承等 20 项）与 `SARibbonTitleIconMenuTest`。
+
+## 2026-10-21 -> 2.9.6
+
+- 新增：`SARibbonApplicationWidget` 应用窗口能力增强，配合 `SARibbonMainWindow::setApplicationWidget` 可快速实现 Office Backstage 式应用面板：
+  - `setWidthRatio`：应用窗口宽度按父窗口比例显示（如 2/3 宽、贴左边缘伸出），默认 1.0 保持完全覆盖的既有行为不变；
+  - `setMaskWidgetEnabled` / `setMaskColor`：可选半透明遮罩盖住父窗口剩余区域（默认关闭；颜色默认半透明黑），点击遮罩关闭应用窗口，Escape 键关闭行为保持不变；
+  - `setAnimationEnabled` / `setAnimationDuration`：显示时应用窗口从左侧滑入、遮罩同步淡入（默认开启，250 毫秒，OutCubic 缓动），关闭时立即隐藏；
+  - `SARibbonMainWindow::setApplicationWidget`：把应用窗口绑定到应用按钮，点击按钮自动切换显示/隐藏（此前需要用户手写 connect；应用按钮绑定应用窗口后不应再挂弹出菜单）；
+  - 合并版（SARibbon.h / SARibbon.cpp）已用 amalgamate 工具同步重新生成。
+- 新增：系统窗口按钮（最小化/最大化/关闭）图元改为 `SARibbonSystemToolButton::paintEvent` 中代码绘制，线宽 1 逻辑像素，任意 DPI 下保持清晰；按钮几何参照 Windows 11 原生标题栏按钮比例（约按钮尺寸的 36%），最大化按钮的 checked 状态绘制还原双框，关闭按钮悬停/按下时红底白字。新增 `glyphColor` 属性（QSS 中为 `qproperty-glyphColor`），颜色无效时按所属主窗口的 ribbon 主题自动推导；6 个主题模板移除 `Titlebar_*.svg` 的 image 规则，10 个调色板新增 `titlebar-icon` token，修复 Office 2021 Dark 等暗色主题下黑色图标贴黑底不可见的问题。
+- 新增：补齐 49 条中英文翻译（覆盖功能区自定义与窗口按钮）。
+- 修复 #160：隐藏全部分类后新增/显示分类时页面不同步。`QTabBar` 在标签栏从空变为非空时会在 `insertTab()` 内部同步发出 `currentChanged`，而分类指针在 `insertTab()` 之后才写入 `tabData`，导致 `onCurrentRibbonTabChanged` 解析不到分类并提前返回，stacked widget 停留在旧页面；此后 `currentIndex` 已等于目标索引，`setCurrentIndex` 不再发信号，状态无法自行恢复。新增 `PrivateData::syncCurrentCategory()`，在 `insertCategoryPage`、`setCategoriesVisible`、`showContextCategory`、`setCurrentIndex` 和 `raiseCategory` 中补齐页面同步，并补充两个回归测试覆盖隐藏后新增/显示分类的场景。
+- 修复：`SARibbonColorToolButton` 色块显示异常：
+  - 高 DPI（dpr ≥ 1.5）下色块消失、图标被撑大压住色块：QPainter 在已设置 devicePixelRatio 的 QPixmap 上绘制时会自动按 dpr 缩放，而色块合成按设备像素计算坐标，形成二次放大。现在全程使用逻辑像素计算，并移除 `createColorIcon` 中多余的 `painter.scale`；布局改为图标等比缩放后底部对齐，色块紧随其下、与图标下边缘保持 1 像素间隔，色块宽度与图标同宽；
+  - 3 行模式下色块被裁剪：色块原先被合成为比图标槽更大的 pixmap，而 `drawItemPixmap` 不缩放，按钮变矮后超出部分（即底部色块）被裁掉。改为严格合成到图标槽尺寸；
+  - 大按钮模式下色块固定 5px、比例过小不明显：色块高度改为随图标等比缩放（最小 3px、不超过图标一半）；
+  - 合成 pixmap 与颜色图标均设置 devicePixelRatio，色块缓存 key 加入 dpr，跨不同 DPI 屏幕时正确失效。
+- 修复：225% 等非整数屏幕上大按钮文字不换行、按钮被拉宽后溢出可见区，面板标题被挤出。根因是字体/DPI 变化后 panel 控件可能保留旧字号对应的高度，而 panel 布局已经按更小的可见矩形排布，大按钮的换行阈值读取控件高度时按偏大的旧高度判定“单行放得下”。现在换行判断改用「控件高度与布局实际高度的较小值」，字体变化时强制 ribbon/category 重新布局，绘制矩形也会在字体/DPI 变化后的首次绘制前重算；已由 `SARibbonLargeButtonAspectRatioTest::testWrapUsesLayoutHeightWhenWidgetIsTaller` 固化。
+- 修复：部分字体（Windows 下的回退字体等）两行文字的 boundingRect 高度接近 2×lineSpacing，而大按钮换行判定的两行预算只按「单行高度×2+2」计算，导致二分查找永远判定“超过两行”、宽度退化为单行全宽，`buttonMaximumAspectRatio` 上限静默失效。现在两行预算取「单行高度×2」与「lineSpacing×2」的较大值。
+- 修复：`QEvent::DevicePixelRatioChange` 自 Qt 6.6 才引入，原判断写成 6.2，导致 Qt 6.2–6.5 编译失败（#158，感谢 @CokeStudios）。
+- 构建：适配 macOS 26 SDK 移除 `AGL.framework`。Qt 6.8 及更早版本的 `FindWrapOpenGL.cmake` 仍会链接 AGL，导致 `ld: framework 'AGL' not found`；CMake 现在会在 SDK 缺少 AGL 时把 Qt 的 `WrapOpenGL_AGL` 指向 SDK 内已有的 `OpenGL.framework`（Qt 6.9 起不再依赖 AGL，此处理自动失效）。
+- 测试：`SARibbonToolButtonColorTest` 的颜色断言改为纯离屏 `grab()` 渲染，不再创建/显示窗口、不参与焦点链；`:hover` 断言在无头平台（offscreen/minimal）跳过。此前在 Qt5 的 GitHub Actions 无头环境下，带 QSS 的按钮在窗口析构清理焦点时会崩溃（signal 11）。
+- 构建：开启 `SARIBBON_USE_FRAMELESS_LIB` 后不再需要先单独编译安装 QWindowKit。顶层 CMake 会优先使用 `QWindowKit_DIR`/vcpkg 提供的包，否则直接把 `src/SARibbonBar/3rdparty/qwindowkit` 作为子目录编译；子模块未初始化时自动执行 `git submodule update --init --recursive`（可用 `SARIBBON_QWK_AUTO_INIT_SUBMODULE=OFF` 关闭）。QWindowKit 的输出目录与 SARibbon 统一，`cmake --install` 的安装布局与原来的两步法一致；内置 QWindowKit 更新到上游最新版本（1.5.0 发布前的提交）。
+- 构建：示例和测试编译完成后会自动把 QWindowKit 的运行时库复制到自身输出目录（Windows），修复使用已安装的 QWindowKit 包时从 Qt Creator 直接运行示例弹出「缺少 QWKWidgets.dll」的问题：Windows 没有 RPATH，DLL 留在安装目录时进程找不到。逻辑封装在 `cmake/SARibbonQwkDeploy.cmake` 的 `saribbon_deploy_qwindowkit_runtime()`，源码构建与安装包两种来源行为一致；静态链接 QWindowKit 时不产生多余命令。（3.0 开发线说明：树内构建已把 QWK 与 SARibbon 的输出目录统一到同一 bin，该复制步骤仅在「使用已安装的 QWK 包」场景有用；本次并入未迁移该脚本，留待 QWK 安装包路线在 3.0 上重新落地时一并处理。）
+- 构建：没有 Qt 3D 模块的 Qt 也能配置编译，Qt 3D 示例只在模块可用时构建。
+- 构建：MSVC 统一使用 `/utf-8` 解析源码，避免英文代码页的 CI 机器上中文字面量触发 C2001/C1057。
+- CI：新增 Dependabot 依赖自动升级配置（GitHub Actions 与文档依赖）；升级全部 GitHub Actions；mkdocs-material 升级到 9.8.0 修复 CVE-2026-73295，并固定 mkdocs-with-pdf 与 pymdown-extensions 版本；文档站在针对 master 的 PR 上参与构建校验（不部署）。
+
 ## 2026-09-16 -> 2.9.5
 
 - Fix #118：跨屏拖动到另一台显示器或改变系统缩放比例后，窗口右上角的最小化/最大化/关闭按钮可能停留在旧位置；现在窗口所在屏幕或缩放比例变化时会自动重新定位，主屏幕切换时也会同步刷新；

@@ -551,7 +551,13 @@ bool SARibbonPanelLayout::isDirty() const
  */
 void SARibbonPanelLayout::updateGeomArray()
 {
-    updateGeomArray(geometry());
+    // 优先使用最近一次setGeometry传入的矩形：QLayout::geometry()在部分路径下可能返回无效矩形，
+    // 而布局高度必须与真正排布子控件时使用的高度保持一致
+    if (mLastLayoutRect.width() > 0 && mLastLayoutRect.height() > 0) {
+        updateGeomArray(mLastLayoutRect);
+    } else {
+        updateGeomArray(geometry());
+    }
 }
 
 /**
@@ -838,6 +844,8 @@ void SARibbonPanelLayout::updateGeomArray(const QRect& setrect)
     input.titleSpace            = mTitleSpace;
     input.fontMetrics           = panel->fontMetrics();
     input.previousSizeHintWidth = mSizeHint.width();
+    // setrect 无效时引擎用 panel 控件高度兜底（2.x 行为：首次 sizeHint 需按字号推算大按钮高度）
+    input.fallbackHeight        = panel->height();
 
     QVector< SARibbon::Core::SARibbonAbstractLayoutItem* > items;
     items.reserve(mItems.size());
@@ -851,6 +859,8 @@ void SARibbonPanelLayout::updateGeomArray(const QRect& setrect)
     mSizeHint               = r.sizeHint;
     mColumnCount            = r.columnCount;
     mLargeHeight            = r.largeHeight;
+    // 本次大按钮高度是否来自一次有效尺寸的布局（2.9.7：大按钮 minW 不能基于无效几何推算）
+    mHasLayoutGeometry      = (setrect.width() > 0 && setrect.height() > 0);
     mTitleLabelGeometry     = r.titleGeometry;
     mOptionActionBtnGeometry = r.optionBtnGeometry;
     // 2.x 行为保持：RTL 分支里对齐 label（widget 操作留适配器，每次布局都会执行）
@@ -1318,6 +1328,16 @@ int SARibbonPanelLayout::largeButtonHeight() const
     return mLargeHeight;
 }
 
+/**
+ * @brief Checks whether largeButtonHeight() comes from a real layout pass / 判断大按钮高度是否来自一次有效布局
+ *
+ * @return true if the layout has been laid out with a valid size / 布局已按有效尺寸完成排布时返回true
+ */
+bool SARibbonPanelLayout::hasLayoutGeometry() const
+{
+    return mHasLayoutGeometry;
+}
+
 void SARibbonPanelLayout::setGeometry(const QRect& rect)
 {
     // 重入守卫：doLayout()对子控件执行show()时，QWidgetPrivate::setVisible会同步invalidate
@@ -1346,6 +1366,7 @@ void SARibbonPanelLayout::setGeometry(const QRect& rect)
     if (rect.width() <= 0 || rect.height() <= 0) {
         return;
     }
+    mLastLayoutRect = rect;
     QLayout::setGeometry(rect);
     mDirty = false;
     updateGeomArray(rect);

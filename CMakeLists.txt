@@ -21,6 +21,8 @@ option(SARIBBON_BUILD_TESTS "build unit tests" OFF)
 option(SARIBBON_USE_FRAMELESS_LIB "Using the QWindowKit library as a frameless solution" OFF)
 # windows11的snap layout效果，仅在SARIBBON_USE_FRAMELESS_LIB=ON时生效
 option(SARIBBON_ENABLE_SNAPLAYOUT "Whether to enable the Snap Layout effect in Windows 11, this option only takes effect when SARIBBON_USE_FRAMELESS_LIB=ON" OFF)
+# QWindowKit源码缺失时是否自动执行git submodule update --init --recursive
+option(SARIBBON_QWK_AUTO_INIT_SUBMODULE "Initialize the QWindowKit submodule automatically when its source is missing" ON)
 # 是否产生安装/导出规则；add_subdirectory嵌入场景可设OFF避免污染宿主工程的install/export
 option(SARIBBON_INSTALL "Whether to generate install and export rules" ON)
 # 在当前目录安装，此操作会让库安装在当前目录下，新建类似bin_qt5.14.2_msvc_x64这样的文件夹，否则就安装到默认位置，windows的默认位置一般位于C:\Program Files
@@ -69,6 +71,31 @@ endif()
 
 # load Qt library, minimum version required is 5.15
 # cn:Qt库加载,最低版本要求为5.12
+# macOS 26 SDK 移除了 AGL.framework（运行时仍保留），而 Qt 6.8 及更早版本的
+# FindWrapOpenGL.cmake 会在 Apple 平台上链接 AGL，导致 ld 报 "framework 'AGL' not found"。
+# Qt 的 find_library(WrapOpenGL_AGL NAMES AGL) 在系统里找不到 SDK 内的 framework，
+# 这里按 Qt 的查找逻辑预置该缓存变量指向 SDK 内已有的 OpenGL.framework（已链接，重复无害）；
+# Qt 6.9 起不再链接 AGL，此段对更新版本是空操作。
+if(APPLE)
+    set(_SARIBBON_MACOS_SDK_PATH "${CMAKE_OSX_SYSROOT}")
+    if(NOT IS_ABSOLUTE "${_SARIBBON_MACOS_SDK_PATH}")
+        execute_process(
+            COMMAND xcrun --show-sdk-path
+            OUTPUT_VARIABLE _SARIBBON_MACOS_SDK_PATH
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+    endif()
+    if(_SARIBBON_MACOS_SDK_PATH
+       AND NOT EXISTS "${_SARIBBON_MACOS_SDK_PATH}/System/Library/Frameworks/AGL.framework"
+       AND NOT DEFINED CACHE{WrapOpenGL_AGL})
+        set(WrapOpenGL_AGL "${_SARIBBON_MACOS_SDK_PATH}/System/Library/Frameworks/OpenGL.framework"
+            CACHE FILEPATH "AGL.framework is absent from the macOS SDK; use OpenGL.framework for Qt's WrapOpenGL")
+        message(STATUS "AGL.framework not found in macOS SDK, WrapOpenGL will link OpenGL.framework instead")
+    endif()
+    unset(_SARIBBON_MACOS_SDK_PATH)
+endif()
+
 set(SARIBBON_MIN_QT_VERSION 5.12)
 find_package(QT NAMES Qt6 Qt5 COMPONENTS Core Widgets Svg REQUIRED)
 if(SARIBBON_BUILD_QML)
@@ -151,7 +178,9 @@ if(MSVC)
     # /utf-8：源文件按 UTF-8（无 BOM）保存，中文注释在本地代码页（GBK）下会被
     # 误解析——注释尾字节 0x5C 还会发生行拼接吞掉下一行，连带吞掉命名空间右括号，
     # 让后续 Qt 头文件声明落入项目命名空间（表现为 SARibbon::QSet 之类的连锁
-    # C2039）。Qt6 的 CMake 包自带 /utf-8，Qt5 没有，必须在工程里显式补上
+    # C2039）。Qt6 的 CMake 包自带 /utf-8，Qt5 没有，必须在工程里显式补上。
+    # 另一条独立理由：测试/示例中存在中文窄字符串字面量，缺省按系统代码页解析
+    # 会在非中文代码页的 CI（windows-latest）上产生 C2001/C1057 编译错误
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /wd4819 /utf-8")
     # Qt 6.5.3 的 qvarlengtharray.h 使用了 stdext::unchecked_array_iterator，
     # 新版 MSVC STL 在 C++17 模式下不再声明 stdext 命名空间（_HAS_AUTO_PTR_ETC=0）
@@ -181,14 +210,20 @@ endif()
 
 # QWindowKit的依赖
 # QWindowKit的查找顺序：
-# 1. 用户通过-DQWindowKit_DIR指定的路径
+# 1. 用户通过-DQWindowKit_DIR指定的路径（或vcpkg提供的包）
 # 2. 项目本地安装目录 (bin_qtX.X.X_compiler_platform/lib/cmake/QWindowKit)
 # 3. 系统默认安装路径
-# 4. 3rdparty/qwindowkit submodule 树内构建（上述查找均未命中且 submodule 已初始化时
-#    自动触发：QWK 与 SARibbon 同一次构建一起编译链接，无需分开安装）
+# 4. 仓库内源码（默认 3rdparty/qwindowkit submodule，可用 SARIBBON_QWK_SOURCE_DIR
+#    指向别处的源码树）树内构建：上述查找均未命中且源码已就绪时自动触发，
+#    QWK 与 SARibbon 同一次构建一起编译链接，无需分开安装
 # 对于开发者，可以在配置时指定路径：
 # cmake -DQWindowKit_DIR={path-to-qwindowkit/lib/cmake/QWindowKit}
 if(_SARIBBON_USE_FRAMELESS_LIB)
+    # 树内构建的源码目录：默认是 submodule 位置，允许用户改写以复用别处的源码树
+    set(_SARIBBON_QWK_SUBMODULE_DIR "${CMAKE_CURRENT_LIST_DIR}/3rdparty/qwindowkit")
+    set(SARIBBON_QWK_SOURCE_DIR "${_SARIBBON_QWK_SUBMODULE_DIR}"
+        CACHE PATH "QWindowKit source tree used when no installed package is found")
+
     # 明确记录尝试查找的路径
     set(_qwk_search_paths)
 
@@ -262,10 +297,47 @@ if(_SARIBBON_USE_FRAMELESS_LIB)
         endif()
     endif()
 
-    if(NOT QWindowKit_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/qwindowkit/CMakeLists.txt")
-        # ---- 树内兜底：把 3rdparty/qwindowkit submodule 直接编进本次构建 ----
+    # 树内构建的源码目录下还需要 qmsetup/syscmdline 两层嵌套子模块，缺任何一个都视为未就绪
+    set(_SARIBBON_QWK_SUBMODULE_READY TRUE)
+    if(NOT EXISTS "${SARIBBON_QWK_SOURCE_DIR}/CMakeLists.txt"
+       OR NOT EXISTS "${SARIBBON_QWK_SOURCE_DIR}/qmsetup/CMakeLists.txt"
+       OR NOT EXISTS "${SARIBBON_QWK_SOURCE_DIR}/qmsetup/src/syscmdline/CMakeLists.txt")
+        set(_SARIBBON_QWK_SUBMODULE_READY FALSE)
+    endif()
+
+    # 子模块未初始化时自动执行git submodule update（下载ZIP的用户没有.git，只能手工提供源码）
+    if(NOT QWindowKit_FOUND
+       AND SARIBBON_QWK_AUTO_INIT_SUBMODULE
+       AND "${SARIBBON_QWK_SOURCE_DIR}" STREQUAL "${_SARIBBON_QWK_SUBMODULE_DIR}"
+       AND NOT _SARIBBON_QWK_SUBMODULE_READY)
+        find_package(Git QUIET)
+        if(Git_FOUND AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/.git")
+            message(STATUS "QWindowKit source not found, running: git submodule update --init --recursive")
+            execute_process(
+                COMMAND "${GIT_EXECUTABLE}" submodule update --init --recursive
+                WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
+                RESULT_VARIABLE _SARIBBON_QWK_SUBMODULE_RESULT
+                OUTPUT_VARIABLE _SARIBBON_QWK_SUBMODULE_OUTPUT
+                ERROR_VARIABLE _SARIBBON_QWK_SUBMODULE_ERROR
+            )
+            if(NOT _SARIBBON_QWK_SUBMODULE_RESULT EQUAL 0)
+                message(WARNING "git submodule update failed (${_SARIBBON_QWK_SUBMODULE_RESULT}):\n${_SARIBBON_QWK_SUBMODULE_ERROR}")
+            endif()
+            # 子模块就绪性重算：上一段判定的 FALSE 只代表执行前的状态
+            if(EXISTS "${SARIBBON_QWK_SOURCE_DIR}/CMakeLists.txt"
+               AND EXISTS "${SARIBBON_QWK_SOURCE_DIR}/qmsetup/CMakeLists.txt"
+               AND EXISTS "${SARIBBON_QWK_SOURCE_DIR}/qmsetup/src/syscmdline/CMakeLists.txt")
+                set(_SARIBBON_QWK_SUBMODULE_READY TRUE)
+            endif()
+        else()
+            message(STATUS "Git or .git not found, skip automatic QWindowKit submodule initialization")
+        endif()
+    endif()
+
+    if(NOT QWindowKit_FOUND AND _SARIBBON_QWK_SUBMODULE_READY)
+        # ---- 树内兜底：把仓库内 QWindowKit 源码直接编进本次构建 ----
         # 用户无需先到 3rdparty/ 单独编译安装：打开顶层 CMakeLists.txt 一次构建即可
-        message(STATUS "QWindowKit not installed - building bundled from 3rdparty/qwindowkit")
+        message(STATUS "QWindowKit not installed - building bundled from ${SARIBBON_QWK_SOURCE_DIR}")
         # ABI 一致性：QWK 跟随 SARibbon 的静态/动态选择
         set(QWINDOWKIT_BUILD_STATIC ${SARIBBON_BUILD_STATIC_LIBS} CACHE BOOL
             "bundled build: follow SARIBBON_BUILD_STATIC_LIBS" FORCE)
@@ -278,7 +350,7 @@ if(_SARIBBON_USE_FRAMELESS_LIB)
         # 避免污染宿主工程的 install/export 规则
         set(QWINDOWKIT_INSTALL ${SARIBBON_INSTALL} CACHE BOOL
             "bundled build: follow SARIBBON_INSTALL" FORCE)
-        add_subdirectory(3rdparty/qwindowkit)
+        add_subdirectory("${SARIBBON_QWK_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/3rdparty/qwindowkit")
         foreach(_qwk_tgt QWKCore QWKWidgets QWKQuick)
             if(TARGET ${_qwk_tgt})
                 if(WIN32)
@@ -325,9 +397,11 @@ if(_SARIBBON_USE_FRAMELESS_LIB)
             # QML 模块强制使用 QWindowKit，找不到时直接失败而非静默降级
             message(FATAL_ERROR "SARIBBON_BUILD_QML=ON requires the QWindowKit library, which was "
                 "not found. Either build and install it first (docs: build-3rdparty.md, optionally "
-                "via -DQWindowKit_DIR=<path-to-qwindowkit>/lib/cmake/QWindowKit), or initialize the "
-                "submodule once with 'git submodule update --init --recursive' and reconfigure: "
-                "the top-level build will then compile QWindowKit automatically. "
+                "via -DQWindowKit_DIR=<path-to-qwindowkit>/lib/cmake/QWindowKit), or provide the "
+                "source tree at ${SARIBBON_QWK_SOURCE_DIR} (default: the 3rdparty/qwindowkit "
+                "submodule; SARIBBON_QWK_AUTO_INIT_SUBMODULE=ON initializes it automatically when "
+                "the repository has a .git directory) and reconfigure: the top-level build will "
+                "then compile QWindowKit automatically. "
                 "Searched paths:\n  ${_qwk_search_paths}")
         endif()
         message(WARNING "QWindowKit not found - disabling frameless support. Searched paths:\n  ${_qwk_search_paths}")

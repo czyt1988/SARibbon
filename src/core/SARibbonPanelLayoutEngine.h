@@ -51,6 +51,7 @@ public:
         int titleSpace { 2 };    ///< effective (0 when title disabled)
         QFontMetrics fontMetrics { QFont() };  ///< for the sizeHint height derivation
         int previousSizeHintWidth { 0 };  ///< sizeHint width from the PREVIOUS layout pass (2.x reads stale mSizeHint in recalcExpandGeomArray)
+        int fallbackHeight { -1 };  ///< 2.x: used as the layout height when setrect.height() <= 0 (panel widget height), so the first sizeHint still derives a sane large-button height
     };
 
     struct Result

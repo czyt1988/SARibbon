@@ -71,6 +71,7 @@
 #include "../../src/widgets/SARibbonPanelOptionButton.cpp"
 #include "../../src/widgets/SARibbonPanelItem.cpp"
 #include "../../src/widgets/SARibbonPanelLayout.cpp"
+#include "../../src/widgets/SARibbonParamGrid.cpp"
 #include "../../src/widgets/SARibbonPanel.cpp"
 #include "../../src/widgets/SARibbonCategory.cpp"
 #include "../../src/widgets/SARibbonCategoryLayout.cpp"

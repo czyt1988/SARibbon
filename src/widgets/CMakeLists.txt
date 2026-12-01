@@ -50,6 +50,7 @@ SET(SARIBBON_HEADER_FILES
     SARibbonContextCategory.h
     SARibbonPanel.h
     SARibbonPanelLayout.h
+    SARibbonParamGrid.h
     SARibbonPanelItem.h
     SARibbonPanelOptionButton.h
     SARibbonToolButton.h
@@ -93,6 +94,7 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonContextCategory.cpp
     SARibbonPanel.cpp
     SARibbonPanelLayout.cpp
+    SARibbonParamGrid.cpp
     SARibbonPanelItem.cpp
     SARibbonPanelOptionButton.cpp
     SARibbonToolButton.cpp

@@ -87,6 +87,9 @@ public:
     // Gets the height of large buttons
     int largeButtonHeight() const;
 
+    // Checks whether largeButtonHeight() comes from a real layout pass
+    bool hasLayoutGeometry() const;
+
     // Gets the spacing between the title and the buttons
     int panelTitleSpace() const;
 
@@ -183,6 +186,8 @@ private:
     QSize mLargeToolButtonIconSize { 32, 32 };    ///< 记录大按钮图标尺寸
     bool mDirty { true };                         ///< 用于标记是否需要刷新元素，参考QToolBarLayout源码
     int mLargeHeight { 0 };                       ///< 记录大图标的高度
+    bool mHasLayoutGeometry { false };            ///< mLargeHeight是否来自一次真实（有效尺寸）的布局
+    QRect mLastLayoutRect;                        ///< 最近一次setGeometry传入的布局矩形
     int mTitleHeight { 15 };                      ///< 标题区域高度
     int mTitleSpace { 2 };                        ///< 标题区域和按钮的间隔
     bool mEnableShowTitle { true };               ///< 是否运行显示panel标题
@@ -192,7 +197,7 @@ private:
     QRect mOptionActionBtnGeometry;               ///< optionAction的位置
     bool mEnableWordWrap { true };                ///< 是否允许文字换行
     qreal mButtonMaximumAspectRatio { 1.4 };      ///< 按钮的宽高比
-    qreal mLargeButtonMinWidthRatio { 0.75 };     ///< 大按钮最小宽度比例（相对于高度）
+    qreal mLargeButtonMinWidthRatio { 0.6 };      ///< 大按钮最小宽度比例（相对于高度）
     bool mInDoLayout { false };                   ///< doLayout执行期间为true；子控件show()会让Qt同步activate本布局造成重入，用此标志跳过
 };
 

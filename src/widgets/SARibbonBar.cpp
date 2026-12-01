@@ -101,7 +101,7 @@ public:
     bool mEnableTabDoubleClickToMinimumMode { true };            ///< 是否允许tab双击激活ribbon的最小化模式
     bool mEnableWordWrap { true };                               ///< 是否允许文字换行
     qreal buttonMaximumAspectRatio { 1.4 };                      ///< 按钮的最大宽高比
-    qreal largeButtonMinimumWidthRatio { 0.75 };                 ///< 大按钮最小宽度比例（相对于高度）
+    qreal largeButtonMinimumWidthRatio { 0.6 };                  ///< 大按钮最小宽度比例（相对于高度）
     int mUpdateDepth { 0 };                                      ///< 批量更新嵌套深度，>0 时跳过遍历
     bool mPendingWordWrapChange { false };                       ///< 待刷新的 wordWrap 变更
     bool mPendingShowPanelTitleChange { false };                 ///< 待刷新的 showPanelTitle 变更
@@ -152,6 +152,9 @@ public:
 
     // 重新布局
     void relayout();
+
+    // 把stacked widget的当前页同步到tabbar的当前索引
+    void syncCurrentCategory();
 
     // 初始化新的父对象
     void initNewParent(QWidget* par);
@@ -418,6 +421,27 @@ void SARibbonBar::PrivateData::relayout()
 #if SARIBBONBAR_DEBUG_PRINT
         qDebug() << "SARibbonBar relayout";
 #endif
+    }
+}
+
+/**
+ * @brief 把stacked widget的当前页同步到tabbar的当前索引
+ *
+ * QTabBar在insertTab/removeTab时会在函数内部同步发出currentChanged信号，
+ * 而insertTab之后才会调用setCategoryToTab写入category指针，
+ * 因此onCurrentRibbonTabChanged在tabbar从空变为非空时无法解析出category，
+ * stacked widget的页面不会被切换（issue #160）。
+ * 建立tab和category的映射后需要调用此函数补一次同步。
+ */
+void SARibbonBar::PrivateData::syncCurrentCategory()
+{
+    const int index = mRibbonTabBar->currentIndex();
+    if (index < 0) {
+        return;
+    }
+    SARibbonCategory* category = categoryFromTab(index);
+    if (category && mStackedContainerWidget->currentWidget() != category) {
+        mStackedContainerWidget->setCurrentWidget(category);
     }
 }
 
@@ -803,6 +827,41 @@ SARibbonCategory* SARibbonBar::insertCategoryPage(const QString& title, int inde
 
 /**
  * \if ENGLISH
+ * @brief Push the current ribbon style state to one category
+ * @details The setters used to be inlined in insertCategoryPage(), but a category can also arrive through a
+ *          context category (a plugin adds its context tab after the ribbon style was already applied).
+ *          Keeping the state push in one place makes sure every category, regular or context, honours the
+ *          current style.
+ * @param category Category to update, ignored when null
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把当前丝带样式状态下发给一个 category
+ * @details 以前这些 setter 内联在 insertCategoryPage() 里；但 category 也可能通过上下文标签进来
+ *          （插件在丝带样式设置之后才加自己的上下文标签）。集中成一处，保证普通标签与上下文标签
+ *          都遵守当前样式。
+ * @param category 要更新的 category，空指针时忽略
+ * \endif
+ */
+void SARibbonBar::applyRibbonStyleToCategory(SARibbonCategory* category)
+{
+    if (nullptr == category) {
+        return;
+    }
+    category->setPanelLayoutMode(panelLayoutMode());
+    category->setPanelSpacing(panelSpacing());
+    category->setPanelLargeIconSize(panelLargeIconSize());
+    category->setPanelSmallIconSize(panelSmallIconSize());
+    category->setEnableWordWrap(isEnableWordWrap());
+    category->setEnableShowPanelTitle(isEnableShowPanelTitle());
+    category->setEnableIconRightText(isEnableIconRightText());
+    category->setButtonMaximumAspectRatio(buttonMaximumAspectRatio());
+    category->setLargeButtonMinimumWidthRatio(largeButtonMinimumWidthRatio());
+    category->setPanelTitleHeight(panelTitleHeight());
+}
+
+/**
+ * \if ENGLISH
  * @brief Insert a category
  * @param category SARibbonCategory pointer
  * @param index Insert position, if out of range, will be inserted at the end
@@ -819,21 +878,14 @@ void SARibbonBar::insertCategoryPage(SARibbonCategory* category, int index)
     if (nullptr == category) {
         return;
     }
-    category->setPanelLayoutMode(panelLayoutMode());
-    category->setPanelSpacing(panelSpacing());
-    category->setPanelLargeIconSize(panelLargeIconSize());
-    category->setPanelSmallIconSize(panelSmallIconSize());
-    category->setEnableWordWrap(isEnableWordWrap());
-    category->setEnableShowPanelTitle(isEnableShowPanelTitle());
-    category->setEnableIconRightText(isEnableIconRightText());
-    category->setButtonMaximumAspectRatio(buttonMaximumAspectRatio());
-    category->setLargeButtonMinimumWidthRatio(largeButtonMinimumWidthRatio());
-    category->setPanelTitleHeight(panelTitleHeight());
+    applyRibbonStyleToCategory(category);
 
     int i = d_ptr->mRibbonTabBar->insertTab(index, category->categoryName());
 
     d_ptr->setCategoryToTab(i, category);
     d_ptr->mStackedContainerWidget->insertWidget(index, category);
+    // tabbar为空时insertTab会同步发出currentChanged，此时tabData还未写入，页面需要在此补同步
+    d_ptr->syncCurrentCategory();
     // 更新上下文标签的索引信息
     d_ptr->updateTabData();
     connect(category, &QWidget::windowTitleChanged, this, &SARibbonBar::onCategoryWindowTitleChanged);
@@ -1056,6 +1108,8 @@ void SARibbonBar::setCategoriesVisible(const QList<SARibbonCategory*>& categorie
     }
     // Only update tab data and relayout ONCE at the end
     d_ptr->updateTabData();
+    // tabbar为空时第一个tab的currentChanged先于setCategoryToTab发出，页面需要补同步
+    d_ptr->syncCurrentCategory();
     d_ptr->relayout();
     update();
 }
@@ -1287,8 +1341,9 @@ void SARibbonBar::showContextCategory(SARibbonContextCategory* context)
     contextCategoryData.contextCategory = context;
     for (int i = 0; i < context->categoryCount(); ++i) {
         SARibbonCategory* category = context->categoryPage(i);
-        // 此句如果模式重复设置不会进行多余操作
-        category->setPanelLayoutMode(d_ptr->mDefaultPanelLayoutMode);
+        // 显示上下文标签前再下发一次完整样式（行模式/换行/面板标题/图标右文字），重复设置不会有多余操作
+        applyRibbonStyleToCategory(category);
+        category->updateItemGeometry();
         // 切换模式后会改变高度，上下文标签显示时要保证显示出来
         int index = d_ptr->mRibbonTabBar->addTab(category->categoryName());
         contextCategoryData.tabPageIndex.append(index);
@@ -1296,6 +1351,8 @@ void SARibbonBar::showContextCategory(SARibbonContextCategory* context)
     }
     d_ptr->mCurrentShowingContextCategory.append(contextCategoryData);
     // 由于上下文都是在最后追加，不需要调用updateTabData();
+    // tabbar为空时第一个tab的currentChanged先于setCategoryToTab发出，页面需要补同步
+    d_ptr->syncCurrentCategory();
 
     d_ptr->relayout();
 
@@ -1989,6 +2046,10 @@ void SARibbonBar::onCurrentRibbonTabDoubleClicked(int index)
 void SARibbonBar::onContextsCategoryPageAdded(SARibbonCategory* category)
 {
     Q_ASSERT_X(category != nullptr, "onContextsCategoryPageAdded", "add nullptr page");
+    // 上下文标签里的 category 是插件在丝带样式设置之后才加进来的，必须补一次样式下发，
+    // 否则它会按自己的默认值（3 行 + 文字换行）排版，与当前 2 行样式的高度对不上
+    applyRibbonStyleToCategory(category);
+    category->updateItemGeometry();
     d_ptr->mStackedContainerWidget->addWidget(category);  // 这里stackedWidget用append，其他地方都应该使用insert
 }
 
@@ -2326,6 +2387,22 @@ void SARibbonBar::setRibbonStyle(SARibbonBar::RibbonStyles v)
     }
     endUpdate();  // 此处执行单次遍历 + 单次 relayout
 
+    // 批量下发的 setter 只有在属性「发生变化」时才排入 pending：如果 bar 的值早已等于目标值
+    // （典型场景：样式在 category 创建之前就设置过，插件随后才添加上下文标签），批量里什么都没做，
+    // 这些 category 会一直沿用默认值（3 行 + 文字换行）。这里再完整下发一次，保证普通标签与
+    // 上下文标签都遵守当前样式。
+    const QList< SARibbonCategory* > allCategories = findChildren< SARibbonCategory* >();
+    if (!allCategories.isEmpty()) {
+        for (SARibbonCategory* category : allCategories) {
+            applyRibbonStyleToCategory(category);
+            category->updateItemGeometry();
+        }
+        if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
+            lay->resetSize();
+        }
+        d_ptr->relayout();
+    }
+
     Q_EMIT ribbonStyleChanged(d_ptr->mRibbonStyle);
 }
 
@@ -2426,6 +2503,12 @@ void SARibbonBar::endUpdate()
         });
     }
 
+    // 面板布局模式（行数）变化：在重新布局之前发一次信号，嵌在面板里的控件可以在本次
+    // relayout 之前重算 sizeHint，避免「先按旧宽度排一遍、再被信号纠正」的二次重排
+    if (hasPanelLayoutMode) {
+        Q_EMIT panelLayoutModeChanged(panelLayoutMode());
+    }
+
     // Single relayout + item geometry update
     if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
         lay->resetSize();
@@ -2456,6 +2539,8 @@ void SARibbonBar::setCurrentIndex(int index)
 {
     d_ptr->mRibbonTabBar->setCurrentIndex(index);
     // onCurrentRibbonTabChanged(index);
+    // index本来就是当前索引时不会发出currentChanged，这里补一次页面同步
+    d_ptr->syncCurrentCategory();
 }
 
 /**
@@ -2490,6 +2575,8 @@ void SARibbonBar::raiseCategory(SARibbonCategory* category)
     int idx = d_ptr->tabIndexForCategory(category);
     if (idx >= 0) {
         d_ptr->mRibbonTabBar->setCurrentIndex(idx);
+        // idx本来就是当前索引时setCurrentIndex不会发出currentChanged，这里补一次页面同步
+        d_ptr->syncCurrentCategory();
     }
 }
 
@@ -2709,6 +2796,9 @@ void SARibbonBar::setPanelLayoutMode(SARibbonPanel::PanelLayoutMode m)
         c->setPanelLayoutMode(m);
         return true;
     });
+    // 面板布局模式（行数）已下发给所有 category，此时发出信号让嵌入控件先调整自身尺寸，
+    // 后续由 Qt 触发的重新布局即可拿到新的 sizeHint
+    Q_EMIT panelLayoutModeChanged(m);
 }
 
 /**
@@ -4116,7 +4206,18 @@ void SARibbonBar::changeEvent(QEvent* e)
         // 字体改变总体布局调整
         if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
             lay->resetSize();
+            // 字体变化可能只改变行高而不改变取整后的总高度，此时也必须让布局重新执行，
+            // 否则category/panel会保留旧字体的几何（panel可能高于可见区，导致大按钮按
+            // 旧高度判断换行而溢出，尤其出现在225%等非整数DPI缩放的主流流程中）
+            lay->invalidate();
         }
+        // category/panel的布局同样需要重排，确保panel几何与新字号一致
+        iterateCategory([](SARibbonCategory* c) -> bool {
+            if (QLayout* cly = c->layout()) {
+                cly->invalidate();
+            }
+            return true;
+        });
         return; // 已调用父类处理，不再走末尾的 QMenuBar::changeEvent(e)
     }
     case QEvent::StyleChange: {

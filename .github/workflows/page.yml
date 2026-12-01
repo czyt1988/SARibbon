@@ -3,6 +3,8 @@ name: Deploy MkDocs to GitHub Pages
 on:
   push:
     branches: [master]
+  pull_request:
+    branches: [master]        # 校验依赖升级 PR，只构建不部署
   workflow_dispatch:          # 手动触发按钮
 
 permissions:
@@ -11,7 +13,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}  # PR 构建不取消 master 的部署任务
   cancel-in-progress: true
 
 jobs:
@@ -19,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0      # 让 git-revision-date 能读到历史
 
@@ -34,7 +36,7 @@ jobs:
           doxygen Doxyfile-wiki-cn
 
       - name: Setup Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: pip
@@ -50,11 +52,12 @@ jobs:
         run: mkdocs build --clean
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site/          # MkDocs 默认输出目录
 
   deploy:
+    if: github.event_name != 'pull_request'  # PR 只构建校验，不部署 Pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -63,4 +66,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
