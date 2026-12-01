@@ -1,5 +1,13 @@
 # 版本更新记录(change log):
 
+## 2026-12-01 -> 2.9.9
+
+- 修复：Gallery 下拉弹窗的位置、尺寸与可见性（感谢 @ComerLater，#165）：
+  - 高度截断无下限：可用空间 `avail.bottom() - start.y() + 1` 在 Ribbon 贴近屏幕底部时可能为 0 或负数，`setGeometry` 之后弹窗完全不可见。现在下方放得下就贴在 Ribbon 下方，放不下则翻到 Ribbon 上方，上下都不够时才夹到屏幕内；
+  - 宽度只看图库自身：弹窗设了 `setHorizontalScrollBarPolicy(AlwaysOff)`，内容比 Ribbon 里的小图库宽时会被永久裁掉且无法横向滚动。现在按内容 `sizeHint` 与各画廊组宽度取最宽值展开（对齐 MATLAB gallery 的下拉语义）；
+  - 锚点由图库左上角改为整条 Ribbon 的下边缘，避免弹窗覆盖 Ribbon 自身；
+- 构建：合并文件 `src/SARibbon.h` / `src/SARibbon.cpp` 已用 amalgamate 重新生成（本次仅 `.cpp` 有差异，头文件未变）。
+
 ## 2026-11-30 -> 2.9.8
 
 - 修复：程序退出时崩溃（访问违例）。`SARibbonPanel` 的私有数据是成员，先于子控件释放；而布局析构里 `QWidgetAction::releaseWidget()` 会把自定义控件摘成顶层窗口，Qt 随之派发 `StyleChange` / `ParentChange`，控件若在这些事件里回查 `panelLayout()`（`SARibbonParamGrid` 会用它清面板的 sizeHint 缓存）就会读到已释放的内存，日志表现为退出瞬间 `DADumpCapture` 写 dump、异常码 `0xC0000005`、调用栈落在 `SARibbonPanel::PrivateData::panelLayout()`。现在面板在自身私有数据销毁前先让参数网格脱离面板（`attachToPanel(nullptr)`），网格收到父对象变化且新父对象不再是面板时也会立即断开。新增 `SARibbonParamGridTest::testPanelDestructionWithGrid` 固化（修复前 Debug 下稳定崩溃）。
