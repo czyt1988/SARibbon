@@ -3840,6 +3840,18 @@ Item {
             RibbonPanel { panelTitle: "P7"; RibbonToolButton { text: "Hotel" } }
             RibbonPanel { panelTitle: "P8"; RibbonToolButton { text: "India" } }
             RibbonPanel { panelTitle: "P9"; RibbonToolButton { text: "Juliet" } }
+            RibbonPanel { panelTitle: "P10"; RibbonToolButton { text: "Kilo" } }
+            RibbonPanel { panelTitle: "P11"; RibbonToolButton { text: "Lima" } }
+            RibbonPanel { panelTitle: "P12"; RibbonToolButton { text: "Mike" } }
+            RibbonPanel { panelTitle: "P13"; RibbonToolButton { text: "November" } }
+            RibbonPanel { panelTitle: "P14"; RibbonToolButton { text: "Oscar" } }
+            RibbonPanel { panelTitle: "P15"; RibbonToolButton { text: "Papa" } }
+            RibbonPanel { panelTitle: "P16"; RibbonToolButton { text: "Quebec" } }
+            RibbonPanel { panelTitle: "P17"; RibbonToolButton { text: "Romeo" } }
+            RibbonPanel { panelTitle: "P18"; RibbonToolButton { text: "Sierra" } }
+            RibbonPanel { panelTitle: "P19"; RibbonToolButton { text: "Tango" } }
+            RibbonPanel { panelTitle: "P20"; RibbonToolButton { text: "Uniform" } }
+            RibbonPanel { panelTitle: "P21"; RibbonToolButton { text: "Victor" } }
         }
         RibbonCategory {
             objectName: "catFit"
@@ -3879,7 +3891,14 @@ Item {
     QCOMPARE(posOf(), 0);
     const int viewport = int(cat->width());
     const int total    = contentWidthOf(cat);
-    QVERIFY2(total > viewport, "the category must overflow for this case to mean anything");
+    // 后面的用例要用到 -100 的偏移、半视口的一步和半视口的动画目标，因此内容溢出量必须
+    // 覆盖 100 + viewport/2。溢出的绝对值随字体/度量变化，但面板宽度由图标和文字撑起，
+    // 这里把前提写成断言：不满足时失败点落在这里，而不是后面某个 scrollPosition 比较
+    const int overflow = total - viewport;
+    QVERIFY2(overflow >= 100 + viewport / 2,
+             qPrintable(QStringLiteral("content overflow %1 is too small for the -100 offset plus a half-viewport step (%2)")
+                            .arg(overflow)
+                            .arg(100 + viewport / 2)));
 
     // ---- 2. the arrow rectangles are the core pure function's output ----
     const QVariantMap geo = geoOf();
