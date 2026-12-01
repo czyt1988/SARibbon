@@ -1,5 +1,5 @@
 import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 
 // RibbonPanel default visual leaf: content background + the title caption
 // rendered inside the engine-reserved strip (cppHost.titleGeometry — leaf

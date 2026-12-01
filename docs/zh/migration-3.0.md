@@ -36,7 +36,7 @@ find_package(SARibbonBar REQUIRED)
 target_link_libraries(app PRIVATE SARibbonBar::SARibbonBar)
 
 # 3.0（推荐）
-find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # 或 Core / Qml
+find_package(SARibbon 2.0 REQUIRED COMPONENTS Widgets)   # 或 Core / Qml
 target_link_libraries(app PRIVATE SARibbon::Widgets)
 ```
 
@@ -89,7 +89,7 @@ cd tools && bash Amalgamate.sh
 ## Python 绑定
 
 三轨发行名与导入名全部不变（`PyQtSARibbon` / `PyQt6SARibbon` / `PySideSARibbon`），
-版本号 3.0.0。绑定内部改为编译三模块源码树（含 core 头镜像机制），用户侧无感知。
+版本号 2.0.0。绑定内部改为编译三模块源码树（含 core 头镜像机制），用户侧无感知。
 
 ## 术语说明
 
@@ -99,7 +99,7 @@ cd tools && bash Amalgamate.sh
 
 ## QML（新增能力）
 
-3.0 新增 `SARibbonQml` 模块（`import SARibbon 3.0`）：C++ 结构宿主驱动与 widgets
+3.0 新增 `SARibbonQml` 模块（`import SARibbon 2.0`）：C++ 结构宿主驱动与 widgets
 完全相同的 core 布局引擎，QML 只做视觉。应用侧在 `engine.load()` 前调用一次：
 
 ```cpp

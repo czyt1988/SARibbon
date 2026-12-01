@@ -1,6 +1,6 @@
 # SARibbon QML integration skill
 
-A cookbook for embedding the SARibbon QML module (`import SARibbon 3.0`) into a
+A cookbook for embedding the SARibbon QML module (`import SARibbon 2.0`) into a
 Qt Quick application. Everything here is a verified recipe or a real failure
 mode encountered in production use — the pitfalls section is the reason this
 file exists. The widgets front end (SARibbonWidgets) is out of scope.
@@ -50,7 +50,7 @@ the misspelled-key symptom, not a network problem.
 ## 2. C++ host: register types before engine.load()
 
 The module has no qmldir plugin; registration is imperative and must run
-before any QML that says `import SARibbon 3.0` is loaded:
+before any QML that says `import SARibbon 2.0` is loaded:
 
 ```cpp
 #include <SARibbonQml/SARibbonQmlGlobal.h>
@@ -93,7 +93,7 @@ ApplicationWindow
 
 ```qml
 import QtQuick
-import SARibbon 3.0
+import SARibbon 2.0
 
 ApplicationWindow {
     minimumWidth: ribbonBar.minimumWidth   // engine-measured; don't guess
@@ -331,13 +331,13 @@ the consumer side carries extra rules:
 
 - **Versioned library imports are mandatory.** Qt 5's QML compiler rejects
   unversioned imports ("Library import requires a version") — a QML file
-  written in Qt 6 style (`import QtQuick`, `import SARibbon 3.0` is already
+  written in Qt 6 style (`import QtQuick`, `import SARibbon 2.0` is already
   fine) fails to load wholesale. Either keep every ribbon-facing file on
   versioned imports (`import QtQuick 2.15`, `import QtQuick.Controls 2.15`,
   …) or run a configure-time rewrite into the build directory (the AgentWorkbench
   project ships a working `awb_internal_qt5_rewritten` implementation in its
   `cmake/` layer, worth copying).
-- **`import SARibbon 3.0` itself needs no extra path** — imperative
+- **`import SARibbon 2.0` itself needs no extra path** — imperative
   registration covers Qt 5, including the enum metatype registrations the
   engine requires there (handled inside `saRibbonRegisterQmlTypes`; without
   them every enum-typed property is an opaque "unregistered datatype" on

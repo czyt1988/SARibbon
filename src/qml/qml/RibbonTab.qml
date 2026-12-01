@@ -1,5 +1,5 @@
 import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 
 // RibbonTab default visual leaf (office-2021): no background, no radius; the
 // selected tab carries a 4px tab-accent underline, hover a tab-accent-hover

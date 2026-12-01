@@ -233,7 +233,7 @@ QByteArray colorButtonScene(const QByteArray& buttons, int w = 600, int h = 300,
                                            + QByteArray::number(panelHeight) + QByteArrayLiteral("\n")
                                      : QByteArrayLiteral("        anchors.fill: parent\n");
     return QByteArrayLiteral("import QtQuick 2.12\n"
-                             "import SARibbon 3.0\n"
+                             "import SARibbon 2.0\n"
                              "Item {\n"
                              "    width: ")
            + QByteArray::number(w) + QByteArrayLiteral("\n    height: ") + QByteArray::number(h)
@@ -553,7 +553,7 @@ void TestColorQml::leafPlacesCellsAndClicks()
     saRibbonRegisterQmlTypes(&engine);
 
     const char* src = "import QtQuick 2.12\n"
-                      "import SARibbon 3.0\n"
+                      "import SARibbon 2.0\n"
                       "RibbonColorGrid {\n"
                       "    width: 200\n"
                       "    height: 80\n"
@@ -848,7 +848,7 @@ void TestColorQml::menuLeafOpensAndPicks()
     // 宿主不能当 QML 根对象：QQuickView 默认 SizeRootObjectToView 会把它撑到窗口
     // 大小，弹窗按 root.height 落到窗口外面，于是包一层带尺寸的 Item
     const char* src = "import QtQuick 2.12\n"
-                      "import SARibbon 3.0\n"
+                      "import SARibbon 2.0\n"
                       "Item {\n"
                       "    width: 420\n"
                       "    height: 520\n"

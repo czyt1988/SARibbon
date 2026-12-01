@@ -1,7 +1,7 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Window 2.2
-import SARibbon 3.0
+import SARibbon 2.0
 
 // RibbonGallery default visual leaf. Geometry authority stays in the C++
 // host: cell size / columns / scroll row all come from the published grid

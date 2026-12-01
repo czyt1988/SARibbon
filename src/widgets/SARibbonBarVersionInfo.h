@@ -8,7 +8,7 @@
  * @def ribbon的数字版本 {MAJ}.MIN.PAT
  */
 #ifndef SA_RIBBON_BAR_VERSION_MAJ
-#define SA_RIBBON_BAR_VERSION_MAJ 3
+#define SA_RIBBON_BAR_VERSION_MAJ 2
 #endif
 /**
  * @def ribbon的数字版本 MAJ.{MIN}.PAT
@@ -27,7 +27,7 @@
  * @def 版本号（字符串）
  */
 #ifndef SARIBBON_VERSION
-#define SARIBBON_VERSION "3.0.0"
+#define SARIBBON_VERSION "2.0.0"
 #endif
 
 #endif // SARIBBONVERSIONINFO_H

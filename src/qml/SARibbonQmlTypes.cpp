@@ -150,14 +150,14 @@ void saRibbonRegisterQmlTypes(QQmlEngine* engine)
 
     // ---- singletons (callback form; CppOwnership set inside, plan-04 S1-3) ----
     qmlRegisterSingletonType< SARibbonQml::RibbonTheme >(
-        "SARibbon", 3, 0, "RibbonTheme",
+        "SARibbon", 2, 0, "RibbonTheme",
         [](QQmlEngine* qmlEngine, QJSEngine*) -> QObject* {
             QObject* o = SARibbonQml::RibbonTheme::instance();
             QQmlEngine::setObjectOwnership(o, QQmlEngine::CppOwnership);
             return o;
         });
     qmlRegisterSingletonType< SARibbonQml::RibbonMetrics >(
-        "SARibbon", 3, 0, "RibbonMetrics",
+        "SARibbon", 2, 0, "RibbonMetrics",
         [](QQmlEngine* qmlEngine, QJSEngine*) -> QObject* {
             QObject* o = SARibbonQml::RibbonMetrics::instance();
             QQmlEngine::setObjectOwnership(o, QQmlEngine::CppOwnership);
@@ -165,64 +165,64 @@ void saRibbonRegisterQmlTypes(QQmlEngine* engine)
         });
 
     // ---- types ----
-    qmlRegisterType< SARibbonQml::RibbonBar >("SARibbon", 3, 0, "RibbonBar");
+    qmlRegisterType< SARibbonQml::RibbonBar >("SARibbon", 2, 0, "RibbonBar");
     // command object (plan-05 S2): QAction-derived thin QML type — a bare
     // QAction from C++ binds to the same `action` properties without it
-    qmlRegisterType< SARibbonQml::RibbonAction >("SARibbon", 3, 0, "RibbonAction");
-    qmlRegisterType< SARibbonQml::RibbonCategory >("SARibbon", 3, 0, "RibbonCategory");
-    qmlRegisterType< SARibbonQml::RibbonTab >("SARibbon", 3, 0, "RibbonTab");
-    qmlRegisterType< SARibbonQml::RibbonPanel >("SARibbon", 3, 0, "RibbonPanel");
-    qmlRegisterType< SARibbonQml::RibbonToolButton >("SARibbon", 3, 0, "RibbonToolButton");
-    qmlRegisterType< SARibbonQml::RibbonControlContainer >("SARibbon", 3, 0, "RibbonControlContainer");
+    qmlRegisterType< SARibbonQml::RibbonAction >("SARibbon", 2, 0, "RibbonAction");
+    qmlRegisterType< SARibbonQml::RibbonCategory >("SARibbon", 2, 0, "RibbonCategory");
+    qmlRegisterType< SARibbonQml::RibbonTab >("SARibbon", 2, 0, "RibbonTab");
+    qmlRegisterType< SARibbonQml::RibbonPanel >("SARibbon", 2, 0, "RibbonPanel");
+    qmlRegisterType< SARibbonQml::RibbonToolButton >("SARibbon", 2, 0, "RibbonToolButton");
+    qmlRegisterType< SARibbonQml::RibbonControlContainer >("SARibbon", 2, 0, "RibbonControlContainer");
     // basic input controls (widgets QSS `SARibbonPanel > Q{CheckBox,RadioButton,
     // ComboBox,LineEdit}` specializations): pure QML documents registered by
     // URL — they carry no layout authority of their own, so unlike the
     // structural types above they need no C++ host class; embedded into a
     // panel through RibbonControlContainer.control (or usable standalone)
     qmlRegisterType(QUrl(QStringLiteral("qrc:/SARibbon/RibbonCheckBox.qml")),
-                    "SARibbon", 3, 0, "RibbonCheckBox");
+                    "SARibbon", 2, 0, "RibbonCheckBox");
     qmlRegisterType(QUrl(QStringLiteral("qrc:/SARibbon/RibbonRadioButton.qml")),
-                    "SARibbon", 3, 0, "RibbonRadioButton");
+                    "SARibbon", 2, 0, "RibbonRadioButton");
     qmlRegisterType(QUrl(QStringLiteral("qrc:/SARibbon/RibbonComboBox.qml")),
-                    "SARibbon", 3, 0, "RibbonComboBox");
+                    "SARibbon", 2, 0, "RibbonComboBox");
     qmlRegisterType(QUrl(QStringLiteral("qrc:/SARibbon/RibbonSpinBox.qml")),
-                    "SARibbon", 3, 0, "RibbonSpinBox");
+                    "SARibbon", 2, 0, "RibbonSpinBox");
     qmlRegisterType(QUrl(QStringLiteral("qrc:/SARibbon/RibbonTextField.qml")),
-                    "SARibbon", 3, 0, "RibbonTextField");
-    qmlRegisterType< SARibbonQml::RibbonContextCategory >("SARibbon", 3, 0, "RibbonContextCategory");
-    qmlRegisterType< SARibbonQml::RibbonGallery >("SARibbon", 3, 0, "RibbonGallery");
-    qmlRegisterType< SARibbonQml::RibbonGalleryGroup >("SARibbon", 3, 0, "RibbonGalleryGroup");
-    qmlRegisterType< SARibbonQml::RibbonGalleryItem >("SARibbon", 3, 0, "RibbonGalleryItem");
+                    "SARibbon", 2, 0, "RibbonTextField");
+    qmlRegisterType< SARibbonQml::RibbonContextCategory >("SARibbon", 2, 0, "RibbonContextCategory");
+    qmlRegisterType< SARibbonQml::RibbonGallery >("SARibbon", 2, 0, "RibbonGallery");
+    qmlRegisterType< SARibbonQml::RibbonGalleryGroup >("SARibbon", 2, 0, "RibbonGalleryGroup");
+    qmlRegisterType< SARibbonQml::RibbonGalleryItem >("SARibbon", 2, 0, "RibbonGalleryItem");
     // expanded-viewport custom section (widgets SARibbonGalleryViewport::addWidget parity)
-    qmlRegisterType< SARibbonQml::RibbonGalleryViewportWidget >("SARibbon", 3, 0, "RibbonGalleryViewportWidget");
-    qmlRegisterType< SARibbonQml::RibbonSeparator >("SARibbon", 3, 0, "RibbonSeparator");
-    qmlRegisterType< SARibbonQml::RibbonQuickAccessBar >("SARibbon", 3, 0, "RibbonQuickAccessBar");
-    qmlRegisterType< SARibbonQml::RibbonButtonGroup >("SARibbon", 3, 0, "RibbonButtonGroup");
-    qmlRegisterType< SARibbonQml::RibbonApplicationWindow >("SARibbon", 3, 0, "RibbonApplicationWindow");
+    qmlRegisterType< SARibbonQml::RibbonGalleryViewportWidget >("SARibbon", 2, 0, "RibbonGalleryViewportWidget");
+    qmlRegisterType< SARibbonQml::RibbonSeparator >("SARibbon", 2, 0, "RibbonSeparator");
+    qmlRegisterType< SARibbonQml::RibbonQuickAccessBar >("SARibbon", 2, 0, "RibbonQuickAccessBar");
+    qmlRegisterType< SARibbonQml::RibbonButtonGroup >("SARibbon", 2, 0, "RibbonButtonGroup");
+    qmlRegisterType< SARibbonQml::RibbonApplicationWindow >("SARibbon", 2, 0, "RibbonApplicationWindow");
     // frameless window agent (QWindowKit Quick route): declare as a child of
     // RibbonBar; the leaf renders the system button row automatically
-    qmlRegisterType< SARibbonQml::RibbonWindowAgent >("SARibbon", 3, 0, "RibbonWindowAgent");
+    qmlRegisterType< SARibbonQml::RibbonWindowAgent >("SARibbon", 2, 0, "RibbonWindowAgent");
     // color widget family (widgets SAColorGridWidget / SAColorMenu counterparts)
-    qmlRegisterType< SARibbonQml::RibbonColorGrid >("SARibbon", 3, 0, "RibbonColorGrid");
-    qmlRegisterType< SARibbonQml::RibbonColorMenu >("SARibbon", 3, 0, "RibbonColorMenu");
-    qmlRegisterType< SARibbonQml::RibbonColorToolButton >("SARibbon", 3, 0, "RibbonColorToolButton");
+    qmlRegisterType< SARibbonQml::RibbonColorGrid >("SARibbon", 2, 0, "RibbonColorGrid");
+    qmlRegisterType< SARibbonQml::RibbonColorMenu >("SARibbon", 2, 0, "RibbonColorMenu");
+    qmlRegisterType< SARibbonQml::RibbonColorToolButton >("SARibbon", 2, 0, "RibbonColorToolButton");
     // customization subsystem (widgets SARibbonActionsManager / SARibbonCustomizeWidget counterparts)
     static_assert(SARibbonQml::RibbonActionRegistry::QuickAccessActionTag > int(SARibbon::Core::UserDefineActionTag),
                   "QML-only quick access tag must live above the user-define tag base");
-    qmlRegisterType< SARibbonQml::RibbonActionRegistry >("SARibbon", 3, 0, "RibbonActionRegistry");
-    qmlRegisterType< SARibbonQml::RibbonActionRegistryModel >("SARibbon", 3, 0, "RibbonActionRegistryModel");
-    qmlRegisterType< SARibbonQml::RibbonCustomizer >("SARibbon", 3, 0, "RibbonCustomizer");
-    qmlRegisterType< SARibbonQml::RibbonCustomizeTreeModel >("SARibbon", 3, 0, "RibbonCustomizeTreeModel");
+    qmlRegisterType< SARibbonQml::RibbonActionRegistry >("SARibbon", 2, 0, "RibbonActionRegistry");
+    qmlRegisterType< SARibbonQml::RibbonActionRegistryModel >("SARibbon", 2, 0, "RibbonActionRegistryModel");
+    qmlRegisterType< SARibbonQml::RibbonCustomizer >("SARibbon", 2, 0, "RibbonCustomizer");
+    qmlRegisterType< SARibbonQml::RibbonCustomizeTreeModel >("SARibbon", 2, 0, "RibbonCustomizeTreeModel");
     // shared host bases: reachable from QML only through their subclasses,
     // registered for tooling/metaobject access (not creatable from QML)
-    qmlRegisterUncreatableType< SARibbonQml::RibbonQuickHost >("SARibbon", 3, 0, "RibbonQuickHost", "Base class only");
+    qmlRegisterUncreatableType< SARibbonQml::RibbonQuickHost >("SARibbon", 2, 0, "RibbonQuickHost", "Base class only");
     qmlRegisterUncreatableType< SARibbonQml::RibbonLayoutItemHost >(
-        "SARibbon", 3, 0, "RibbonLayoutItemHost", "Base class only");
+        "SARibbon", 2, 0, "RibbonLayoutItemHost", "Base class only");
 
     // Uncreatable enum holder (enums mirrored via Q_ENUM on registered classes;
     // Q_NAMESPACE route is closed: 3.0 enums stay in the global namespace, plan-02 S1)
     qmlRegisterUncreatableType< SARibbonQml::RibbonEnums >(
-        "SARibbon", 3, 0, "Ribbon", "Enum access only");
+        "SARibbon", 2, 0, "Ribbon", "Enum access only");
 
-    qmlRegisterModule("SARibbon", 3, 0);
+    qmlRegisterModule("SARibbon", 2, 0);
 }

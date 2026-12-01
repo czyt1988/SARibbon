@@ -1,7 +1,7 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Window 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 
 // Frameless system button row (widgets SARibbonSystemButtonBar visual parity).
 // Rendered by the RibbonBar leaf's right edge: three flat glyph buttons with

@@ -38,7 +38,7 @@ find_package(SARibbonBar REQUIRED)
 target_link_libraries(app PRIVATE SARibbonBar::SARibbonBar)
 
 # 3.0 (recommended)
-find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # or Core / Qml
+find_package(SARibbon 2.0 REQUIRED COMPONENTS Widgets)   # or Core / Qml
 target_link_libraries(app PRIVATE SARibbon::Widgets)
 ```
 
@@ -98,7 +98,7 @@ breaking the rest of the examples.
 ## Python Bindings
 
 All three distribution/import names are unchanged (`PyQtSARibbon` /
-`PyQt6SARibbon` / `PySideSARibbon`), version 3.0.0. Internally the bindings now
+`PyQt6SARibbon` / `PySideSARibbon`), version 2.0.0. Internally the bindings now
 compile the three-module source tree (with a core-header mirror mechanism);
 users are unaffected.
 
@@ -111,7 +111,7 @@ users are unaffected.
 
 ## QML (new capability)
 
-3.0 adds the `SARibbonQml` module (`import SARibbon 3.0`): C++ structural hosts
+3.0 adds the `SARibbonQml` module (`import SARibbon 2.0`): C++ structural hosts
 drive the exact same core layout engines as the widgets front end; QML only
 renders. Applications call once before `engine.load()`:
 

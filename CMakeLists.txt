@@ -4,7 +4,7 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(SARibbon VERSION 3.0.0 LANGUAGES CXX)
+project(SARibbon VERSION 2.0.0 LANGUAGES CXX)
 
 set(SARIBBON_VERSION       ${PROJECT_VERSION})
 set(SARIBBON_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
@@ -153,8 +153,8 @@ if(SARIBBON_USE_FRAMELESS_LIB)
     endif()
 endif()
 
-# 3.0 全模块统一 C++17（各模块经 sa_add_library 的 target_compile_features PUBLIC 传播）
-message(STATUS "SARibbon 3.0 requires C++17")
+# 2.0 全模块统一 C++17（各模块经 sa_add_library 的 target_compile_features PUBLIC 传播）
+message(STATUS "SARibbon 2.0 requires C++17")
 
 set(CMAKE_DEBUG_POSTFIX "d" CACHE STRING "add a postfix, usually d on windows")
 set(CMAKE_RELEASE_POSTFIX "" CACHE STRING "add a postfix, usually empty on windows")

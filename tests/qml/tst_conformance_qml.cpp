@@ -124,7 +124,7 @@ void TestConformanceQml::panelThreeRowMixed()
     const conformance::PanelScene scene = conformance::clipboardPanel();
     // Build the panel from the shared scene spec (declarative source generated
     // from the same spec both front ends consume)
-    QString src = QStringLiteral("import QtQuick 2.12\nimport SARibbon 3.0\nRibbonPanel {\n");
+    QString src = QStringLiteral("import QtQuick 2.12\nimport SARibbon 2.0\nRibbonPanel {\n");
     src += QStringLiteral("    panelTitle: \"%1\"\n").arg(scene.title);
     src += QStringLiteral("    width: 500\n    height: 160\n");
     for (const auto& b : scene.buttons) {
@@ -184,7 +184,7 @@ void TestConformanceQml::barAutoTabsAndSwitch()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 800
     height: 300
@@ -313,7 +313,7 @@ void TestConformanceQml::toolButtonClick()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 400
     height: 200
@@ -458,7 +458,7 @@ void TestConformanceQml::toolButtonPopupStates()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 600
     height: 300
@@ -632,7 +632,7 @@ void TestConformanceQml::menuCheckableShortcutAndSubmenu()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 600
     height: 300
@@ -889,7 +889,7 @@ void TestConformanceQml::controlContainerEmbedding()
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 600
     height: 300
@@ -982,7 +982,7 @@ void TestConformanceQml::controlContainerSuffixAndShowFlags()
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 700
     height: 300
@@ -1129,7 +1129,7 @@ void TestConformanceQml::contextCategoryActivation()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 800
     height: 300
@@ -1354,7 +1354,7 @@ void TestConformanceQml::galleryInPanel()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 700
     height: 300
@@ -1529,7 +1529,7 @@ void TestConformanceQml::galleryCaptionStylesHoverAndSelectable()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 RibbonGallery {
     objectName: "gallery"
     width: 600
@@ -1801,7 +1801,7 @@ void TestConformanceQml::galleryViewportPopupAndCustomSections()
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 // fixed-height shell: the view resizes its root, but the gallery must keep
 // its own height so the popup opens below it INSIDE the window
 Item {
@@ -2033,7 +2033,7 @@ void TestConformanceQml::galleryViewportResizeGrip()
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 500
     height: 86
@@ -2223,7 +2223,7 @@ void TestConformanceQml::ribbonStyleSwitching()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 800
     height: 300
@@ -2311,7 +2311,7 @@ void TestConformanceQml::separatorInPanel()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 600
     height: 300
@@ -2376,7 +2376,7 @@ void TestConformanceQml::repeaterMixedPanelOrder()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 700
     height: 300
@@ -2475,7 +2475,7 @@ void TestConformanceQml::styleRadioViaContainer()
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 600
     height: 300
@@ -2546,7 +2546,7 @@ void TestConformanceQml::quickAccessBarAndRightGroup()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 800
     height: 300
@@ -2648,7 +2648,7 @@ void TestConformanceQml::buttonRowExclusivity()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 900
     height: 300
@@ -2773,7 +2773,7 @@ void TestConformanceQml::quickAccessToolbarDefaults()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 900
     height: 300
@@ -2896,7 +2896,7 @@ void TestConformanceQml::minimumWidthAutoCalc()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 1000
     height: 300
@@ -2982,7 +2982,7 @@ void TestConformanceQml::tabAlignmentAndMinimumMode()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 900
     height: 300
@@ -3064,7 +3064,7 @@ void TestConformanceQml::tabDoubleClickMinimumMode()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 900
     height: 300
@@ -3145,7 +3145,7 @@ void TestConformanceQml::minimumModePreviewPopup()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     objectName: "root"
     width: 900
@@ -3238,7 +3238,7 @@ void TestConformanceQml::minimumModeRightGroupButton()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 900
     height: 300
@@ -3311,7 +3311,7 @@ void TestConformanceQml::rtlToggle()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 600
     height: 300
@@ -3348,7 +3348,7 @@ Item {
     QObject* theme = nullptr;
     {
         QQmlComponent themeComp(&engine);
-        themeComp.setData(QByteArrayLiteral("import QtQml 2.12\nimport SARibbon 3.0\nQtObject { property var t: RibbonTheme }"),
+        themeComp.setData(QByteArrayLiteral("import QtQml 2.12\nimport SARibbon 2.0\nQtObject { property var t: RibbonTheme }"),
                           QUrl());
         QObject* holder = themeComp.create();
         QVERIFY(holder);
@@ -3385,7 +3385,7 @@ void TestConformanceQml::panelOptionAction()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 500
     height: 200
@@ -3445,7 +3445,7 @@ void TestConformanceQml::applicationWindow()
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
 import QtQuick.Controls 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 800
     height: 300
@@ -3633,7 +3633,7 @@ void TestConformanceQml::themeCustomization()
     QVERIFY(theme);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 600
     height: 200
@@ -3818,7 +3818,7 @@ void TestConformanceQml::categoryScrollWheelAndArrows()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 460
     height: 300
@@ -4052,7 +4052,7 @@ void TestConformanceQml::embeddedRibbonBasicControls()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 700
     height: 400
@@ -4232,7 +4232,7 @@ void TestConformanceQml::ribbonBasicControlsThemeAndFont()
     QVERIFY(theme && metrics);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 400
     height: 260
@@ -4334,7 +4334,7 @@ void TestConformanceQml::framelessAgentStripAndTitle()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 800
     height: 300
@@ -4482,7 +4482,7 @@ void TestConformanceQml::framelessAgentPanelHitTest()
     saRibbonRegisterQmlTypes(&engine);
 
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 Item {
     width: 800
     height: 300

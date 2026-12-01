@@ -6,8 +6,10 @@
 - 新增：`RibbonGalleryItem::userData`——消费侧负载（模型 id、键……），画廊不解释该值，`triggered(item, index)` 原样带回，动态画廊无需在 QML 里挂平行数组做映射；
 - 文档：RibbonBar 头注释补折叠态 category 预览的**嵌入契约**——预览越过 bar 底边绘制、bar 自身 z 只在兄弟之间生效：bar 作为窗口 contentItem 直接子项时开箱即用；bar 住在 Loader/布局深处时，消费方必须在 `minimumModeExpanded` 为真期间抬升宿主 Item 的 z，否则预览被下方内容盖住（表现为「折叠后点 tab 没反应」）。
 - 新增：`skills/` 目录随库发布可安装的 agent skill（`saribbon-qml`）——把 QML 模块的集成步骤、组合模型、动态 Gallery API、主题桥、折叠预览嵌入契约、Qt 5.15 兼容车道与测试手法整理成面向 AI 编码 agent 的使用说明，供使用 SARibbon 的项目自行安装（安装方式见 `skills/README.md`）；
+- 变更：**版本号由 3.0.0 改为 2.0.0**，长期开发分支 `dev-3.0` 更名为 `dev-2.0`。CMake `project(SARibbon VERSION 2.0.0)`、`SARIBBON_VERSION`、vcpkg 版本、三套 Python 包版本、QML 模块 URI 版本（`import SARibbon 2.0`）、`find_package(SARibbon 2.0 ...)` 同步；架构契约、执行计划目录 `plans/3.0/` 与迁移指引文件名保留原名以免断链，正文版本号按 2.0 表述；
+- 变更：把 `dev`（2.x 维护线）整体并入本分支，2.9.6–2.9.8 的功能与修复按新目录落位（详见下方 2.x 维护线段落）；
 
-## 2026-09-30 -> 3.0.0
+## 2026-09-30 -> 2.0.0
 
 - 变更：目录重组为 src/core、src/widgets、src/qml 三模块（原 src/SARibbonBar），example → examples/widgets，tests → tests/widgets，qwindowkit submodule 上移顶层 3rdparty/；
 - 变更：CMake 现代化（floor 3.21、统一 `SARIBBON_*` 选项名、`SARIBBON_INSTALL` 安装守卫、`find_package(SARibbon COMPONENTS Core|Widgets)` 组件化，旧包名 SARibbonBar 兼容一个版本周期）；
@@ -15,8 +17,8 @@
 - 新增：SARibbonCore 纯算法库——主题数据层（ThemeData/ThemePalette/静态主题表）、度量收口（SARibbonMetrics）、布局契约接口、三个布局引擎（Panel 装箱/Category 含滚动标志收敛/Bar 标题区几何）、CustomizeData 纯数据记录，core 可脱离 Widgets 独立编译消费（两道纯净性门禁）；
 - 新增：布局黄金几何测试（引擎级 FakeItem + widgets 级基线录制），证明引擎化后行为与 2.9.5 逐字节一致；度量对照表逐项相等（docs/3.0/metrics-comparison.md）；
 - 变更：单文件发行改为 SARibbonCore.h/.cpp 与 SARibbonWidgets.h/.cpp 双产物，由 tools/Amalgamate.sh 生成（ASCII 化、非交互、失败即停），不再随仓库提交，Release 附件提供；
-- 变更：Python 绑定（PyQtSARibbon/PyQt6SARibbon/PySideSARibbon）适配三模块源码树（含 core 头镜像机制），包名与导入名不变，版本 3.0.0；
-- 新增：SARibbonQml 模块首版（`import SARibbon 3.0`）：RibbonTheme/RibbonMetrics 单例、RibbonBar/Category/Tab/Panel/ToolButton 结构宿主——C++ 宿主驱动与 widgets 完全相同的 core 布局引擎，QML 只做视觉（examples/qml/QmlMainWindowExample）；
+- 变更：Python 绑定（PyQtSARibbon/PyQt6SARibbon/PySideSARibbon）适配三模块源码树（含 core 头镜像机制），包名与导入名不变，版本 2.0.0；
+- 新增：SARibbonQml 模块首版（`import SARibbon 2.0`）：RibbonTheme/RibbonMetrics 单例、RibbonBar/Category/Tab/Panel/ToolButton 结构宿主——C++ 宿主驱动与 widgets 完全相同的 core 布局引擎，QML 只做视觉（examples/qml/QmlMainWindowExample）；
 - 新增：跨前端一致性测试（tests/common 场景双端共享）与 QML 纯净性门禁（禁 QtWidgets/SARibbonWidgets 头）；
 
 ---

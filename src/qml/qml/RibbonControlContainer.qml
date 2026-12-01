@@ -1,5 +1,5 @@
 import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 
 // RibbonControlContainer default visual leaf: the leading label strip (icon +
 // text) rendered inside the host-computed labelWidth and the trailing suffix

@@ -1,5 +1,5 @@
 import QtQuick 2.12
-import SARibbon 3.0
+import SARibbon 2.0
 
 // RibbonSeparator default visual leaf: a 1px theme-colored vertical line,
 // inset from the top/bottom edges (widgets QSS `SARibbonCategory >

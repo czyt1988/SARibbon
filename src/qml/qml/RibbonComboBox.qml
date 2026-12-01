@@ -2,7 +2,7 @@ import QtQuick 2.12
 import QtQuick.Window 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Templates 2.12 as T
-import SARibbon 3.0
+import SARibbon 2.0
 
 // RibbonComboBox: a compact theme-following ComboBox for ribbon panels.
 // Registered from this file as an importable type of the SARibbon module
