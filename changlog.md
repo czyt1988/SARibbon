@@ -6,7 +6,7 @@
 - 新增：`RibbonGalleryItem::userData`——消费侧负载（模型 id、键……），画廊不解释该值，`triggered(item, index)` 原样带回，动态画廊无需在 QML 里挂平行数组做映射；
 - 文档：RibbonBar 头注释补折叠态 category 预览的**嵌入契约**——预览越过 bar 底边绘制、bar 自身 z 只在兄弟之间生效：bar 作为窗口 contentItem 直接子项时开箱即用；bar 住在 Loader/布局深处时，消费方必须在 `minimumModeExpanded` 为真期间抬升宿主 Item 的 z，否则预览被下方内容盖住（表现为「折叠后点 tab 没反应」）。
 - 新增：`skills/` 目录随库发布可安装的 agent skill（`saribbon-qml`）——把 QML 模块的集成步骤、组合模型、动态 Gallery API、主题桥、折叠预览嵌入契约、Qt 5.15 兼容车道与测试手法整理成面向 AI 编码 agent 的使用说明，供使用 SARibbon 的项目自行安装（安装方式见 `skills/README.md`）；
-- 变更：把 `dev`（2.x 维护线）整体并入本分支，2.9.6–2.9.8 的功能与修复按新目录落位（详见下方 2.x 维护线段落）；
+- 变更：把 `dev`（2.x 维护线）整体并入本分支，2.9.6–2.9.9 的功能与修复按新目录落位（详见下方 2.x 维护线段落）；
 
 ## 2026-09-30 -> 3.0.0
 
@@ -22,9 +22,17 @@
 
 ---
 
-> 以下为 2.x 维护线（`dev` 分支）的发布记录。2.9.6–2.9.8 已并入本开发线，
+> 以下为 2.x 维护线（`dev` 分支）的发布记录。2.9.6–2.9.9 已并入本开发线，
 > 对应改动分别落在 `src/widgets/`、`src/core/` 与 `tests/widgets/` 下；
 > 2.9.5 及更早为本分支的起点基线，仅作历史追溯。
+
+## 2026-12-01 -> 2.9.9
+
+- 修复：Gallery 下拉弹窗的位置、尺寸与可见性（感谢 @ComerLater，#165）：
+  - 高度截断无下限：可用空间 `avail.bottom() - start.y() + 1` 在 Ribbon 贴近屏幕底部时可能为 0 或负数，`setGeometry` 之后弹窗完全不可见。现在下方放得下就贴在 Ribbon 下方，放不下则翻到 Ribbon 上方，上下都不够时才夹到屏幕内；
+  - 宽度只看图库自身：弹窗设了 `setHorizontalScrollBarPolicy(AlwaysOff)`，内容比 Ribbon 里的小图库宽时会被永久裁掉且无法横向滚动。现在按内容 `sizeHint` 与各画廊组宽度取最宽值展开（对齐 MATLAB gallery 的下拉语义）；
+  - 锚点由图库左上角改为整条 Ribbon 的下边缘，避免弹窗覆盖 Ribbon 自身。
+  （本开发线落位：`src/widgets/SARibbonGallery.cpp`，合并时逐字无冲突应用）
 
 ## 2026-11-30 -> 2.9.8
 
