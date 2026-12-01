@@ -16,7 +16,7 @@
 07 (widgets 清理) ──────┘（无依赖，任意时段并行）
 ```
 
-每个计划独立 worktree + 独立分支执行（AGENTS.md Worktree 工作流），完成后合并回 dev-3.0。
+每个计划独立 worktree + 独立分支执行（AGENTS.md Worktree 工作流），完成后合并回 dev-2.0。
 
 ## 历史说明
 

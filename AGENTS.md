@@ -43,7 +43,7 @@ src/widgets/              ← SARibbonWidgets：全部控件源码（.h/.cpp）�
 src/widgets/colorWidgets/ ← SAColorWidgets 子模块（SAColorToolButton等）
 src/widgets/i18n/         ← 翻译文件 (.ts/.qm)
 src/qml/                  ← SARibbonQml 模块（Qt5/Qt6 双车道、Qt6 为基准；QAction 命令模型，架构见 plans/3.0/00-architecture-contract.md；强制 QWindowKit 无边框：`windowAgent: RibbonWindowAgent{}` 一行启用）
-src/SARibbon.cpp/.h       ← ⛔ 合并文件，禁止触碰，调用 tools/Amalgamate.sh 自动生成
+src/SARibbonCore.*        ← ⛔ amalgamate 生成的合并文件（另有 SARibbonWidgets.*），禁止触碰，调用 tools/Amalgamate.sh 自动生成
 3rdparty/                 ← 第三方代码（qwindowkit submodule 等）
 examples/widgets/         ← 示例程序（MainWindowExample是最主要的）
 tests/widgets/            ← 单元测试（Qt Test框架，需 SARIBBON_BUILD_TESTS=ON）
@@ -62,7 +62,13 @@ docs/zh/python-guide/     ← Python绑定文档（中文）
 docs/en/python-guide/     ← Python绑定文档（英文）
 ```
 
-3.0 开发在 `dev-3.0` 长期分支进行，合并进 master 前不与 `dev`（2.x 线）交互；期间 2.x bugfix 直接 cherry-pick 到 `dev-3.0`，布局引擎相关 fix 须手动同步 core 版并跑黄金测试。
+新版本开发在 `dev-2.0` 长期分支进行（原名 `dev-3.0`，2026-12 已改名；版本号与架构契约仍称 3.0），合并进 master 前不与 `dev`（2.x 维护线）互推。
+
+两条线的同步规则：
+
+- `dev`（2.x）发布新版本后，把 `dev` 整体**合并**进 `dev-2.0`（不是 cherry-pick）。目录已重组（`src/SARibbonBar`→`src/core`+`src/widgets`，`example`→`examples/widgets`，`tests`→`tests/widgets`，submodule 上移 `3rdparty/`），合并时按新目录落位，冲突按「新架构优先、2.x 功能语义保留」解决；
+- 路径/选项类改名以本分支为准：`src/SARibbonBar/*` 一律落到 `src/widgets/*`，QWindowKit 固定在 `3rdparty/qwindowkit`；
+- 布局引擎相关 fix 在 `dev` 侧只改 `src/SARibbonBar/`，合并时必须手工落到 `src/core/` 的引擎实现，并重跑 `core_PanelLayoutGolden`（必要时 `SARIBBON_GOLDEN_REGEN=1` 刷新基线并在测试注释里写明原因）。
 
 宏基座在 `src/core/SARibbonCoreGlobal.h`（PIMPL 宏族与 `SA_RIBBON_CORE_EXPORT`），`src/widgets/SARibbonGlobal.h` 为兼容转发头（`SARibbonAlignment`/`SARibbonTheme`/`SARibbonMainWindowStyleFlag` 枚举仍在其中，待下沉 core）。
 

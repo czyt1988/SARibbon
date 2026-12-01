@@ -1,7 +1,7 @@
 # 计划 07：widgets 放置属性清理——废除 `_sa_*` 动态属性通道
 
 > **对应契约**：D3 的 widgets 侧落地（命令属性与放置属性分离）
-> **前置**：无（可与计划 05/06 并行；合入 dev-3.0 时注意与 QML 侧计划的文件不相交）
+> **前置**：无（可与计划 05/06 并行；合入 dev-2.0 时注意与 QML 侧计划的文件不相交）
 > **全程纪律**：开工前通读 [00-architecture-contract.md](00-architecture-contract.md)；遵守 AGENTS.md（**涉及 src/widgets 改动，提交前必须跑 `tools/Amalgamate.sh`** 更新合并文件；禁止触碰 `src/SARibbon.cpp/.h` 本体）
 
 ## 1. 目标
