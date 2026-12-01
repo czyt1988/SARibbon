@@ -44,7 +44,13 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          $proc = Start-Process -FilePath "build-static/Release/StaticExample.exe" -PassThru
+          # 输出目录由 examples/widgets/StaticExample/CMakeLists.txt 的
+          # RUNTIME_OUTPUT_DIRECTORY 决定（现在统一到 build-static/bin/），不要再写死路径
+          $exe = Get-ChildItem -Path build-static -Recurse -Filter StaticExample.exe -ErrorAction SilentlyContinue |
+                 Select-Object -First 1
+          if (-not $exe) { throw "StaticExample.exe not found under build-static" }
+          Write-Output "Running $($exe.FullName)"
+          $proc = Start-Process -FilePath $exe.FullName -PassThru
           Start-Sleep -Seconds 5
           if ($proc.HasExited) { throw "StaticExample exited early with code $($proc.ExitCode)" }
           Stop-Process -Id $proc.Id -Force
