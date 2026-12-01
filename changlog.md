@@ -2,6 +2,10 @@
 
 ## 2026-10-12 -> 未发布
 
+- 修复：三处既有 CI 门禁红项（均与 2.9.9 合并无关，6290317 上已红）：
+  - Windows 测试：`SARibbonLargeButtonMinWidthTest` 在 offscreen（无字体）下假设「两个汉字比宽度下限窄」。回退字体的空格前进宽度达 12px，文字宽度 50px 恰好等于 0.75 比例的下限，两个比例量出同样的宽度——不是缓存未失效。改为按运行时字体度量推导 `max(内容宽度, 下限)`，并新增「改比例立即刷新 sizeHint」「`SARibbonBar` 公开入口下发到已有按钮」两条回归用例（缓存失效链路此前无直接覆盖）；
+  - Linux Qt6：`tools/check_core_purity.py` 的词汇层把注释中出现的 `QWidget` 判为依赖（`src/qml` 4 处文档注释），4 个矩阵任务全部卡在纯净性步骤。现在先剥离注释再判定代码，注释掉的 include 同样不再计入；真实代码/头文件违规仍会拦截；
+  - Linux Qt5：`cmake-linux-qt5.15.yml` 的步骤名 `QML logic tests (Qt5 lane: logic only — …)` 中冒号未加引号，YAML 自 423b8e8（2026-10-08）起解析失败，GitHub 退化为「run 名 = 文件路径、0 job」，该 Qt5 车道此后从未真正运行。加引号修复；
 - 新增：QML Gallery 的动态数据入口——`RibbonGalleryGroup::addItem(text, iconSource, toolTip, userData)`（创建并追加数据驱动的单元，负载经 `userData` 原样随 `triggered` 回传）、`RibbonGalleryGroup::clear()` 与 `RibbonGallery::addGroup(title)` / `clear()`（运行期建组/重建，与声明式 groups 同一条接线与度量路径）。声明式 `items`/`groups` 仍是静态文档场景的正道；动态 API 服务「用户数据、增删都要重建列表」的消费方，QML 侧不必再为它自绘一套 gallery 宿主；
 - 新增：`RibbonGalleryItem::userData`——消费侧负载（模型 id、键……），画廊不解释该值，`triggered(item, index)` 原样带回，动态画廊无需在 QML 里挂平行数组做映射；
 - 文档：RibbonBar 头注释补折叠态 category 预览的**嵌入契约**——预览越过 bar 底边绘制、bar 自身 z 只在兄弟之间生效：bar 作为窗口 contentItem 直接子项时开箱即用；bar 住在 Loader/布局深处时，消费方必须在 `minimumModeExpanded` 为真期间抬升宿主 Item 的 z，否则预览被下方内容盖住（表现为「折叠后点 tab 没反应」）。

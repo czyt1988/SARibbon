@@ -53,7 +53,7 @@ jobs:
       env:
         QT_QPA_PLATFORM: offscreen
       run: ctest --test-dir ${{github.workspace}}/build -C ${{env.BUILD_TYPE}} -L core --output-on-failure --no-tests=error
-    - name: QML logic tests (Qt5 lane: logic only — visual regression is Qt6-lane only)
+    - name: "QML logic tests (Qt5 lane: logic only — visual regression is Qt6-lane only)"
       if: matrix.qml == 'ON'
       env:
         QT_QPA_PLATFORM: offscreen

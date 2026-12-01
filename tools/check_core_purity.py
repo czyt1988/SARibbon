@@ -11,6 +11,12 @@ Scans src/core (or any directory) for QtWidgets/QtQuick contamination:
 * lexical layer: bare type usages qApp / QApplication:: / QWidget / QLayout
   with word boundaries (over-matching is preferred over under-matching).
 
+Comments are stripped before the lexical layer runs: prose that mentions a
+forbidden name ("hands the QWidget to the viewport") documents the boundary,
+it cannot create a QtWidgets dependency, and a fully commented-out include
+cannot be compiled either. Only code is gated. String and character literals
+are kept verbatim so '//' inside a literal is not mistaken for a comment.
+
 Explicitly legal QtGui names that must NOT be flagged: QGuiApplication,
 QScreen, QFontMetrics, QColor, QIcon (they do not share a forbidden prefix).
 
@@ -90,24 +96,86 @@ def check_include_target(target: str, forbidden: list, legal: set) -> str | None
     return None
 
 
+def strip_comments(text: str) -> str:
+    """Blank out C/C++ comments while keeping every byte offset and newline.
+
+    Comments are documentation, not dependencies: a QML source may legitimately
+    say "对应 widgets 侧把 QWidget 交给 viewport" without importing QtWidgets.
+    Blanking (instead of deleting) keeps line numbers usable in reports.
+    String/char literals are copied verbatim so '//' in a URL is not a comment.
+    """
+    out = []
+    i = 0
+    n = len(text)
+    state = "code"  # code | line | block | literal
+    quote = ""
+    while i < n:
+        c = text[i]
+        nxt = text[i + 1] if (i + 1) < n else ""
+        if state == "code":
+            if c == "/" and nxt == "/":
+                state = "line"
+                out.append("  ")
+                i += 2
+            elif c == "/" and nxt == "*":
+                state = "block"
+                out.append("  ")
+                i += 2
+            elif c in "\"'":
+                state = "literal"
+                quote = c
+                out.append(c)
+                i += 1
+            else:
+                out.append(c)
+                i += 1
+        elif state == "line":
+            out.append("\n" if c == "\n" else " ")
+            if c == "\n":
+                state = "code"
+            i += 1
+        elif state == "block":
+            if c == "*" and nxt == "/":
+                state = "code"
+                out.append("  ")
+                i += 2
+            else:
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+        else:  # literal
+            out.append(c)
+            if c == "\\" and (i + 1) < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == quote:
+                state = "code"
+            i += 1
+    return "".join(out)
+
+
 def scan_file(path: str, forbidden: list, legal: set) -> list:
     violations = []
     with open(path, "r", encoding="utf-8", errors="replace") as f:
-        for lineno, line in enumerate(f, 1):
-            m = INCLUDE_RE.match(line)
-            if m:
-                target = m.group(1) or m.group(2)
-                hit = check_include_target(target, forbidden, legal)
-                if hit:
-                    violations.append(
-                        f"{path}:{lineno}: forbidden include <{target}> (rule: {hit})"
-                    )
-                    continue
-            for rx in FORBID_LEXICAL:
-                if rx.search(line):
-                    violations.append(
-                        f"{path}:{lineno}: forbidden token /{rx.pattern}/ in: {line.strip()[:100]}"
-                    )
+        text = f.read()
+    raw_lines = text.split("\n")
+    code_lines = strip_comments(text).split("\n")
+    for lineno, code in enumerate(code_lines, 1):
+        raw = raw_lines[lineno - 1] if (lineno - 1) < len(raw_lines) else code
+        m = INCLUDE_RE.match(code)
+        if m:
+            target = m.group(1) or m.group(2)
+            hit = check_include_target(target, forbidden, legal)
+            if hit:
+                violations.append(
+                    f"{path}:{lineno}: forbidden include <{target}> (rule: {hit})"
+                )
+                continue
+        for rx in FORBID_LEXICAL:
+            if rx.search(code):
+                violations.append(
+                    f"{path}:{lineno}: forbidden token /{rx.pattern}/ in: {raw.strip()[:100]}"
+                )
     return violations
 
 

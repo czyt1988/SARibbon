@@ -33,7 +33,9 @@ src/core/
 ## 纯净性铁律（两层）
 
 - **模块层（CI 硬门）**：`src/core/` 禁止 include QtWidgets/QtQuick 头、禁止 `qApp`/`QApplication`/`QWidget`/`QLayout`。
-  扫描：`python3 tools/check_core_purity.py src/core`。
+  扫描：`python3 tools/check_core_purity.py src/core`。只判定代码：注释里提到这些名字（如说明「把 QWidget 交给
+  viewport」）不算依赖，注释掉的 include 也不会被计入——注释无法编译成依赖，旧版扫描器把它们当违规导致 Linux
+  Qt6 车道所有矩阵任务在纯净性步骤全红。
 - **确定性层（引擎专属）**：`src/core/` 三个布局引擎（PanelLayoutEngine/CategoryLayoutEngine/BarGeometryEngine）
   禁止调用 QGuiApplication 的动态状态
   （`layoutDirection()/styleHints()/primaryScreen()`）——引擎必须"同输入同输出"，这些值只能经
