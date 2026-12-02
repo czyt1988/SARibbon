@@ -20,7 +20,7 @@ cmake --build build
 | 应用按钮 | 自定义应用窗口（Office 后台式覆盖层：全屏/2/3/自定义覆盖比例 + 左滑/右滑/淡入/无动画 + 右上角 ✕ 与 Esc 关闭 + 点击外部（部分覆盖时）关闭，**点击优先级高于菜单**） | ApplicationWidget 模式 |
 | 应用按钮 | 菜单模式（test1-3 + 分隔符 + 可勾选项/快捷键文本/多级子菜单，声明 RibbonApplicationWindow 后自动让位） | USE_APPLICATION_NORMAL_MENU |
 | 快速访问栏 | Save/Undo/Redo + InstantPopup 菜单按钮（标题行应用按钮之后，菜单内含二级子菜单）+ Icons/Details 单选对（`exclusive: true`，行宿主实现 QActionGroup 语义） | SARibbonQuickAccessBar |
-| 右侧按钮组 | Help/Visible（系统按钮区前右对齐） | SARibbonButtonGroupWidget |
+| 右侧按钮组 | Help/Visible（系统按钮区前右对齐） | SARibbonAccessoryBar |
 | ribbon style 面板 | 6 种样式单选（Loose/Compact × 3/2/1 行，样式传播到全部面板与按钮） | 6 个 QRadioButton |
 | ribbon style 面板 | 主题 8 项下拉（Windows7/2013/2016/2021×3/Dark×2） | RibbonTheme QComboBox |
 | ribbon style 面板 | 主题色覆盖（Accent 取色弹窗，改键色后派生 token 全链重绘；切回内置主题即复位） | 无对应项（widgets 版走 QSS 换肤） |

@@ -191,7 +191,7 @@ ApplicationWindow {
         // right button group (widgets right bar parity): help + toggle +
         // collapse. Same toolbar rendering as the quick access bar
         // (proportion is meaningless here too)
-        RibbonButtonGroup {
+        RibbonAccessoryBar {
             RibbonToolButton {
                 text: qsTr("Help")
                 iconSource: "qrc:/icon/icon/help.svg"

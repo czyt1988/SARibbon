@@ -1,5 +1,5 @@
-#ifndef RIBBONBUTTONROWHOST_H
-#define RIBBONBUTTONROWHOST_H
+#ifndef RIBBONBUTTONROW_H
+#define RIBBONBUTTONROW_H
 #include "SARibbonQmlGlobal.h"
 // full definition, not a forward declaration: RibbonToolButton* is the return
 // type of a Q_INVOKABLE, so the moc output instantiates QMetaType::fromType
@@ -37,14 +37,14 @@ class RibbonToolButton;
  *          实施。子类只需决定行高与 bar 侧的摆放位置。
  * \endif
  */
-class SA_RIBBON_QML_EXPORT RibbonButtonRowHost : public QQuickItem
+class SA_RIBBON_QML_EXPORT RibbonButtonRow : public QQuickItem
 {
     Q_OBJECT
     Q_PROPERTY(int rowWidth READ rowWidth NOTIFY rowWidthChanged)
     Q_PROPERTY(bool exclusive READ isExclusive WRITE setExclusive NOTIFY exclusiveChanged)
 public:
-    explicit RibbonButtonRowHost(QQuickItem* parent = nullptr);
-    ~RibbonButtonRowHost() override;
+    explicit RibbonButtonRow(QQuickItem* parent = nullptr);
+    ~RibbonButtonRow() override;
 
     // Sum of the registered buttons' widths + spacing (the bar reserves it)
     int rowWidth() const;
@@ -102,4 +102,4 @@ private:
 
 }
 
-#endif  // RIBBONBUTTONROWHOST_H
+#endif  // RIBBONBUTTONROW_H

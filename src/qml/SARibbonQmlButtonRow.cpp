@@ -1,4 +1,4 @@
-#include "SARibbonQmlButtonRowHost.h"
+#include "SARibbonQmlButtonRow.h"
 #include "SARibbonQmlToolButton.h"
 #include "SARibbonQmlMetrics.h"
 
@@ -8,21 +8,21 @@ namespace {
 constexpr int kRowSpacing = 2;
 }  // namespace
 
-RibbonButtonRowHost::RibbonButtonRowHost(QQuickItem* parent) : QQuickItem(parent)
+RibbonButtonRow::RibbonButtonRow(QQuickItem* parent) : QQuickItem(parent)
 {
     setAcceptedMouseButtons(Qt::NoButton);  // structural container
 }
 
-RibbonButtonRowHost::~RibbonButtonRowHost()
+RibbonButtonRow::~RibbonButtonRow()
 {
 }
 
-int RibbonButtonRowHost::rowWidth() const
+int RibbonButtonRow::rowWidth() const
 {
     return mRowWidth;
 }
 
-bool RibbonButtonRowHost::isExclusive() const
+bool RibbonButtonRow::isExclusive() const
 {
     return mExclusive;
 }
@@ -45,7 +45,7 @@ bool RibbonButtonRowHost::isExclusive() const
  *          一致。
  * \endif
  */
-void RibbonButtonRowHost::setExclusive(bool on)
+void RibbonButtonRow::setExclusive(bool on)
 {
     if (mExclusive == on) {
         return;
@@ -54,7 +54,7 @@ void RibbonButtonRowHost::setExclusive(bool on)
     Q_EMIT exclusiveChanged();
 }
 
-RibbonToolButton* RibbonButtonRowHost::checkedButton() const
+RibbonToolButton* RibbonButtonRow::checkedButton() const
 {
     for (RibbonToolButton* btn : mButtons) {
         if (btn && btn->isChecked()) {
@@ -64,12 +64,12 @@ RibbonToolButton* RibbonButtonRowHost::checkedButton() const
     return nullptr;
 }
 
-void RibbonButtonRowHost::registerButton(RibbonToolButton* btn)
+void RibbonButtonRow::registerButton(RibbonToolButton* btn)
 {
     if (btn && !mButtons.contains(btn)) {
         mButtons.append(btn);
         // title-row rendering context: flat buttons paint no normal-state
-        // background (widgets theme-base QSS `SARibbonButtonGroupWidget >
+        // background (widgets theme-base QSS `SARibbonButtonRow >
         // QToolButton` parity); the panel host clears the flag again when a
         // customize record moves the button back into a panel
         btn->setFlat(true);
@@ -86,7 +86,7 @@ void RibbonButtonRowHost::registerButton(RibbonToolButton* btn)
     }
 }
 
-void RibbonButtonRowHost::unregisterButton(RibbonToolButton* btn)
+void RibbonButtonRow::unregisterButton(RibbonToolButton* btn)
 {
     if (mButtons.removeOne(btn)) {
         disconnect(btn, nullptr, this, nullptr);
@@ -96,22 +96,22 @@ void RibbonButtonRowHost::unregisterButton(RibbonToolButton* btn)
     }
 }
 
-int RibbonButtonRowHost::buttonCount() const
+int RibbonButtonRow::buttonCount() const
 {
     return mButtons.size();
 }
 
-RibbonToolButton* RibbonButtonRowHost::buttonAt(int index) const
+RibbonToolButton* RibbonButtonRow::buttonAt(int index) const
 {
     return (index >= 0 && index < mButtons.size()) ? mButtons[ index ] : nullptr;
 }
 
-int RibbonButtonRowHost::buttonIndex(RibbonToolButton* btn) const
+int RibbonButtonRow::buttonIndex(RibbonToolButton* btn) const
 {
     return mButtons.indexOf(btn);
 }
 
-void RibbonButtonRowHost::reorderButton(RibbonToolButton* btn, int index)
+void RibbonButtonRow::reorderButton(RibbonToolButton* btn, int index)
 {
     const int from = mButtons.indexOf(btn);
     if (from < 0) {
@@ -124,7 +124,7 @@ void RibbonButtonRowHost::reorderButton(RibbonToolButton* btn, int index)
     }
 }
 
-bool RibbonButtonRowHost::attachButton(RibbonToolButton* btn, int index)
+bool RibbonButtonRow::attachButton(RibbonToolButton* btn, int index)
 {
     if (!btn) {
         return false;
@@ -137,7 +137,7 @@ bool RibbonButtonRowHost::attachButton(RibbonToolButton* btn, int index)
     return mButtons.contains(btn);
 }
 
-bool RibbonButtonRowHost::detachButton(RibbonToolButton* btn)
+bool RibbonButtonRow::detachButton(RibbonToolButton* btn)
 {
     if (!btn || !mButtons.contains(btn)) {
         return false;
@@ -147,7 +147,7 @@ bool RibbonButtonRowHost::detachButton(RibbonToolButton* btn)
     return !mButtons.contains(btn);
 }
 
-bool RibbonButtonRowHost::moveButton(int from, int to)
+bool RibbonButtonRow::moveButton(int from, int to)
 {
     if (from < 0 || from >= mButtons.size() || to < 0 || to >= mButtons.size() || from == to) {
         return false;
@@ -157,15 +157,15 @@ bool RibbonButtonRowHost::moveButton(int from, int to)
     return true;
 }
 
-int RibbonButtonRowHost::rowHeight() const
+int RibbonButtonRow::rowHeight() const
 {
     return RibbonMetrics::instance()->titleBarHeight();
 }
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-void RibbonButtonRowHost::geometryChange(const QRectF& newGeometry, const QRectF& oldGeometry)
+void RibbonButtonRow::geometryChange(const QRectF& newGeometry, const QRectF& oldGeometry)
 #else
-void RibbonButtonRowHost::geometryChanged(const QRectF& newGeometry, const QRectF& oldGeometry)
+void RibbonButtonRow::geometryChanged(const QRectF& newGeometry, const QRectF& oldGeometry)
 #endif
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -180,7 +180,7 @@ void RibbonButtonRowHost::geometryChanged(const QRectF& newGeometry, const QRect
     }
 }
 
-void RibbonButtonRowHost::itemChange(ItemChange change, const ItemChangeData& data)
+void RibbonButtonRow::itemChange(ItemChange change, const ItemChangeData& data)
 {
     if (change == QQuickItem::ItemChildAddedChange) {
         if (RibbonToolButton* btn = qobject_cast< RibbonToolButton* >(data.item)) {
@@ -194,12 +194,12 @@ void RibbonButtonRowHost::itemChange(ItemChange change, const ItemChangeData& da
     QQuickItem::itemChange(change, data);
 }
 
-void RibbonButtonRowHost::updatePolish()
+void RibbonButtonRow::updatePolish()
 {
     layoutButtons();
 }
 
-void RibbonButtonRowHost::layoutButtons()
+void RibbonButtonRow::layoutButtons()
 {
     // buttons flow horizontally, vertically centered in the row; sizes come
     // from the metrics-derived sizeHints (widgets quick-access/button-group
@@ -246,7 +246,7 @@ void RibbonButtonRowHost::layoutButtons()
  *          也不会收到多余的 toggled。
  * \endif
  */
-void RibbonButtonRowHost::enforceExclusivity(RibbonToolButton* btn)
+void RibbonButtonRow::enforceExclusivity(RibbonToolButton* btn)
 {
     if (!mExclusive || !btn || !btn->isChecked()) {
         return;

@@ -35,8 +35,8 @@ sa_add_library(SARibbonQml
         SARibbonQmlQuickHost.cpp
         SARibbonQmlLayoutItemHost.h
         SARibbonQmlLayoutItemHost.cpp
-        SARibbonQmlButtonRowHost.h
-        SARibbonQmlButtonRowHost.cpp
+        SARibbonQmlButtonRow.h
+        SARibbonQmlButtonRow.cpp
         SARibbonQmlTheme.h
         SARibbonQmlTheme.cpp
         SARibbonQmlMetrics.h
@@ -67,8 +67,8 @@ sa_add_library(SARibbonQml
         SARibbonQmlSeparator.cpp
         SARibbonQmlQuickAccessBar.h
         SARibbonQmlQuickAccessBar.cpp
-        SARibbonQmlButtonGroup.h
-        SARibbonQmlButtonGroup.cpp
+        SARibbonQmlAccessoryBar.h
+        SARibbonQmlAccessoryBar.cpp
         SARibbonQmlApplicationWindow.h
         SARibbonQmlApplicationWindow.cpp
         SARibbonQmlCategory.h

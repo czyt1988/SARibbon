@@ -6,7 +6,7 @@
 #include "SARibbonQmlCategory.h"
 #include "SARibbonQmlPanel.h"
 #include "SARibbonQmlLayoutItemHost.h"
-#include "SARibbonQmlButtonRowHost.h"
+#include "SARibbonQmlButtonRow.h"
 #include "SARibbonQmlToolButton.h"
 #include "SARibbonQmlAction.h"
 #include "SARibbonQmlIconProvider.h"
@@ -731,7 +731,7 @@ void RibbonCustomizeTreeModel::rebuild()
             ctxCats.append(sc);
         }
 
-        if (RibbonButtonRowHost* qab = mBar->quickAccessBar()) {
+        if (RibbonButtonRow* qab = mBar->quickAccessBar()) {
             hasQuickBar = true;
             for (int i = 0; i < qab->buttonCount(); ++i) {
                 RibbonLayoutItemHost* item = qobject_cast< RibbonLayoutItemHost* >(qab->buttonAt(i));

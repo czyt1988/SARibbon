@@ -20,7 +20,7 @@
 #include "SARibbonQmlColorMenu.h"
 #include "SARibbonQmlColorToolButton.h"
 #include "SARibbonQmlQuickAccessBar.h"
-#include "SARibbonQmlButtonGroup.h"
+#include "SARibbonQmlAccessoryBar.h"
 #include "SARibbonQmlApplicationWindow.h"
 #include "SARibbonQmlTab.h"
 #include "SARibbonQmlBar.h"
@@ -197,7 +197,8 @@ void saRibbonRegisterQmlTypes(QQmlEngine* engine)
     qmlRegisterType< SARibbonQml::RibbonGalleryViewportWidget >("SARibbon", 3, 0, "RibbonGalleryViewportWidget");
     qmlRegisterType< SARibbonQml::RibbonSeparator >("SARibbon", 3, 0, "RibbonSeparator");
     qmlRegisterType< SARibbonQml::RibbonQuickAccessBar >("SARibbon", 3, 0, "RibbonQuickAccessBar");
-    qmlRegisterType< SARibbonQml::RibbonButtonGroup >("SARibbon", 3, 0, "RibbonButtonGroup");
+    qmlRegisterType< SARibbonQml::RibbonButtonRow >("SARibbon", 3, 0, "RibbonButtonRow");
+    qmlRegisterType< SARibbonQml::RibbonAccessoryBar >("SARibbon", 3, 0, "RibbonAccessoryBar");
     qmlRegisterType< SARibbonQml::RibbonApplicationWindow >("SARibbon", 3, 0, "RibbonApplicationWindow");
     // frameless window agent (QWindowKit Quick route): declare as a child of
     // RibbonBar; the leaf renders the system button row automatically

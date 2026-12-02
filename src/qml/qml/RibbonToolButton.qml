@@ -54,7 +54,7 @@ Rectangle {
 
     // title-row rendering context (host-published): the quick access bar and
     // the right button group sit flat on the title row — widgets theme-base
-    // QSS `SARibbonButtonGroupWidget > QToolButton` paints them without
+    // QSS `SARibbonButtonRow > QToolButton` paints them without
     // normal-state background and border, only hover/pressed/checked tint
     readonly property bool flat: cppHost ? cppHost.flat : false
 
