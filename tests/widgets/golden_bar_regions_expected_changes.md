@@ -71,9 +71,17 @@ S0 基线刻意**不包含** `cornerWidget`：当前 `QMenuBar` 自己会移动 
 记录系统按钮条与标题行的相对位置。目标态：所有样式统一预留宽度，系统按钮条
 作为标题行右端区域的最后一个条目由区域表摆放。
 
-**实际差异**（S3）：S3 保持旧契约——只有紧凑样式 + `isUseRibbonFrame()` 时以合成条目
-预留 `mSystemButtonSize.width()`；真实控件仍由 `SARibbonMainWindow` 定位。S4 改为
-真实条目后回填。
+**实际差异**（S4 实测）：
+- `SARibbonSystemButtonBar` 的父窗口从 `SARibbonMainWindow` 改为 `SARibbonBar`；
+  `refreshGeometry()` 不再自我定位、不再把尺寸回灌给 bar（`setSystemButtonGroupSize` 删除）。
+- 它是标题行右端区域的**最后一个**条目，所有样式都预留宽度（`isUseRibbonFrame()` 决定是否创建）。
+  实测几何：LTR 右边界 = `bar.width()-1-border.right()`，y = `border.top()+1`，
+  高 = 标题行高 − 2（与其它条目统一 `verticalInset`）；RTL 左边界 = `border.left()`。
+- `SARibbonMainWindow` 两份命中清单改为遍历 `SARibbonBar::regionHitTestWidgets()`
+  （QWK `setHitTestVisible` 与原生 `WM_NCHITTEST` 排除区共用同一来源）。
+- `SARibbonSystemButtonRegionTest` 覆盖宽松/紧凑 × 左右方向：父对象、贴边、
+  四区域零重叠、紧凑样式同排顺序、最小宽度包含系统按钮宽度。
+- `friend class SARibbonSystemButtonBar` 与 `setSystemButtonGroupSize` 全库零残留。
 
 ## D. 最小宽度记账不对称（宽松样式低报）
 

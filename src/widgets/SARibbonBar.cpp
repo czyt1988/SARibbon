@@ -26,6 +26,7 @@
 #include "SARibbonButtonRow.h"
 #include "SARibbonTitleIconWidget.h"
 #include "SARibbonMainWindow.h"
+#include "SARibbonSystemButtonBar.h"
 #include "SARibbonQt5Compat.hpp"
 
 #ifndef SARIBBONBAR_DEBUG_PRINT
@@ -117,7 +118,6 @@ public:
     QRect mTitleRect;                                              ///< window title free area, filled by layoutTitleRect()
     bool mTabsOnTitle { false };                                   ///< compact: tab row merged into the title row
     bool mApplicationButtonVerticalExpansion { false };            ///< application button spans both rows
-    QSize mSystemButtonSize { 0, 0 };                              ///< system buttons width reservation (S4 moves them into the table)
     SARibbon::Core::SARibbonBarTabBarScalePolicy mTabBarScalePolicy {
         SARibbon::Core::SARibbonBarTabBarScalePolicy::Fill
     };                                                                ///< explicit tab bar width policy
@@ -251,7 +251,11 @@ void SARibbonBar::PrivateData::layoutTitleRect()
     if (input.hasQuickAccessBar) {
         input.quickAccessBarGeometry = mQuickAccessBar->geometry();
     }
-    input.systemButtonSize = mSystemButtonSize;
+    if (SARibbonSystemButtonBar* sysBar = q_ptr->findChild< SARibbonSystemButtonBar* >(QStringLiteral("objSARibbonSystemButtonBar"))) {
+        if (sysBar->isVisibleTo(q_ptr)) {
+            input.systemButtonSize = sysBar->size();
+        }
+    }
     const QList< int > visibleContextIndex = q_ptr->currentVisibleContextCategoryTabIndexs();
     input.hasContextTabs                   = !visibleContextIndex.empty();
     if (input.hasContextTabs && mRibbonTabBar) {
@@ -418,7 +422,7 @@ void SARibbonBar::PrivateData::doBarLayout()
         RoleTitleIcon,
         RoleApplicationButton,
         RoleButtonRow,
-        RoleSystemReserve
+        RoleSystemButton
     };
     struct Entry
     {
@@ -479,13 +483,13 @@ void SARibbonBar::PrivateData::doBarLayout()
     push(Region::TabRowTrailing, q_ptr->cornerWidget(Qt::TopRightCorner), RoleCorner);
 
     pushUserRows(Region::TitleRowTrailing);
-    if (compact && q_ptr->isUseRibbonFrame() && mSystemButtonSize.width() > 0) {
-        // S3 keeps the pre-S4 reservation contract: the system button bar is still
-        // owned/positioned by SARibbonMainWindow; only its width is reserved here.
-        Entry reserve;
-        reserve.role       = RoleSystemReserve;
-        reserve.fixedWidth = mSystemButtonSize.width();
-        built[ int(Region::TitleRowTrailing) ].append(reserve);
+    if (q_ptr->isUseRibbonFrame()) {
+        // S4: the system button bar is a normal entry of the title row trailing
+        // region, always last. All styles reserve its width (defect C).
+        if (SARibbonSystemButtonBar* sysBar =
+                q_ptr->findChild< SARibbonSystemButtonBar* >(QStringLiteral("objSARibbonSystemButtonBar"))) {
+            push(Region::TitleRowTrailing, sysBar, RoleSystemButton);
+        }
     }
 
     // ---- 2. Build the core solver input ----
@@ -2699,6 +2703,34 @@ QList< SARibbonButtonRow* > SARibbonBar::buttonRows(SARibbon::Core::SARibbonBarR
     return d_ptr->userRows(region);
 }
 
+QList< QWidget* > SARibbonBar::regionHitTestWidgets() const
+{
+    QList< QWidget* > widgets;
+    auto append = [&widgets](QWidget* w) {
+        if (w) {
+            widgets.append(w);
+        }
+    };
+    append(cornerWidget(Qt::TopLeftCorner));
+    append(d_ptr->mTitleIconWidget.data());
+    append(d_ptr->mApplicationButton.data());
+    append(d_ptr->mQuickAccessBar.data());
+    append(d_ptr->mRibbonTabBar.data());
+    append(d_ptr->mAccessoryBar.data());
+    append(cornerWidget(Qt::TopRightCorner));
+    append(findChild< SARibbonSystemButtonBar* >(QStringLiteral("objSARibbonSystemButtonBar")));
+    using Region = SARibbon::Core::SARibbonBarRegion;
+    for (Region region : { Region::TitleRowLeading,
+                           Region::TitleRowTrailing,
+                           Region::TabRowLeading,
+                           Region::TabRowTrailing }) {
+        for (SARibbonButtonRow* row : d_ptr->userRows(region)) {
+            append(row);
+        }
+    }
+    return widgets;
+}
+
 /**
  * \if ENGLISH
  * @brief Get the tab bar width policy
@@ -4391,12 +4423,6 @@ void SARibbonBar::updateCategoryTitleToTabName()
  * @param s 系统按钮组尺寸
  * \endif
  */
-void SARibbonBar::setSystemButtonGroupSize(const QSize& s)
-{
-    SA_D(d);
-    d->mSystemButtonSize = s;
-    d->doBarLayout();
-}
 
 /**
  * @brief 更新标题栏的区域位置

@@ -224,18 +224,9 @@ public:
         if (th != par->height()) {
             par->setWindowTitleHeight(th);
         }
-        QRect fr         = mainWindow->geometry();
-        QSize wgSizeHint = par->sizeHint();
-        if (SA::saIsRTL()) {
-            par->setGeometry(0, 0, wgSizeHint.width(), wgSizeHint.height());
-        } else {
-            par->setGeometry(fr.width() - wgSizeHint.width(), 0, wgSizeHint.width(), wgSizeHint.height());
-        }
-        // 把设置好的尺寸给 ribbonbar
-        if (ribbonBar) {
-            ribbonBar->setSystemButtonGroupSize(par->size());
-        }
-        // 显式重算内部按钮几何，不依赖 resizeEvent 的隐式触发
+        // S4: the system button bar is a normal region entry owned by SARibbonBar
+        // (title row trailing, always last); it no longer positions itself nor
+        // feeds its size back to the bar.
         resizeElement(par->size());
     }
 

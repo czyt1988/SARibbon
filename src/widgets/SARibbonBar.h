@@ -174,7 +174,6 @@ class SA_RIBBON_EXPORT SARibbonBar : public QMenuBar
     Q_OBJECT
     SA_RIBBON_DECLARE_PRIVATE(SARibbonBar)
     friend class SARibbonMainWindow;
-    friend class SARibbonSystemButtonBar;
     Q_PROPERTY(RibbonStyles ribbonStyle READ currentRibbonStyle WRITE setRibbonStyle NOTIFY ribbonStyleChanged)
     Q_PROPERTY(bool minimumMode READ isMinimumMode WRITE setMinimumMode NOTIFY ribbonModeChanged)
     Q_PROPERTY(bool minimumModeButton READ isMinimumModeButtonVisible WRITE showMinimumModeButton)
@@ -678,8 +677,6 @@ protected:
     int calcMinTabBarWidth() const;
     // Update category title to tab name
     void updateCategoryTitleToTabName();
-    // Set system button group size
-    void setSystemButtonGroupSize(const QSize& s);
     // Set main window styles
     void setMainWindowStyles(SARibbonMainWindowStyles s);
 protected Q_SLOTS:
@@ -706,6 +703,8 @@ protected Q_SLOTS:
 
 private:
     int tabIndex(SARibbonCategory* obj);
+    // All widgets managed by the region table, for main-window hit testing
+    QList< QWidget* > regionHitTestWidgets() const;
     // Push the current style state (row mode / word wrap / panel title / icon-right-text ...) to one category
     void applyRibbonStyleToCategory(SARibbonCategory* category);
     void paintInLooseStyle(const QRect& paintRect);
