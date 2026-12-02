@@ -2,7 +2,9 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QIcon>
 #include <QMenu>
+#include <QPixmap>
 #include <QToolButton>
 #include <QWidgetAction>
 #include "SARibbonAccessoryBar.h"
@@ -14,10 +16,19 @@
  * @brief Tests for SARibbonButtonRow (plan 08 S2)
  * @details Covers the QToolBar API subset the customization system depends on,
  *          the SARibbonToolButton(SmallButton) view creation, QWidgetAction
- *          hosting (no button generated) and ActionChanged updates.
+ *          hosting (no button generated), ActionChanged updates and the
+ *          toolbar rendering default (icon only, caption when the command has
+ *          no icon).
  */
 namespace
 {
+
+QIcon makeTestIcon()
+{
+    QPixmap pixmap(16, 16);
+    pixmap.fill(Qt::red);
+    return QIcon(pixmap);
+}
 
 QList< int > widgetXsInActionOrder(SARibbonButtonRow* row)
 {
@@ -55,6 +66,9 @@ private Q_SLOTS:
     void testMoveKeepsCustomWidgetState();
     void testMenuActionPopupMode();
     void testActionChangedUpdatesButton();
+    void testDefaultToolButtonStyle();
+    void testStyleFollowsIconAvailability();
+    void testExplicitStyleIsNotOverwritten();
     void testEmptyRowTakesNoSpace();
     void testQuickAccessAndAccessoryBar();
     void testRtlChildOrder();
@@ -205,6 +219,70 @@ void TestButtonRow::testActionChangedUpdatesButton()
     QVERIFY(button->isChecked());
 }
 
+void TestButtonRow::testDefaultToolButtonStyle()
+{
+    // The rows replaced the QToolBar containers, whose buttons rendered icon-only
+    // (QToolBar default). A command without an icon keeps its caption instead of
+    // painting a blank button.
+    const QString longText = QStringLiteral("A very long caption that must not be laid out");
+    SARibbonButtonRow row;
+    QAction* iconAction = new QAction(makeTestIcon(), longText, &row);
+    QAction* textAction = new QAction(longText, &row);
+    row.addAction(iconAction);
+    row.addAction(textAction);
+    QToolButton* iconButton = qobject_cast< QToolButton* >(row.widgetForAction(iconAction));
+    QToolButton* textButton = qobject_cast< QToolButton* >(row.widgetForAction(textAction));
+    QVERIFY(iconButton != nullptr);
+    QVERIFY(textButton != nullptr);
+    QCOMPARE(iconButton->toolButtonStyle(), Qt::ToolButtonIconOnly);
+    QCOMPARE(textButton->toolButtonStyle(), Qt::ToolButtonTextOnly);
+
+    // icon-only really means the caption takes no layout space
+    QVERIFY(iconButton->sizeHint().width() < textButton->sizeHint().width());
+    const QSize hintWithLongText = iconButton->sizeHint();
+    iconAction->setText(QStringLiteral("Changed caption"));
+    QCOMPARE(iconButton->sizeHint(), hintWithLongText);
+}
+
+void TestButtonRow::testStyleFollowsIconAvailability()
+{
+    // A command may get its icon after it was added (theme reload, lazy icons),
+    // so the row-managed style tracks the icon rather than freezing at creation.
+    SARibbonButtonRow row;
+    QAction* action = new QAction(QStringLiteral("A caption long enough to out-measure the icon"), &row);
+    row.addAction(action);
+    QToolButton* button = qobject_cast< QToolButton* >(row.widgetForAction(action));
+    QVERIFY(button != nullptr);
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonTextOnly);
+    const int textOnlyWidth = button->sizeHint().width();
+
+    action->setIcon(makeTestIcon());
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonIconOnly);
+    // the cached size hint must be dropped when the style flips
+    QVERIFY(button->sizeHint().width() < textOnlyWidth);
+
+    action->setIcon(QIcon());
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonTextOnly);
+    QCOMPARE(button->sizeHint().width(), textOnlyWidth);
+}
+
+void TestButtonRow::testExplicitStyleIsNotOverwritten()
+{
+    // An explicit style on the created view wins over the row default and
+    // survives unrelated ActionChanged notifications.
+    SARibbonButtonRow row;
+    QAction* action = new QAction(QStringLiteral("Align"), &row);
+    row.addAction(action);
+    QToolButton* button = qobject_cast< QToolButton* >(row.widgetForAction(action));
+    QVERIFY(button != nullptr);
+    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+
+    action->setText(QStringLiteral("Align (changed)"));
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonTextBesideIcon);
+    action->setIcon(makeTestIcon());
+    QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonTextBesideIcon);
+}
+
 void TestButtonRow::testEmptyRowTakesNoSpace()
 {
     SARibbonButtonRow row;
@@ -219,14 +297,21 @@ void TestButtonRow::testQuickAccessAndAccessoryBar()
 {
     SARibbonQuickAccessBar quick;
     SARibbonAccessoryBar accessory;
-    QAction* a1 = new QAction(QStringLiteral("A1"), &quick);
-    QAction* a2 = new QAction(QStringLiteral("A2"), &quick);
+    QAction* a1 = new QAction(makeTestIcon(), QStringLiteral("A1"), &quick);
+    QAction* a2 = new QAction(makeTestIcon(), QStringLiteral("A2"), &quick);
     quick.addAction(a1);
     accessory.addAction(a2);
     QCOMPARE(quick.actions(), QList< QAction* >({ a1 }));
     QCOMPARE(accessory.actions(), QList< QAction* >({ a2 }));
     QVERIFY(qobject_cast< SARibbonButtonRow* >(&quick) != nullptr);
     QVERIFY(qobject_cast< SARibbonButtonRow* >(&accessory) != nullptr);
+    // the two pre-placed rows inherit the toolbar rendering default
+    QToolButton* quickButton     = qobject_cast< QToolButton* >(quick.widgetForAction(a1));
+    QToolButton* accessoryButton = qobject_cast< QToolButton* >(accessory.widgetForAction(a2));
+    QVERIFY(quickButton != nullptr);
+    QVERIFY(accessoryButton != nullptr);
+    QCOMPARE(quickButton->toolButtonStyle(), Qt::ToolButtonIconOnly);
+    QCOMPARE(accessoryButton->toolButtonStyle(), Qt::ToolButtonIconOnly);
 }
 
 void TestButtonRow::testRtlChildOrder()

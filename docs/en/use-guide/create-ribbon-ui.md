@@ -235,6 +235,8 @@ The button group `SARibbonButtonRow` can arrange multiple small buttons closely 
 
 `SARibbonButtonRow` is a `QWidget` that provides a QToolBar-like API subset. You do not need to bind every action individually; connect `SARibbonButtonRow::actionTriggered` instead.
 
+Row buttons render toolbar-style by default: **icon only**, with the caption taking the slot only when the command carries no icon (the 2.x `QToolBar` containers behaved the same; the QML title-row container shares this default).
+
 The following code demonstrates how to create a button group and bind signals:
 
 ```cpp
@@ -258,6 +260,13 @@ connect(btnGroup2, &SARibbonButtonRow::actionTriggered, this, &MainWindow::onBut
 The above code generates the following interface (for specific examples, see example/MainWindowExample/mainWindow.cpp, createCategoryOther function):
 
 ![button-group](../../assets/pic/button-group.png)
+
+An entry that needs icon+text or another layout gets an explicit style on the button returned by `widgetForAction()` (an explicit style wins over the row default and is not overwritten by action changes):
+
+```cpp
+// only "Align Center" switches to icon+text, the other entries keep the icon-only default
+btnGroup2->widgetForAction(titleAlgnmentCenter)->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+```
 
 ## Using Gallery
 
@@ -512,7 +521,7 @@ The effect of the above code is as follows:
 
 ## Quick Access Bar
 
-The Quick Access Toolbar is located at the top of the window and is used to place the most commonly used operations, such as save, undo, and redo. The class corresponding to the Quick Access Toolbar is `SARibbonQuickAccessBar`, which is based on `SARibbonButtonRow` and provides a QToolBar-like API subset.
+The Quick Access Toolbar is located at the top of the window and is used to place the most commonly used operations, such as save, undo, and redo. The class corresponding to the Quick Access Toolbar is `SARibbonQuickAccessBar`, which is based on `SARibbonButtonRow` and provides a QToolBar-like API subset. Its buttons are icon-only by default (a command without an icon shows its caption), matching the 2.x `QToolBar` behaviour; to show icon+text for a single entry, override it with `quickAccessBar->widgetForAction(action)->setToolButtonStyle(Qt::ToolButtonTextBesideIcon)`.
 
 SARibbon creates a Quick Access Toolbar by default. You can call the `SARibbonBar::quickAccessBar` function to obtain a pointer to the Quick Access Toolbar and then operate on it.
 
@@ -561,7 +570,7 @@ The above code creates a Quick Access Toolbar with the following effect:
 
 ## Right Button Group
 
-The Accessory Bar is the button row at the trailing end of the tab row, usually used for operations such as "Help", "Settings", and "About". The class is `SARibbonAccessoryBar` (based on `SARibbonButtonRow`).
+The Accessory Bar is the button row at the trailing end of the tab row, usually used for operations such as "Help", "Settings", and "About". The class is `SARibbonAccessoryBar` (based on `SARibbonButtonRow`); its buttons are icon-only by default (a command without an icon shows its caption).
 
 SARibbon creates the accessory bar lazily. Call the `SARibbonBar::accessoryBar` function to obtain it (created on first use) and then operate on it.
 

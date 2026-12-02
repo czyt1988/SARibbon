@@ -294,6 +294,8 @@ panelWidgetTest->addLargeWidget(calendarWidget);
 
 `SARibbonButtonRow` 基于 `QWidget`，提供与 `QToolBar` 类似的 API 子集；按钮排里的 `action` 不需要逐个绑定信号，使用 `SARibbonButtonRow::actionTriggered` 信号即可
 
+按钮排里的按钮默认按工具栏方式渲染：**仅显示图标**，命令没有图标时才显示文字（这是 2.x 中 `QToolBar` 容器的行为，QML 标题行容器采用同一默认）
+
 下面这段代码演示如何创建按钮组，以及如何绑定信号
 
 ```cpp
@@ -317,6 +319,13 @@ connect(btnGroup2, &SARibbonButtonRow::actionTriggered, this, &MainWindow::onBut
 上面的代码生成了如下界面（具体例子可见example/MainWindowExample/mainWindow.cpp,createCategoryOther函数）
 
 ![button-group](../../assets/pic/button-group.png)
+
+如果某个条目需要图标加文字或其他排布，可在 `widgetForAction()` 返回的按钮上显式设置样式（显式设置优先于按钮排的默认值，不会被 action 变化覆盖）：
+
+```cpp
+// 只把“居中”这一项改成图标+文字，其余条目保持默认的仅图标
+btnGroup2->widgetForAction(titleAlgnmentCenter)->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+```
 
 ## 使用Gallery(画廊)
 
@@ -572,7 +581,7 @@ void MainWindow::createRibbonApplicationButton()
 
 ## Quick Access Bar（快速访问工具栏）
 
-快速访问工具栏位于窗口最顶部，用于放置最常用的操作，如保存、撤销、重做。快速访问工具栏对应的类为 `SARibbonQuickAccessBar`，它基于 `SARibbonButtonRow`，提供与 `QToolBar` 类似的 API 子集
+快速访问工具栏位于窗口最顶部，用于放置最常用的操作，如保存、撤销、重做。快速访问工具栏对应的类为 `SARibbonQuickAccessBar`，它基于 `SARibbonButtonRow`，提供与 `QToolBar` 类似的 API 子集。栏内按钮默认仅显示图标（命令没有图标时显示文字），与 2.x 的 `QToolBar` 行为一致；需要某个条目显示图标+文字时，用 `quickAccessBar->widgetForAction(action)->setToolButtonStyle(Qt::ToolButtonTextBesideIcon)` 单独覆盖
 
 SARibbon默认会创建一个快速访问工具栏，你可以调用`SARibbonBar::quickAccessBar`函数获取快速访问工具栏的指针，然后对快速访问工具栏进行操作
 
@@ -621,7 +630,7 @@ void MainWindow::createQuickAccessBar()
 
 ## Accessory Bar（附加按钮排）
 
-附加按钮排是 Ribbon 界面标签行右端的按钮排，通常用于“帮助”、“设置”、“关于”等操作。对应的类为 `SARibbonAccessoryBar`（基于 `SARibbonButtonRow`）
+附加按钮排是 Ribbon 界面标签行右端的按钮排，通常用于“帮助”、“设置”、“关于”等操作。对应的类为 `SARibbonAccessoryBar`（基于 `SARibbonButtonRow`），栏内按钮默认仅显示图标（命令没有图标时显示文字）
 
 SARibbon默认不会创建附加按钮排，你可以调用 `SARibbonBar::accessoryBar` 获取（首次调用时创建），然后对它进行操作
 

@@ -12,8 +12,12 @@ class QMenu;
  * @brief Horizontal container that holds buttons or arbitrary widgets, like QToolBar without drag/float
  * @details A button row is a plain QWidget that owns an ordered list of actions. Each
  * non-widget action becomes a SARibbonToolButton(SmallButton), matching the button
- * look used inside panels. QWidgetAction entries host the caller's widget as-is and
- * do not enter the customization system (contract D6 two-level semantics).
+ * look used inside panels. Row buttons render toolbar-style by default: icon only,
+ * with the caption taking the slot when a command carries no icon (a row is the
+ * replacement of the QToolBar containers, contract D11). Callers that want another
+ * icon/text layout set it on the view returned by widgetForAction(). QWidgetAction
+ * entries host the caller's widget as-is and do not enter the customization system
+ * (contract D6 two-level semantics).
  * @note Deliberately no setMovable/setFloatable/setOrientation/extension menu: those
  * make no sense in a fixed bar region, and folding trailing actions into an extension
  * menu is exactly what the old layout avoided for the quick access bar.
@@ -22,8 +26,10 @@ class QMenu;
  * \if CHINESE
  * @brief 横向按钮排容器：按顺序放按钮或任意控件，用法类似 QToolBar，但没有拖动/浮动/折叠菜单
  * @details 按钮排是一个普通 QWidget，内部维护有序的 action 列表。非 QWidgetAction 的条目
- * 生成 SARibbonToolButton(SmallButton)，与面板内按钮外观统一；QWidgetAction 条目直接承载
- * 调用方的控件，不进定制体系（契约 D6 两级语义）。
+ * 生成 SARibbonToolButton(SmallButton)，与面板内按钮外观统一；条目按钮默认按工具栏方式渲染：
+ * 仅显示图标，命令没有图标时改由文字占据该位置（按钮排是 QToolBar 容器的替代者，契约 D11）。
+ * 需要其他图标/文字排布的调用方，在 widgetForAction() 返回的按钮上显式设置样式即可。
+ * QWidgetAction 条目直接承载调用方的控件，不进定制体系（契约 D6 两级语义）。
  * @note 刻意不提供 setMovable/setFloatable/setOrientation/扩展菜单：固定区域里没有意义；
  * "宽度不足时把末项折进扩展菜单"正是旧布局拒绝缩放快速访问栏的原因。
  * \endif

@@ -19,6 +19,7 @@ public:
     {
         QPointer< QAction > action;
         QPointer< QWidget > widget;
+        Qt::ToolButtonStyle appliedStyle { Qt::ToolButtonIconOnly };  ///< style this row applied (explicit overrides stay untouched)
     };
 
     QList< Entry > entries;
@@ -42,6 +43,15 @@ public:
             }
         }
         return nullptr;
+    }
+
+    // Toolbar rendering context (contract D11): the rows replaced the QToolBar-based
+    // containers, whose buttons rendered icon-only. A command without an icon would
+    // paint blank under IconOnly, so its caption takes the slot instead (the QML
+    // title-row container resolves the same fallback).
+    static Qt::ToolButtonStyle rowButtonStyle(const QAction* action)
+    {
+        return (action && !action->icon().isNull()) ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextOnly;
     }
 
     QWidget* createView(QAction* action)
@@ -71,6 +81,8 @@ public:
         SARibbonToolButton* button = RibbonSubElementFactory->createRibbonToolButton(q_ptr);
         button->setButtonType(SARibbonToolButton::SmallButton);
         button->setFocusPolicy(Qt::NoFocus);
+        // after setButtonType(), which is documented to overwrite the style
+        button->setToolButtonStyle(rowButtonStyle(action));
         button->setDefaultAction(action);
         QObject::connect(button, &QToolButton::triggered, q_ptr, &SARibbonButtonRow::actionTriggered);
         return button;
@@ -86,6 +98,9 @@ public:
         Entry entry;
         entry.action = action;
         entry.widget = view;
+        if (QToolButton* button = qobject_cast< QToolButton* >(view)) {
+            entry.appliedStyle = button->toolButtonStyle();
+        }
         if (index < 0 || index > entries.size()) {
             entries.append(entry);
         } else {
@@ -141,6 +156,20 @@ public:
             button->setCheckable(action->isCheckable());
             button->setChecked(action->isChecked());
             button->setToolTip(action->toolTip());
+            // Follow the command's icon availability, but never overwrite a style the
+            // caller set explicitly: only the value this row applied is auto-managed.
+            if (button->toolButtonStyle() == entry->appliedStyle) {
+                const Qt::ToolButtonStyle wanted = rowButtonStyle(action);
+                if (wanted != entry->appliedStyle) {
+                    button->setToolButtonStyle(wanted);
+                    // SARibbonToolButton caches its size hint; a style flip changes it
+                    // and QToolButton::setToolButtonStyle does not drop that cache
+                    if (SARibbonToolButton* ribbonButton = qobject_cast< SARibbonToolButton* >(button)) {
+                        ribbonButton->invalidateSizeHint();
+                    }
+                    entry->appliedStyle = wanted;
+                }
+            }
         }
         entry->widget->setVisible(action->isVisible());
         q_ptr->updateGeometry();
