@@ -35,12 +35,25 @@ QVector< int > entryHeights(const QVector< SARibbonBarRegionLayoutEngine::Item >
     return heights;
 }
 
+QVector< int > entryTops(const QVector< SARibbonBarRegionLayoutEngine::Item >& items,
+                         int rowTop,
+                         int spanTop,
+                         int inset)
+{
+    QVector< int > tops;
+    tops.reserve(items.size());
+    for (const SARibbonBarRegionLayoutEngine::Item& item : items) {
+        tops.append(item.rowSpan >= 2 ? spanTop : rowTop + inset);
+    }
+    return tops;
+}
+
 /// Lay a leading list from the leading edge, never crossing `limitRight`
 QVector< QRect > placeLeading(const QVector< SARibbonBarRegionLayoutEngine::Item >& items,
                               const QVector< int >& heights,
+                              const QVector< int >& tops,
                               int left,
                               int limitRight,
-                              int y,
                               int spacing)
 {
     QVector< QRect > rects;
@@ -52,7 +65,7 @@ QVector< QRect > placeLeading(const QVector< SARibbonBarRegionLayoutEngine::Item
         if (w > avail) {
             w = avail;
         }
-        rects.append(QRect(cursor, y, w, heights.value(i)));
+        rects.append(QRect(cursor, tops.value(i), w, heights.value(i)));
         cursor += w;
         if (i + 1 < items.size()) {
             cursor += spacing;
@@ -64,9 +77,9 @@ QVector< QRect > placeLeading(const QVector< SARibbonBarRegionLayoutEngine::Item
 /// Lay a trailing list from its trailing edge backwards; the last entry stays flush
 QVector< QRect > placeTrailing(const QVector< SARibbonBarRegionLayoutEngine::Item >& items,
                                const QVector< int >& heights,
+                               const QVector< int >& tops,
                                int left,
                                int rightExclusive,
-                               int y,
                                int spacing)
 {
     QVector< QRect > rects;
@@ -79,7 +92,7 @@ QVector< QRect > placeTrailing(const QVector< SARibbonBarRegionLayoutEngine::Ite
             w = avail;
         }
         cursor -= w;
-        rects[ i ] = QRect(cursor, y, w, heights.value(i));
+        rects[ i ] = QRect(cursor, tops.value(i), w, heights.value(i));
         if (i > 0) {
             cursor -= spacing;
         }
@@ -92,6 +105,7 @@ ItemGeometry layoutRow(const QVector< SARibbonBarRegionLayoutEngine::Item >& lea
                        const QRect& rowRect,
                        int rowHeight,
                        int spanHeight,
+                       int spanTop,
                        int spacing,
                        int inset,
                        bool tabBarVisible,
@@ -103,16 +117,17 @@ ItemGeometry layoutRow(const QVector< SARibbonBarRegionLayoutEngine::Item >& lea
     ItemGeometry result;
     const QVector< int > leadingHeights  = entryHeights(leading, rowHeight, spanHeight, inset);
     const QVector< int > trailingHeights = entryHeights(trailing, rowHeight, spanHeight, inset);
-    const int y                          = rowRect.top() + inset;
+    const QVector< int > leadingTops     = entryTops(leading, rowRect.top(), spanTop, inset);
+    const QVector< int > trailingTops    = entryTops(trailing, rowRect.top(), spanTop, inset);
 
-    result.trailingRects = placeTrailing(trailing, trailingHeights, rowRect.left(), rowRect.right() + 1, y, spacing);
+    result.trailingRects = placeTrailing(trailing, trailingHeights, trailingTops, rowRect.left(), rowRect.right() + 1, spacing);
 
     // The trailing group owns the far end; the leading group may only use what is left.
     int leadingLimit = rowRect.right() + 1;
     if (!result.trailingRects.isEmpty()) {
         leadingLimit = result.trailingRects.first().left() - spacing;
     }
-    result.leadingRects = placeLeading(leading, leadingHeights, rowRect.left(), leadingLimit, y, spacing);
+    result.leadingRects = placeLeading(leading, leadingHeights, leadingTops, rowRect.left(), leadingLimit, spacing);
 
     int leadingEnd = rowRect.left();
     if (!result.leadingRects.isEmpty()) {
@@ -174,15 +189,6 @@ void mirrorRects(QVector< QRect >& rects, const QRect& row)
     }
 }
 
-int totalWidth(const QVector< SARibbonBarRegionLayoutEngine::Item >& items)
-{
-    int total = 0;
-    for (const SARibbonBarRegionLayoutEngine::Item& item : items) {
-        total += qMax(item.size.width(), 0);
-    }
-    return total;
-}
-
 }  // namespace
 
 SARibbonBarRegionLayoutEngine::Output SARibbonBarRegionLayoutEngine::solve(const Input& input)
@@ -217,6 +223,7 @@ SARibbonBarRegionLayoutEngine::Output SARibbonBarRegionLayoutEngine::solve(const
                                            titleRow,
                                            titleH,
                                            titleH,
+                                           titleRow.top() + inset,
                                            spacing,
                                            inset,
                                            input.tabBarVisible,
@@ -224,11 +231,28 @@ SARibbonBarRegionLayoutEngine::Output SARibbonBarRegionLayoutEngine::solve(const
                                            input.tabBarScale,
                                            input.tabBarAlignment,
                                            tabBarHeight);
+        // The window title uses the space between the tab bar and the trailing
+        // group. Compute it in LTR coordinates first, then mirror it once — using
+        // already-mirrored rects would produce an empty band in RTL.
+        QRect titleRect;
+        const QRect middle = row.middleRect;
+        if (middle.isEmpty()) {
+            titleRect = QRect();
+        } else if (!input.tabBarVisible || row.tabBarRect.isNull()) {
+            titleRect = middle;
+        } else {
+            const int left  = row.tabBarRect.right() + 1;
+            const int right = middle.right() + 1;
+            if (right > left) {
+                titleRect = QRect(left, titleRow.top(), right - left, titleRow.height());
+            }
+        }
+
         if (rtl) {
             mirrorRects(row.leadingRects, titleRow);
             mirrorRects(row.trailingRects, titleRow);
-            row.tabBarRect  = mirrorRect(row.tabBarRect, titleRow);
-            row.middleRect  = mirrorRect(row.middleRect, titleRow);
+            row.tabBarRect = mirrorRect(row.tabBarRect, titleRow);
+            row.middleRect = mirrorRect(row.middleRect, titleRow);
         }
         auto assign = [&](int region, const QVector< QRect >& rects, int offset) {
             QVector< QRect >& dst = output.itemRects[ region ];
@@ -247,22 +271,8 @@ SARibbonBarRegionLayoutEngine::Output SARibbonBarRegionLayoutEngine::solve(const
                row.trailingRects,
                input.items[ int(SARibbonBarRegion::TabRowTrailing) ].size());
 
-        output.tabBarRect = row.tabBarRect;
-        // The window title uses the space between the tab bar and the trailing group.
-        QRect titleRect;
-        const QRect middle = row.middleRect;
-        if (middle.isEmpty()) {
-            titleRect = QRect();
-        } else if (!input.tabBarVisible || row.tabBarRect.isNull()) {
-            titleRect = middle;
-        } else {
-            const int left  = row.tabBarRect.right() + 1;
-            const int right = middle.right() + 1;
-            if (right > left) {
-                titleRect = QRect(left, titleRow.top(), right - left, titleRow.height());
-            }
-        }
-        output.titleTextRect = rtl ? mirrorRect(titleRect, titleRow) : titleRect;
+        output.tabBarRect     = row.tabBarRect;
+        output.titleTextRect  = rtl ? mirrorRect(titleRect, titleRow) : titleRect;
     } else {
         // Loose style: the title row and the tab row are independent.
         ItemGeometry titleRowResult = layoutRow(input.items[ int(SARibbonBarRegion::TitleRowLeading) ],
@@ -270,6 +280,7 @@ SARibbonBarRegionLayoutEngine::Output SARibbonBarRegionLayoutEngine::solve(const
                                                 titleRow,
                                                 titleH,
                                                 spanH,
+                                                titleRow.top() + inset,
                                                 spacing,
                                                 inset,
                                                 false,
@@ -294,7 +305,8 @@ SARibbonBarRegionLayoutEngine::Output SARibbonBarRegionLayoutEngine::solve(const
                                               input.items[ int(SARibbonBarRegion::TabRowTrailing) ],
                                               tabRow,
                                               tabH,
-                                              tabH,
+                                              spanH,
+                                              tabRow.top() - titleH + inset,
                                               spacing,
                                               inset,
                                               input.tabBarVisible,
@@ -312,19 +324,60 @@ SARibbonBarRegionLayoutEngine::Output SARibbonBarRegionLayoutEngine::solve(const
         output.tabBarRect = tabRowResult.tabBarRect;
     }
 
-    // Minimum width: every entry of all four regions is accounted for (plan 08 rule 6).
+    // Minimum width: every entry is accounted for, but only entries that share a
+    // row constrain the width together. The loose style has two independent rows,
+    // so its minimum is max(title row, tab row) instead of the sum of both rows;
+    // the compact style merges everything into one row (plan 08 rule 6, defect D).
+    auto rowMinimum = [&](int regionA, int regionB, bool includeTabBar) {
+        int total = 0;
+        int count = 0;
+        auto addRegion = [&](int region) {
+            for (const Item& item : input.items[ region ]) {
+                total += qMax(item.size.width(), 0);
+                ++count;
+            }
+        };
+        addRegion(regionA);
+        if (regionB >= 0) {
+            addRegion(regionB);
+        }
+        if (includeTabBar && input.tabBarVisible) {
+            total += qMax(input.tabBarMinimumWidth, 0);
+            ++count;
+        }
+        if (count > 1) {
+            total += spacing * (count - 1);
+        }
+        return total;
+    };
+
     int minimumWidth = input.border.left() + input.border.right();
-    int entryCount   = 0;
-    for (int region = 0; region < 4; ++region) {
-        minimumWidth += totalWidth(input.items[ region ]);
-        entryCount += input.items[ region ].size();
-    }
-    if (input.tabBarVisible) {
-        minimumWidth += qMax(input.tabBarMinimumWidth, 0);
-        ++entryCount;
-    }
-    if (entryCount > 1) {
-        minimumWidth += spacing * (entryCount - 1);
+    if (merged) {
+        // Leading order and trailing order are adjacent inside the one shared row.
+        int total = 0;
+        int count = 0;
+        for (int region = 0; region < 4; ++region) {
+            for (const Item& item : input.items[ region ]) {
+                total += qMax(item.size.width(), 0);
+                ++count;
+            }
+        }
+        if (input.tabBarVisible) {
+            total += qMax(input.tabBarMinimumWidth, 0);
+            ++count;
+        }
+        if (count > 1) {
+            total += spacing * (count - 1);
+        }
+        minimumWidth += total;
+    } else {
+        const int titleRow = rowMinimum(int(SARibbonBarRegion::TitleRowLeading),
+                                        int(SARibbonBarRegion::TitleRowTrailing),
+                                        false);
+        const int tabRow   = rowMinimum(int(SARibbonBarRegion::TabRowLeading),
+                                        int(SARibbonBarRegion::TabRowTrailing),
+                                        true);
+        minimumWidth += qMax(titleRow, tabRow);
     }
     output.minimumWidth = qMax(minimumWidth, 0);
     return output;

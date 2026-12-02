@@ -57,6 +57,7 @@ private Q_SLOTS:
     void testActionChangedUpdatesButton();
     void testEmptyRowTakesNoSpace();
     void testQuickAccessAndAccessoryBar();
+    void testRtlChildOrder();
 };
 
 void TestButtonRow::testAppendOrder()
@@ -226,6 +227,28 @@ void TestButtonRow::testQuickAccessAndAccessoryBar()
     QCOMPARE(accessory.actions(), QList< QAction* >({ a2 }));
     QVERIFY(qobject_cast< SARibbonButtonRow* >(&quick) != nullptr);
     QVERIFY(qobject_cast< SARibbonButtonRow* >(&accessory) != nullptr);
+}
+
+void TestButtonRow::testRtlChildOrder()
+{
+    SARibbonButtonRow row;
+    row.setLayoutDirection(Qt::RightToLeft);
+    row.resize(300, 30);
+    QAction* a1 = new QAction(QStringLiteral("One"), &row);
+    QAction* a2 = new QAction(QStringLiteral("Two"), &row);
+    row.addAction(a1);
+    row.addAction(a2);
+    row.show();
+    QApplication::processEvents();
+
+    QWidget* w1 = row.widgetForAction(a1);
+    QWidget* w2 = row.widgetForAction(a2);
+    QVERIFY(w1 && w2);
+    // RTL mirrors the row: the first action sits on the visual right.
+    QVERIFY(w1->x() > w2->x());
+    QCOMPARE(w1->geometry().right(), row.width() - 1);
+    row.hide();
+    row.setLayoutDirection(Qt::LeftToRight);
 }
 
 QTEST_MAIN(TestButtonRow)

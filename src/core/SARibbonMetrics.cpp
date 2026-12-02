@@ -38,7 +38,7 @@ int SARibbonMetrics::systemTabBarHeight() const
 }
 
 /**
- * @brief 估算标签栏的高度（自 the removed 2.x bar layout 纯 move）
+ * @brief 估算标签栏的高度（自 2.x Bar 布局类纯 move，3.0 已删除）
  * @return 计算出的标签栏高度
  */
 int SARibbonMetrics::calcDefaultTabBarHeight() const
@@ -57,7 +57,7 @@ int SARibbonMetrics::calcDefaultTabBarHeight() const
 }
 
 /**
- * @brief 估算标题栏的高度（自 the removed 2.x bar layout 纯 move）
+ * @brief 估算标题栏的高度（自 2.x Bar 布局类纯 move，3.0 已删除）
  * @return 计算出的标题栏高度
  */
 int SARibbonMetrics::calcDefaultTitleBarHeight() const
@@ -72,7 +72,7 @@ int SARibbonMetrics::calcDefaultTitleBarHeight() const
 }
 
 /**
- * @brief 根据当前Ribbon风格估算类别的高度（自 the removed 2.x bar layout 纯 move）
+ * @brief 根据当前Ribbon风格估算类别的高度（自 2.x Bar 布局类纯 move，3.0 已删除）
  * @note 经过对照，1.6行高和office的高度比较接近。
  *       SingleRow模式下面板标题隐藏，因此不添加panelTitleHeight。
  * @return 计算出的类别高度
@@ -93,7 +93,7 @@ int SARibbonMetrics::calcCategoryHeight(bool isThreeRowStyle, bool isSingleRowSt
 }
 
 /**
- * @brief 计算主栏高度（自 the removed 2.x bar layout 静态纯函数纯 move）
+ * @brief 计算主栏高度（自 2.x Bar 布局类静态纯函数纯 move，3.0 已删除）
  * @param tabBarHeight Tab bar height
  * @param titleHeight Title bar height
  * @param categoryHeight Category height

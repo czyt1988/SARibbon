@@ -39,7 +39,7 @@ engine.load(QUrl("qrc:///main.qml"));
 | `RibbonTab` | 类型 | tab 宿主（text/current/contextColor） |
 | `RibbonPanel` | 类型 | panel 结构宿主（驱动 PanelLayoutEngine，子项注册已泛化为任意 `RibbonLayoutItemHost`） |
 | `RibbonToolButton` | 类型 | 按钮宿主（text/iconSource/proportion/checkable/**popupMode 三模式**/menuActions 菜单/**action 命令绑定**/禁用态/**toolButtonStyle 图标文字显示方式**） |
-| `RibbonControlContainer` | 类型 | 控件容器宿主（`control` 属性嵌入任意 QQuickItem：ComboBox/CheckBox/SpinBox/TextField…，对标 widgets 普通 QWidget 容器） |
+| `RibbonControlContainer` | 类型 | 控件容器宿主（`control` 属性嵌入任意 QQuickItem：ComboBox/CheckBox/SpinBox/TextField…，对标 widgets QWidget 容器） |
 | `RibbonCheckBox` | 类型（纯 QML） | 紧凑主题化复选框（14px 指示器，`indicatorSide` 可调；URL 注册，无 C++ 宿主） |
 | `RibbonRadioButton` | 类型（纯 QML） | 紧凑主题化单选钮（14px 圆环；互斥用 Controls2 `ButtonGroup` 附加属性，对应 widgets QButtonGroup） |
 | `RibbonComboBox` | 类型（纯 QML） | 紧凑主题化下拉框（弹出列表同走主题 token，暗色主题不穿帮；`editable`/`model`/`textRole` 等原生属性全继承） |

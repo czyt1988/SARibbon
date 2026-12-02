@@ -24,10 +24,10 @@ namespace Core
  *
  * \if CHINESE
  * @brief Ribbon 栏的度量收口类（计划 02 S3）
- * @details 收口原 the removed 2.x bar layout's PrivateData 中的尺寸常量与行高推导。
+ * @details 收口 2.x Bar 布局类（3.0 已删除）的 PrivateData 中的尺寸常量与行高推导。
  * core 不查询任何控件：style 派生的 pixelMetric 与字体度量均由 widgets
  * 适配器作为输入传入（v2 §3.3），全部推导公式是所存状态的纯函数。
- * 公式体自 the removed 2.x bar layout 纯 move（calcDefaultTabBarHeight /
+ * 公式体自 2.x Bar 布局类（3.0 已删除） 纯 move（calcDefaultTabBarHeight /
  * calcDefaultTitleBarHeight / calcCategoryHeight / calcMainBarHeight）。
  * @note 2.9.5 默认值：titleBarHeight=30、tabBarHeight=28、categoryHeight=60、
  * panelTitleHeight=15（首值会被 estimateSizeHint() 的推导结果覆写）

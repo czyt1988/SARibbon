@@ -92,8 +92,9 @@ S0 基线刻意**不包含** `cornerWidget`：当前 `QMenuBar` 自己会移动 
 `QMenuBar::minimumSizeHint()` 的 `0x0`；S3 之后该行由 `SARibbonBar::minimumSizeHint()`
 返回真实最小宽度。
 
-**实际差异**（S3 实测）：全部 case `0x0` → `563x<bar 高>`（563 = 两侧 border 0 +
-四区域全部可见条目 + `spacing` + 标签栏最小宽度；高度随样式 133/110/79/107/84/53）。
+**实际差异**（S3 实测）：全部 case `0x0` → `388xH`（宽松样式：标题行 173、标签行 388，
+取 max）与 `563xH`（紧凑样式：单行全条目求和；高度随样式 133/110/79/107/84/53）。
+宽松样式不再把两行宽度相加（验收复核发现的高报已修）。
 `SARibbonBarRegionsTest::testMinimumWidthHint` 同时断言：
 `minimumSizeHint().width() ≥ 可见区域控件宽度和` 且 `≥ 标签栏最小宽度`。
 
@@ -147,8 +148,25 @@ RTL 贴左边界）。`SARibbonBar::resizeEvent` 不再调用 `QMenuBar::resizeE
 | 全部 | `tabBar` 宽 | 随上两项反向外扩 | | 行内剩余带宽 |
 | 截图 | 4 张 | S0 录制 | S2 重录 | 按钮字形/内边距按 SARibbonToolButton 渲染 |
 
+## H. S3 后续：黄金矩阵补齐 `Fill`/`FitContent` 维度（测试增强，无代码几何变化）
+
+验收复核发现 S0 的绝对坐标矩阵只录了默认 `Fill`。S3 之后已具备
+`setTabBarScalePolicy()`，因此把矩阵扩为 **6 样式 × 2 方向 × 2 策略 = 24 组**
+（case 名后缀 `-fill` / `-fit`），并在每段增加 `tabBarScale=` 行。所有 `-fill` 组的几何值
+与扩展前的同名 case 完全一致（仅新增 `tabBarScale=` 行）；`-fit` 组为新增覆盖，用于锁定
+`FitContent` 下标签栏宽度 = `Output::tabBarMinimumWidth`。截图黄金仍为 4 张（默认 Fill），
+不受影响。
+
 ## S3 实测差异汇总（回填区）
 
 | case | 控件 | S0 值 | S3 值 | 归属缺陷 | 原因 |
 |---|---|---|---|---|---|
-| （S3 执行后由 `golden_bar_regions.txt` diff 生成） | | | | | |
+| 全部 12 组 | `applicationButton` 高（loose） | 26 | 24 | A | 统一 `verticalInset` |
+| 全部 12 组 | `quickAccessBar` x | 见 A 表 | +2 间距 | A | 统一 `spacing` |
+| 全部 12 组 | `tabBar` 宽/位置 | 见 A 表 | 随间距变化 | A | 统一 `spacing` + 完整记账 |
+| 全部 loose 组 | `minimumSizeHint` | 0x0 | 388xH | D | 宽度契约回到 bar；宽松样式按行取 max（标题行 23+2+148=173，标签行 40+2+270+2+74=388） |
+| 全部 compact 组 | `minimumSizeHint` | 0x0 | 563xH | D | 单行内全条目求和（23+2+40+2+148+2+270+2+74=563） |
+| 全部 `*-rtl` | `applicationButton` x | 982/961 | 960/935 | E | 按 `minimumWidth` 记账 |
+| corner 用例 | cornerTL/TR | Qt 私自摆放 | 区域表首/末条目 | F | 收编区域表 |
+| 全部 24 组 | `tabBarScale=` | 无该行 | `fill`/`fit` | H | 矩阵补维度（S3 之后） |
+

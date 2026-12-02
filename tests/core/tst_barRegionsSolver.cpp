@@ -61,10 +61,12 @@ private Q_SLOTS:
     void testRtlMirror();
     void testCompactMergedRow();
     void testCompactFitContentAlignment();
+    void testCompactRtlTitleRect();
     void testTabBarScaleAndAlignment();
     void testRowSpanTwo();
     void testClamping();
     void testMinimumWidthAccountsEveryEntry();
+    void testMinimumWidthUsesRowMax();
     void testInset();
 };
 
@@ -169,6 +171,17 @@ void TestBarRegionsSolver::testTabBarScaleAndAlignment()
     QCOMPARE(Engine::solve(in).tabBarRect, QRect(0, 25, 120, 26));
 }
 
+void TestBarRegionsSolver::testCompactRtlTitleRect()
+{
+    Engine::Input in = fourRegionInput();
+    in.tabsOnTitleRow = true;
+    in.tabBarScale    = Policy::FitContent;
+    in.rightToLeft    = true;
+    const Engine::Output out = Engine::solve(in);
+    // LTR title band is (260,0,100,25); RTL mirrors it inside the 500px bar.
+    QCOMPARE(out.titleTextRect, QRect(140, 0, 100, 25));
+}
+
 void TestBarRegionsSolver::testRowSpanTwo()
 {
     Engine::Input in = baseInput();
@@ -176,6 +189,13 @@ void TestBarRegionsSolver::testRowSpanTwo()
     const Engine::Output out = Engine::solve(in);
     // A rowSpan=2 entry spans the title and tab rows, inset on both sides.
     QCOMPARE(out.itemRects[ int(Region::TitleRowLeading) ].at(0), QRect(0, 1, 100, 49));
+
+    // The contract is per-entry, not per-region: a tab-row entry with rowSpan=2
+    // spans both rows upwards just like the title-row case.
+    Engine::Input tab = baseInput();
+    tab.items[ int(Region::TabRowLeading) ] = { item(100, 49, 2) };
+    const Engine::Output tabOut             = Engine::solve(tab);
+    QCOMPARE(tabOut.itemRects[ int(Region::TabRowLeading) ].at(0), QRect(0, 1, 100, 49));
 }
 
 void TestBarRegionsSolver::testClamping()
@@ -201,32 +221,47 @@ void TestBarRegionsSolver::testMinimumWidthAccountsEveryEntry()
 {
     Engine::Input in = baseInput();
     in.spacing = 4;
-    int expected = 120;  // tab bar minimum
+    // Empty loose bar: only the tab row constrains the width (tab bar minimum).
+    int expected = 120;
     QCOMPARE(Engine::solve(in).minimumWidth, expected);
 
     in.items[ int(Region::TitleRowLeading) ] = { item(10, 23), item(20, 23) };
-    expected += 10 + 20 + 4 * 2;  // two new entries and two new gaps
+    // Title row = 10 + 4 + 20 = 34, still below the tab row's 120.
     QCOMPARE(Engine::solve(in).minimumWidth, expected);
 
     in.items[ int(Region::TitleRowTrailing) ] = { item(30, 23) };
-    expected += 30 + 4;
+    // Title row = 10 + 4 + 20 + 4 + 30 = 68, still below 120.
     QCOMPARE(Engine::solve(in).minimumWidth, expected);
 
     in.items[ int(Region::TabRowLeading) ] = { item(40, 24) };
-    expected += 40 + 4;
+    // Tab row = 40 + 4 + 120 = 164, now the wider row.
+    expected = 164;
     QCOMPARE(Engine::solve(in).minimumWidth, expected);
 
     in.items[ int(Region::TabRowTrailing) ] = { item(50, 24) };
-    expected += 50 + 4;
+    // Tab row = 40 + 4 + 120 + 4 + 50 = 218.
+    expected = 218;
     QCOMPARE(Engine::solve(in).minimumWidth, expected);
 
-    // Hiding the tab bar removes its contribution and one gap.
+    // Hiding the tab bar: tab row = 40 + 4 + 50 = 94; title row 68 → 94.
     in.tabBarVisible = false;
-    QCOMPARE(Engine::solve(in).minimumWidth, expected - 120 - 4);
+    QCOMPARE(Engine::solve(in).minimumWidth, 94);
 
     // Border is part of the minimum width.
     in.border = QMargins(3, 0, 7, 0);
-    QCOMPARE(Engine::solve(in).minimumWidth, expected - 120 - 4 + 10);
+    QCOMPARE(Engine::solve(in).minimumWidth, 94 + 10);
+}
+
+void TestBarRegionsSolver::testMinimumWidthUsesRowMax()
+{
+    Engine::Input loose = fourRegionInput();
+    // Title row = 100 + 80 = 180; tab row = 40 + 60 + 120 = 220.
+    QCOMPARE(Engine::solve(loose).minimumWidth, 220);
+
+    Engine::Input merged = loose;
+    merged.tabsOnTitleRow = true;
+    // One row: 100 + 80 + 40 + 60 + 120 (all four regions plus the tab bar).
+    QCOMPARE(Engine::solve(merged).minimumWidth, 400);
 }
 
 void TestBarRegionsSolver::testInset()

@@ -44,7 +44,7 @@ function(add_saribbon_test TEST_NAME TEST_SOURCE)
     # initialized Qt shows a modal error box, which blocks the process forever on a
     # headless CI runner. Keep the timeout short so such a hang fails fast instead of
     # consuming the whole job budget and hiding the real error.
-    set_tests_properties(${TEST_NAME} PROPERTIES TIMEOUT 120)
+    set_tests_properties(${TEST_NAME} PROPERTIES TIMEOUT 120 LABELS widgets)
 endfunction()
 
 # Add all tests

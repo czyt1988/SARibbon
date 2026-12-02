@@ -22,6 +22,7 @@ class TestSystemButtonRegion : public QObject
 private Q_SLOTS:
     void testSystemButtonsInRegion_data();
     void testSystemButtonsInRegion();
+    void testNativeFrameHasNoSystemButtons();
 };
 
 void TestSystemButtonRegion::testSystemButtonsInRegion_data()
@@ -92,21 +93,24 @@ void TestSystemButtonRegion::testSystemButtonsInRegion()
             QVERIFY(bar->accessoryBar()->geometry().left() > systemBar->geometry().right());
         }
     }
-    int visibleWidths = systemBar->width();
-    for (QWidget* w : { static_cast< QWidget* >(bar->quickAccessBar()),
-                        static_cast< QWidget* >(bar->accessoryBar()),
-                        static_cast< QWidget* >(bar->applicationButton()),
-                        static_cast< QWidget* >(bar->titleIconWidget()) }) {
-        if (w && w->isVisibleTo(bar)) {
-            visibleWidths += w->width();
-        }
-    }
+    // The minimum width is per row (loose: max of the two rows; compact: one row).
+    auto widthOf = [](QWidget* w) { return (w && w->isVisibleTo(w->parentWidget())) ? w->width() : 0; };
     const QMargins tabMargins = bar->ribbonTabBar()->tabMargin();
-    visibleWidths += bar->ribbonTabBar()->sizeHint().width() + tabMargins.left() + tabMargins.right();
-    QVERIFY2(bar->minimumSizeHint().width() >= visibleWidths,
-             qPrintable(QStringLiteral("minimum width %1 < visible region widths %2")
+    const int tabBarWidth     = bar->ribbonTabBar()->sizeHint().width() + tabMargins.left() + tabMargins.right();
+    int expectedMinimum = 0;
+    if (compact) {
+        expectedMinimum = widthOf(bar->quickAccessBar()) + widthOf(bar->accessoryBar())
+                        + widthOf(bar->applicationButton()) + widthOf(bar->titleIconWidget())
+                        + widthOf(systemBar) + tabBarWidth;
+    } else {
+        const int titleRow = widthOf(bar->quickAccessBar()) + widthOf(bar->titleIconWidget()) + widthOf(systemBar);
+        const int tabRow   = widthOf(bar->applicationButton()) + tabBarWidth + widthOf(bar->accessoryBar());
+        expectedMinimum     = qMax(titleRow, tabRow);
+    }
+    QVERIFY2(bar->minimumSizeHint().width() >= expectedMinimum,
+             qPrintable(QStringLiteral("minimum width %1 < expected %2")
                             .arg(bar->minimumSizeHint().width())
-                            .arg(visibleWidths)));
+                            .arg(expectedMinimum)));
 
     // Internal buttons stay inside the region entry.
     if (systemBar->closeButton()) {
@@ -114,6 +118,41 @@ void TestSystemButtonRegion::testSystemButtonsInRegion()
     }
 
     QApplication::setLayoutDirection(Qt::LeftToRight);
+}
+
+void TestSystemButtonRegion::testNativeFrameHasNoSystemButtons()
+{
+    // Non-ribbon-frame window: no system button bar is created, and the remaining
+    // region controls must not overlap in the loose style (G1 after S4).
+    SARibbonMainWindow window(nullptr,
+                              SARibbonMainWindowStyleFlag::UseRibbonMenuBar | SARibbonMainWindowStyleFlag::UseNativeFrame,
+                              Qt::WindowFlags());
+    SARibbonBar* bar = window.ribbonBar();
+    QVERIFY(bar != nullptr);
+    bar->setRibbonStyle(SARibbonBar::RibbonStyleLooseThreeRow);
+    window.resize(1000, 600);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QApplication::processEvents();
+
+    QVERIFY(window.windowButtonBar() == nullptr);
+    QList< QWidget* > widgets;
+    widgets.append(bar->quickAccessBar());
+    widgets.append(bar->accessoryBar());
+    widgets.append(bar->ribbonTabBar());
+    widgets.append(bar->applicationButton());
+    widgets.append(bar->titleIconWidget());
+    for (int i = 0; i < widgets.size(); ++i) {
+        for (int j = i + 1; j < widgets.size(); ++j) {
+            QWidget* a = widgets.at(i);
+            QWidget* b = widgets.at(j);
+            if (!a || !b || !a->isVisibleTo(bar) || !b->isVisibleTo(bar)) {
+                continue;
+            }
+            QVERIFY2(!a->geometry().intersects(b->geometry()),
+                     qPrintable(QStringLiteral("native frame: region controls overlap")));
+        }
+    }
 }
 
 QTEST_MAIN(TestSystemButtonRegion)

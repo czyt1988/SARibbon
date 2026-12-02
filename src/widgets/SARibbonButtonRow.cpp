@@ -149,6 +149,12 @@ public:
 
     void layoutChildren()
     {
+        struct Placement
+        {
+            QWidget* widget;
+            QRect rect;
+        };
+        QVector< Placement > placements;
         int cursor = 0;
         const int h = q_ptr->height();
         for (const Entry& entry : entries) {
@@ -165,8 +171,19 @@ public:
             if (height <= 0) {
                 height = h;
             }
-            w->setGeometry(cursor, (h - height) / 2, width, height);
+            placements.append({ w, QRect(cursor, (h - height) / 2, width, height) });
             cursor += width + spacing;
+        }
+        // QToolBar parity: the row's children follow the widget layout direction
+        // (QStyle::visualRect mirrors them in RTL instead of leaving LTR order).
+        if (q_ptr->layoutDirection() == Qt::RightToLeft) {
+            for (Placement& placement : placements) {
+                const QRect r = placement.rect;
+                placement.rect.moveLeft(q_ptr->width() - (r.left() + r.width()));
+            }
+        }
+        for (const Placement& placement : placements) {
+            placement.widget->setGeometry(placement.rect);
         }
     }
 };

@@ -67,11 +67,6 @@ SARibbonQuickAccessBar {
   background-color: transparent;
 }
 
-/*SARibbonCtrlContainer*/
-SARibbonCtrlContainer {
-  background-color: transparent;
-}
-
 /*
 SARibbonSeparatorWidget
 注意，SARibbonSeparatorWidget的背景颜色是使用color

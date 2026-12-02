@@ -31,24 +31,42 @@ struct GoldenCase
     QString name;
     SARibbonBar::RibbonStyles style;
     Qt::LayoutDirection direction;
+    SARibbon::Core::SARibbonBarTabBarScalePolicy tabBarScale;
 };
 
 QList< GoldenCase > goldenMatrix()
 {
-    return {
-        { QStringLiteral("loose-three-ltr"), SARibbonBar::RibbonStyleLooseThreeRow, Qt::LeftToRight },
-        { QStringLiteral("loose-three-rtl"), SARibbonBar::RibbonStyleLooseThreeRow, Qt::RightToLeft },
-        { QStringLiteral("loose-two-ltr"), SARibbonBar::RibbonStyleLooseTwoRow, Qt::LeftToRight },
-        { QStringLiteral("loose-two-rtl"), SARibbonBar::RibbonStyleLooseTwoRow, Qt::RightToLeft },
-        { QStringLiteral("loose-single-ltr"), SARibbonBar::RibbonStyleLooseSingleRow, Qt::LeftToRight },
-        { QStringLiteral("loose-single-rtl"), SARibbonBar::RibbonStyleLooseSingleRow, Qt::RightToLeft },
-        { QStringLiteral("compact-three-ltr"), SARibbonBar::RibbonStyleCompactThreeRow, Qt::LeftToRight },
-        { QStringLiteral("compact-three-rtl"), SARibbonBar::RibbonStyleCompactThreeRow, Qt::RightToLeft },
-        { QStringLiteral("compact-two-ltr"), SARibbonBar::RibbonStyleCompactTwoRow, Qt::LeftToRight },
-        { QStringLiteral("compact-two-rtl"), SARibbonBar::RibbonStyleCompactTwoRow, Qt::RightToLeft },
-        { QStringLiteral("compact-single-ltr"), SARibbonBar::RibbonStyleCompactSingleRow, Qt::LeftToRight },
-        { QStringLiteral("compact-single-rtl"), SARibbonBar::RibbonStyleCompactSingleRow, Qt::RightToLeft },
+    using Policy = SARibbon::Core::SARibbonBarTabBarScalePolicy;
+    const QList< QPair< QString, SARibbonBar::RibbonStyles > > styles = {
+        { QStringLiteral("loose-three"), SARibbonBar::RibbonStyleLooseThreeRow },
+        { QStringLiteral("loose-two"), SARibbonBar::RibbonStyleLooseTwoRow },
+        { QStringLiteral("loose-single"), SARibbonBar::RibbonStyleLooseSingleRow },
+        { QStringLiteral("compact-three"), SARibbonBar::RibbonStyleCompactThreeRow },
+        { QStringLiteral("compact-two"), SARibbonBar::RibbonStyleCompactTwoRow },
+        { QStringLiteral("compact-single"), SARibbonBar::RibbonStyleCompactSingleRow },
     };
+    const QList< QPair< QString, Qt::LayoutDirection > > directions = {
+        { QStringLiteral("ltr"), Qt::LeftToRight },
+        { QStringLiteral("rtl"), Qt::RightToLeft },
+    };
+    const QList< QPair< QString, Policy > > policies = {
+        { QStringLiteral("fill"), Policy::Fill },
+        { QStringLiteral("fit"), Policy::FitContent },
+    };
+    QList< GoldenCase > matrix;
+    for (const auto& style : styles) {
+        for (const auto& direction : directions) {
+            for (const auto& policy : policies) {
+                GoldenCase c;
+                c.name        = style.first + QLatin1Char('-') + direction.first + QLatin1Char('-') + policy.first;
+                c.style       = style.second;
+                c.direction   = direction.second;
+                c.tabBarScale = policy.second;
+                matrix.append(c);
+            }
+        }
+    }
+    return matrix;
 }
 
 std::unique_ptr< SARibbonBar > buildBar(const GoldenCase& c)
@@ -63,6 +81,7 @@ std::unique_ptr< SARibbonBar > buildBar(const GoldenCase& c)
     bar->quickAccessBar()->addAction(new QAction(QStringLiteral("Undo"), bar.get()));
     bar->accessoryBar()->addAction(new QAction(QStringLiteral("Help"), bar.get()));
     bar->setRibbonStyle(c.style);
+    bar->setTabBarScalePolicy(c.tabBarScale);
     bar->resize(1000, 320);
     bar->show();
     QApplication::processEvents();
@@ -85,7 +104,9 @@ QString dumpBar(SARibbonBar* bar)
     QTextStream s(&out);
     s << "bar=" << bar->width() << "x" << bar->height() << "\n";
     s << "style=" << int(bar->currentRibbonStyle()) << " rtl=" << (QApplication::layoutDirection() == Qt::RightToLeft ? 1 : 0)
-      << " tabOnTitle=" << (bar->isTabOnTitle() ? 1 : 0) << "\n";
+      << " tabOnTitle=" << (bar->isTabOnTitle() ? 1 : 0)
+      << " tabBarScale="
+      << (bar->tabBarScalePolicy() == SARibbon::Core::SARibbonBarTabBarScalePolicy::FitContent ? "fit" : "fill") << "\n";
     const QMargins border = bar->contentsMargins();
     s << "margins=" << border.left() << "," << border.top() << "," << border.right() << "," << border.bottom() << "\n";
     if (bar->applicationButton()) {
@@ -205,7 +226,7 @@ void TestBarRegionGolden::screenshotGoldens()
     };
     const bool regen = qEnvironmentVariableIsSet("SARIBBON_GOLDEN_REGEN");
     for (const ShotCase& sc : cases) {
-        GoldenCase gc { sc.name, sc.style, sc.direction };
+        GoldenCase gc { sc.name, sc.style, sc.direction, SARibbon::Core::SARibbonBarTabBarScalePolicy::Fill };
         std::unique_ptr< SARibbonBar > bar = buildBar(gc);
         const QImage actual = bar->grab().toImage();
         const QString path = QStringLiteral(QT_TESTCASE_SOURCEDIR) + QStringLiteral("/golden_bar_regions_")

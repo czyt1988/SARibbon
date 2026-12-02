@@ -196,7 +196,7 @@ flowchart TB
 
 1. **主窗口层**：`SARibbonMainWindow` 继承 `QMainWindow`，负责将 `SARibbonBar` 替换原有的 `QMenuBar`，管理窗口边框和标题栏。`SARibbonWidget` 是 QWidget 版本，用于不需要 QMainWindow 的场景。
 
-2. **Ribbon 栏层**：`SARibbonBar` 继承 `QMenuBar`，是 Ribbon 的核心管理类。它组合了 `SARibbonTabBar`（标签栏）、`SARibbonQuickAccessBar`（快速访问栏）和 `SARibbonSystemButtonBar`（系统按钮栏），并通过 `SARibbonBar 区域布局` 管理整体布局。
+2. **Ribbon 栏层**：`SARibbonBar` 继承 `QMenuBar`，是 Ribbon 的核心管理类。它组合了 `SARibbonTabBar`（标签栏）、`SARibbonQuickAccessBar`（快速访问栏）和 `SARibbonSystemButtonBar`（系统按钮栏），并通过 `SARibbonBarRegionLayoutEngine` 管理整体布局。
 
 3. **分类页层**：`SARibbonCategory` 对应一个 Tab 页面，`SARibbonContextCategory` 管理上下文相关的标签组（如 Office 中选中表格时出现的"表格工具"标签）。
 
@@ -252,7 +252,7 @@ classDiagram
         +setupFactory()
     }
 
-    class SARibbonBar 区域布局 {
+    class SARibbonBarRegionLayoutEngine {
         +doLayout()
         +resetSize()
     }
@@ -270,7 +270,7 @@ classDiagram
 
     SARibbonMainWindow --> SARibbonBar : 拥有
     SARibbonBar --> SARibbonCategory : 管理
-    SARibbonBar --> SARibbonBar 区域布局 : 使用
+    SARibbonBar --> SARibbonBarRegionLayoutEngine : 使用
     SARibbonCategory --> SARibbonPanel : 包含
     SARibbonCategory --> SARibbonCategoryLayout : 使用
     SARibbonPanel --> SARibbonToolButton : 包含
@@ -338,7 +338,7 @@ flowchart TD
     A[设计控件的 Ribbon 集成方式] --> B{作为面板内容还是独立控件?}
     B -->|面板内容| C[创建 SARibbonXxxWidget 类]
     B -->|独立控件| D[创建继承 QFrame 的容器类]
-    C --> E[实现 普通 QWidget 容器 包装]
+    C --> E[实现 QWidget 包装]
     D --> F[注册到 SARibbonElementFactory]
     E --> F
     F --> G[在 SARibbonPanel 中添加便捷方法]
@@ -348,7 +348,7 @@ flowchart TD
 
 关键设计原则：
 
-- 如果新控件是嵌入面板内的（如 ComboBox），继承 `普通 QWidget 容器` 包装
+- 如果新控件是嵌入面板内的（如 ComboBox），继承 `QWidget 容器` 包装
 - 如果新控件是独立容器（如新的 Gallery 变体），继承 `QFrame` 并使用 PIMPL 模式
 - 务必在 `SARibbonElementFactory` 中添加对应的虚创建方法，保持工厂模式的完整性
 - 新文件必须加入 `src/widgets/CMakeLists.txt` 的 `SARIBBON_HEADERS` 和 `SARIBBON_SOURCES` 列表

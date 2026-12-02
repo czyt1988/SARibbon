@@ -1226,7 +1226,12 @@ void RibbonBar::placeTitleRowHosts(int titleH, int tabBarY, int tabH, int appBtn
     input.barRect        = QRect(0, 0, int(width()), tabBarY + tabH);
     input.border         = QMargins(0, 0, 0, 0);
     input.tabsOnTitleRow = mTabOnTitle;
-    input.rightToLeft    = SA::saIsRTL();
+    // NOTE: the QML leaf below still lays out the application button, tab row and
+    // window buttons in LTR coordinates (the bar-level RTL completion is a
+    // separate task). Mirroring only the hosts here would overlap those LTR
+    // elements, so the QML front end keeps the pre-S5 all-LTR placement until the
+    // leaf itself becomes direction-aware.
+    input.rightToLeft    = false;
     input.titleRowHeight = titleH;
     input.tabRowHeight   = tabH;
     input.spacing        = 6;
@@ -1513,7 +1518,11 @@ void RibbonBar::relayout()
     int reservedRight = 4 + (mTabOnTitle ? 0 : 1)
                         + (mAccessoryBar ? mAccessoryBar->rowWidth() : 0);
     if (mTabOnTitle) {
-        reservedRight += mSystemButtonStripWidth;
+        // Solver trailing order is [qab, accessory, system strip] with one 6px
+        // spacing between adjacent entries; reserve both gaps.
+        if (mSystemButtonStripWidth > 0) {
+            reservedRight += 6 + mSystemButtonStripWidth;
+        }
         if (mQuickAccessBar) {
             reservedRight += mQuickAccessBar->rowWidth() + 6;
         }

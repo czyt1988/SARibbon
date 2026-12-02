@@ -842,7 +842,7 @@ ApplicationWindow {
                 RibbonControlContainer {
                     text: "SpinBox:"
                     // trailing label after the control (widgets
-                    // SARibbonLineWidgetContainer::setSuffix parity): the strip
+                    // legacy LineWidgetContainer setSuffix parity (class removed in 3.0)): the strip
                     // is carved out of the container, the control keeps its width
                     suffixText: "px"
                     proportion: Ribbon.Small

@@ -1,6 +1,6 @@
 #include <SARibbonCore/SARibbonBarGeometryEngine.h>
 
-// 计划 02 S7（D6 范围）：layoutTitleRect 四分支自 the removed 2.x bar layout 纯 move。
+// 计划 02 S7（D6 范围）：layoutTitleRect 四分支自 2.x Bar 布局类（3.0 已删除） 纯 move。
 // 机械替换表（其余一字不改）：
 //   SA::saIsRTL()                    -> input.isRTL
 //   isCompactStyle()                 -> input.isCompactStyle

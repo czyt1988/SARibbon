@@ -655,3 +655,34 @@ $env:PATH="D:\Qt\5.14.2\msvc2017_64\bin;$env:PATH"; $env:QT_QPA_PLATFORM="offscr
 | G1 | 宽松样式 + 无边框模式下，系统按钮条与标题区是否视觉重叠（现状宽松样式不预留系统按钮宽度） | S4 前后各截一张图对比 |
 | G2 | `SARibbonBarLayout::addItem()` 是 public，理论上存在库外调用方 | 删该类前跑一次全库 grep，确认无外部使用者 |
 | G3 | 紧凑样式 + 高 DPI 下切换左右方向时，几何是否回归 | S0 的黄金矩阵若不覆盖高 DPI，此处是盲区 |
+
+---
+
+## 11. 执行偏差登记（2026-12-02，最终态）
+
+以下是 S0–S7 落地时对本文个别条目的有意识偏离，均已实现等价目标或记录原因：
+
+1. **S1 规则 7（titleTextRect 由 layoutTitleRect 算出）**：solve() 直接按已算条目矩形求空白带
+   （Output::titleTextRect）；widgets 侧仍调用 SARibbonBarGeometryEngine::layoutTitleRect()
+   以保留上下文标签对标题区的挤压。原因：上下文标签矩形不在 5.3 节冻结的 Input 里，
+   SARibbonBarRegion.h 已用 @note 说明。
+2. **S3 紧凑样式快速访问栏归属**：按 5.6 的字面顺序应放标题行左端；实测与 5.2「顺序规则解释现状」
+   矛盾（现状紧凑样式 QAB 在标签行右端、标签栏之后）。为守住“零回归”硬门，S3 让 QAB 在紧凑样式
+   归入 TabRowTrailing（应用按钮才改归 TitleRowLeading），并在 SARibbonBar::doBarLayout()
+   注释中写明。宽松样式仍为 TitleRowLeading。
+3. **S5 步骤 3（systemButtonStripWidth 改为区域条目）**：属性保留为 QML 叶子的宽度输入，但几何上
+   已作为标题行右端的合成条目进入 solve()；迁移文档 §3 已说明。
+4. **S6 calcCategoryInsertTabIndex O(1)**：实现为“每次调用先建 category→tab 索引表”的
+   O(stack+tabs)，而非持久索引表。原因：该函数在 setCategoriesVisible 的逐 tab 插入循环内被调用，
+   持久表需要在每次 insertTab/removeTab 时同步失效；局部索引表在保持正确性的前提下已达到与
+   O(1) 相同的实际开销（表格数量为个位数）。iterateCategory 已改为直接遍历 stacked pages，
+   不再每次重建 categoryPages()。
+5. **S4 G1（宽松+无边框目视对比）**：以 SARibbonSystemButtonRegionTest::testNativeFrameHasNoSystemButtons
+   的几何断言（原生边框模式无系统按钮条、四区域零重叠）替代截图；无边框模式由同类用例覆盖。
+6. **S7 Python 区域 API**：按 S7 第 3 条只绑定 SARibbonButtonRow / SARibbonAccessoryBar；
+   SARibbonBarRegion 枚举与 ddButtonRow() 未进 Python 绑定（SIP/Shiboken 对 scoped enum 的
+   绑定需要额外 typesystem 工作，且不影响 C++/QML 主路径），已在迁移文档说明。
+
+**验证命令（最终态）**：Qt6 ctest -L core 5/5、ctest -L widgets 33/33、全量 43/43；
+Qt5 ctest -L core 5/5、ctest -E qml_ 37/37、qml_Action 通过；
+python tools/check_core_purity.py src/core 通过；ash tools/Amalgamate.sh + StaticExample 构建通过。

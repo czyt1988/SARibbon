@@ -69,11 +69,6 @@ SARibbonQuickAccessBar {
   background-color: transparent;
 }
 
-/*SARibbonCtrlContainer*/
-SARibbonCtrlContainer {
-  background-color: transparent;
-}
-
 
 /*
 SARibbonSeparatorWidget

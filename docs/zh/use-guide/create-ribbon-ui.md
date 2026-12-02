@@ -3,7 +3,7 @@
 - **Category（分类页）**: Ribbon 界面的顶层标签页，通过 `addCategoryPage` 创建和管理
 - **Panel（面板）**: Category 下的功能分组容器，支持 Large/Medium/Small 三种按钮占位模式
 - **菜单按钮**: 支持 DelayedPopup、MenuButtonPopup、InstantPopup 三种弹出模式
-- **按钮组（ButtonGroup）**: 继承 QToolBar，将多个小按钮紧密排列，适合文本对齐等相近功能
+- **按钮排（ButtonRow）**：基于 `SARibbonButtonRow`（QWidget），提供与 `QToolBar` 类似的 API 子集，将多个小按钮紧密排列，适合文本对齐等相近功能
 - **Gallery（画廊）**: Ribbon 特有控件，以网格形式展示带图标的选项，如 Word 的样式选择器
 - **Context Category（上下文标签页）**: 按需显示/隐藏的特殊标签页，如选中图片时出现的"图片工具"
 - **Application Button**: 左上角主菜单按钮，支持自定义 QSS 样式和垂直扩展
@@ -290,9 +290,9 @@ panelWidgetTest->addLargeWidget(calendarWidget);
 
 ## 使用按钮组 (Button Group)
 
-按钮组`SARibbonButtonRow` 可以将多个小按钮紧密排列在一起，和`QToolBar`类似，常用于一组相近功能的操作，如文本对齐
+按钮排 `SARibbonButtonRow` 可以将多个小按钮紧密排列在一起，接口与 `QToolBar` 类似，常用于一组相近功能的操作，如文本对齐
 
-`SARibbonButtonRow`继承`QToolBar`，在一个按钮组里的`action`,你不需要再组个aciton绑定信号，使用`QToolBar::actionTriggered`信号即可
+`SARibbonButtonRow` 基于 `QWidget`，提供与 `QToolBar` 类似的 API 子集；按钮排里的 `action` 不需要逐个绑定信号，使用 `SARibbonButtonRow::actionTriggered` 信号即可
 
 下面这段代码演示如何创建按钮组，以及如何绑定信号
 
@@ -576,7 +576,7 @@ void MainWindow::createRibbonApplicationButton()
 
 ## Quick Access Bar（快速访问工具栏）
 
-快速访问工具栏位于窗口最顶部，用于放置最常用的操作，如保存、撤销、重做。快速访问工具栏对应的类为`SARibbonQuickAccessBar`,它继承自`QToolBar`，你可以和操作工具栏一样使用它
+快速访问工具栏位于窗口最顶部，用于放置最常用的操作，如保存、撤销、重做。快速访问工具栏对应的类为 `SARibbonQuickAccessBar`，它基于 `SARibbonButtonRow`，提供与 `QToolBar` 类似的 API 子集
 
 SARibbon默认会创建一个快速访问工具栏，你可以调用`SARibbonBar::quickAccessBar`函数获取快速访问工具栏的指针，然后对快速访问工具栏进行操作
 
@@ -623,11 +623,11 @@ void MainWindow::createQuickAccessBar()
 
 ![quick-access-bar](../../assets/pic/quick-access-bar.png)
 
-## Right Button Group（右侧按钮组）
+## Accessory Bar（附加按钮排）
 
-`Right Button Group`（右侧按钮组）是 Ribbon 界面右上角按钮组，通常用于“帮助”、“设置”、“关于”等操作。`Right Button Group`（右侧按钮组）对应的类为`SARibbonButtonRow`,它继承自`QToolBar`，你可以和操作工具栏一样使用它
+附加按钮排是 Ribbon 界面标签行右端的按钮排，通常用于“帮助”、“设置”、“关于”等操作。对应的类为 `SARibbonAccessoryBar`（基于 `SARibbonButtonRow`）
 
-SARibbon默认会创建一个`Right Button Group`（右侧按钮组），你可以调用`SARibbonBar::accessoryBar`函数获取`Right Button Group`的指针，然后对它进行操作
+SARibbon默认不会创建附加按钮排，你可以调用 `SARibbonBar::accessoryBar` 获取（首次调用时创建），然后对它进行操作
 
 下面是`Right Button Group`的用法：
 

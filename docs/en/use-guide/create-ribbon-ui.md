@@ -233,7 +233,7 @@ The effect of the above code is as follows:
 
 The button group `SARibbonButtonRow` can arrange multiple small buttons closely together, similar to `QToolBar`. It is often used for a group of similar functions, such as text alignment.
 
-`SARibbonButtonRow` inherits from `QToolBar`. For actions in a button group, you don't need to bind signals to each action individually; you can use the `QToolBar::actionTriggered` signal.
+`SARibbonButtonRow` is a `QWidget` that provides a QToolBar-like API subset. You do not need to bind every action individually; connect `SARibbonButtonRow::actionTriggered` instead.
 
 The following code demonstrates how to create a button group and bind signals:
 
@@ -516,7 +516,7 @@ The effect of the above code is as follows:
 
 ## Quick Access Bar
 
-The Quick Access Toolbar is located at the top of the window and is used to place the most commonly used operations, such as save, undo, and redo. The class corresponding to the Quick Access Toolbar is `SARibbonQuickAccessBar`, which inherits from `QToolBar` and can be used like a toolbar.
+The Quick Access Toolbar is located at the top of the window and is used to place the most commonly used operations, such as save, undo, and redo. The class corresponding to the Quick Access Toolbar is `SARibbonQuickAccessBar`, which is based on `SARibbonButtonRow` and provides a QToolBar-like API subset.
 
 SARibbon creates a Quick Access Toolbar by default. You can call the `SARibbonBar::quickAccessBar` function to obtain a pointer to the Quick Access Toolbar and then operate on it.
 
@@ -565,9 +565,9 @@ The above code creates a Quick Access Toolbar with the following effect:
 
 ## Right Button Group
 
-The `Right Button Group` is the button group in the upper right corner of the Ribbon interface, usually used for operations such as "Help", "Settings", and "About". The class corresponding to the `Right Button Group` is `SARibbonButtonRow`, which inherits from `QToolBar` and can be used like a toolbar.
+The Accessory Bar is the button row at the trailing end of the tab row, usually used for operations such as "Help", "Settings", and "About". The class is `SARibbonAccessoryBar` (based on `SARibbonButtonRow`).
 
-SARibbon creates a `Right Button Group` by default. You can call the `SARibbonBar::accessoryBar` function to obtain a pointer to the `Right Button Group` and then operate on it.
+SARibbon creates the accessory bar lazily. Call the `SARibbonBar::accessoryBar` function to obtain it (created on first use) and then operate on it.
 
 The following is an example of using the `Right Button Group`:
 

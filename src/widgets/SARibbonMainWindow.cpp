@@ -308,6 +308,12 @@ void SARibbonMainWindow::setRibbonBar(SARibbonBar* ribbon)
             // 通过eventerfilter来处理mainwindow的事件，避免用户错误的继承resizeEvent导致systembar的位置异常
             installEventFilter(d_ptr->mWindowButtonGroup);
         } else {
+            // Re-setting the ribbon bar: the system buttons belong to the new bar
+            // now (their old parent is about to be deleted).
+            if (d_ptr->mWindowButtonGroup->parentWidget() != ribbon) {
+                d_ptr->mWindowButtonGroup->setParent(ribbon);
+                d_ptr->mWindowButtonGroup->show();
+            }
             // 避免重复 installEventFilter（Qt 文档：同一 filter 多次 install 会被调用多次）
             removeEventFilter(d_ptr->mWindowButtonGroup);
             installEventFilter(d_ptr->mWindowButtonGroup);
@@ -333,6 +339,21 @@ void SARibbonMainWindow::setRibbonBar(SARibbonBar* ribbon)
             }
         }
         helper->setHitTestVisible(ribbon->ribbonStackedWidget());  // IMPORTANT!
+        // The region table can change at runtime (addButtonRow / corner widgets):
+        // re-register the current set instead of freezing the initial snapshot.
+        disconnect(ribbon, &SARibbonBar::regionWidgetsChanged, this, nullptr);
+        connect(ribbon, &SARibbonBar::regionWidgetsChanged, this, [this, ribbon]() {
+            if (auto frameless = d_ptr->mFramelessHelper) {
+                for (QWidget* w : ribbon->regionHitTestWidgets()) {
+                    if (w) {
+                        frameless->setHitTestVisible(w);
+                    }
+                }
+                if (QWidget* stack = ribbon->ribbonStackedWidget()) {
+                    frameless->setHitTestVisible(stack);
+                }
+            }
+        });
 #if SARIBBON_ENABLE_SNAP_LAYOUT
         if (sysBar->closeButton()) {
             helper->setSystemButton(QWK::WindowAgentBase::Close, sysBar->closeButton());

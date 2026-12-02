@@ -18,20 +18,20 @@ SARibbonBar 继承自 `QMenuBar`，是整个 Ribbon 界面的核心管理类。�
 
 **在系统中的位置**：位于主窗口层和分类页层之间，是 UI 控件树的第一级子节点。
 
-**关键文件**：`SARibbonBar.h/.cpp`、`SARibbonBar 区域布局.h/.cpp`、`SARibbonTabBar.h/.cpp`、`SARibbonStackedWidget.h/.cpp`
+**关键文件**：`SARibbonBar.h/.cpp`、`SARibbonBarRegion.h/.cpp`、`SARibbonTabBar.h/.cpp`、`SARibbonStackedWidget.h/.cpp`
 
 ### 文件结构表
 
 | 文件 | 类 | 职责 |
 |------|---|------|
 | `SARibbonBar.h/.cpp` | `SARibbonBar` | Ribbon 栏核心：风格/模式管理、Tab/Category 管理、信号转发 |
-| `SARibbonBar 区域布局.h/.cpp` | `SARibbonBar 区域布局` | Ribbon 栏布局：标题栏/标签栏/分类页的几何计算 |
+| `SARibbonBarRegion.h/.cpp` | `SARibbonBarRegionLayoutEngine` | Ribbon 栏布局：标题栏/标签栏/分类页的几何计算 |
 | `SARibbonTabBar.h/.cpp` | `SARibbonTabBar` | 标签栏：Tab 页签显示、baseline 绘制 |
 | `SARibbonStackedWidget.h/.cpp` | `SARibbonStackedWidget` | 堆叠窗口：管理 Category 的显示/隐藏切换 |
 | `SARibbonApplicationButton.h/.cpp` | `SARibbonApplicationButton` | 应用按钮：左上角"文件"按钮 |
 | `SARibbonQuickAccessBar.h/.cpp` | `SARibbonQuickAccessBar` | 快速访问栏：保存/撤销等快捷操作 |
 | `SARibbonSystemButtonBar.h/.cpp` | `SARibbonSystemButtonBar` | 系统按钮栏：最小/最大/关闭窗口按钮 |
-| `SARibbonButtonRow.h/.cpp` | `SARibbonButtonRow` | 按钮组基类：QuickAccessBar 和 SystemButtonBar 的父类 |
+| `SARibbonButtonRow.h/.cpp` | `SARibbonButtonRow` | 按钮排基类：快速访问栏/附加按钮排的父类；系统按钮条是 QFrame，内部包含一根 |
 | `SARibbonTitleIconWidget.h/.cpp` | `SARibbonTitleIconWidget` | 标题栏图标控件 |
 
 ### 核心类关系
@@ -49,7 +49,7 @@ classDiagram
         +accessoryBar()
     }
 
-    class SARibbonBar 区域布局 {
+    class SARibbonBarRegionLayoutEngine {
         +doLayout()
         +resetSize()
         +layoutTitleRect()
@@ -85,7 +85,7 @@ classDiagram
         +addWidget()
     }
 
-    SARibbonBar *-- SARibbonBar 区域布局 : 拥有布局
+    SARibbonBar *-- SARibbonBarRegionLayoutEngine : 调用 solve()
     SARibbonBar *-- SARibbonTabBar : 标签栏
     SARibbonBar *-- SARibbonStackedWidget : 堆叠窗口
     SARibbonBar *-- SARibbonQuickAccessBar : 快速访问
@@ -93,7 +93,8 @@ classDiagram
     SARibbonBar *-- SARibbonApplicationButton : 应用按钮
     SARibbonBar *-- SARibbonTitleIconWidget : 标题图标
     SARibbonButtonRow <|-- SARibbonQuickAccessBar
-    SARibbonButtonRow <|-- SARibbonSystemButtonBar
+    SARibbonButtonRow <|-- SARibbonAccessoryBar
+    SARibbonSystemButtonBar *-- SARibbonButtonRow : 内部按钮排
 ```
 
 ### 业务流程

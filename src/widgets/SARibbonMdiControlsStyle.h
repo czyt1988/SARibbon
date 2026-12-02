@@ -21,7 +21,7 @@
  * @brief 内部样式，用矢量图元清晰绘制MDI子窗口的最小化/还原/关闭按钮
  * @details 当QMdiSubWindow最大化时，Qt会把其私有自绘控件（QMdi::ControllerWidget）
  * 通过QMenuBar::setCornerWidget()移动到菜单栏角落。由于SARibbonBar就是菜单栏，
- * 该控件会显示在ribbon右上角，并被the removed 2.x bar layout缩放到标签栏高度。
+ * 该控件会显示在ribbon右上角，并被2.x Bar 布局类（3.0 已删除）缩放到标签栏高度。
  * @details Qt6的Windows样式在请求尺寸达到原生主题部件2倍时，会先以半分辨率绘制再放大
  * （QTBUG-75927的补救方案），导致按钮模糊。此样式重写CC_MdiControls，
  * 用矢量图元绘制按钮，在Qt5/Qt6任意缩放比例下均保持清晰。

@@ -963,8 +963,7 @@ Item {
 
 /**
  * @brief Container suffix label + the two enableShow* strip switches
- * @details Parity check for SARibbonLineWidgetContainer::setSuffix and
- *          SARibbonCtrlContainer::setEnableShowIcon/Title: the trailing strip is
+ * @details Parity check for the removed 3.0 containers (LineWidgetContainer suffix,\n *          CtrlContainer icon/title toggles): the trailing strip is
  *          carved out of the container (not out of the control), an unset suffix
  *          keeps the pre-suffix geometry byte-identical, and hiding a strip slot
  *          hands its width back so the control moves up.

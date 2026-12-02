@@ -32,7 +32,7 @@ flowchart TB
     end
 
     subgraph LAYOUT["布局管理层 — 负责组件排列和尺寸计算"]
-        BLayout[SARibbonBar 区域布局]
+        BLayout[SARibbonBarRegionLayoutEngine]
         CLayout[SARibbonCategoryLayout]
         PLayout[SARibbonPanelLayout]
         BStrategy[SARibbonButtonLayoutStrategy]
@@ -106,7 +106,7 @@ UI 控件层包含所有用户可见的界面组件，按照从外到内的嵌�
 
 | 布局类 | 管理的容器 | 核心算法 | 特殊能力 |
 |--------|-----------|---------|---------|
-| `SARibbonBar 区域布局` | `SARibbonBar` | 计算标题栏/标签栏/分类页的高度分配 | 支持 Loose/Compact 两种排列风格 |
+| `SARibbonBarRegionLayoutEngine` | `SARibbonBar` | 计算标题栏/标签栏/分类页的高度分配 | 支持 Loose/Compact 两种排列风格 |
 | `SARibbonCategoryLayout` | `SARibbonCategory` | 水平排列面板，计算面板间距 | 支持滚动和动画滚动 |
 | `SARibbonPanelLayout` | `SARibbonPanel` | 按大/中/小比例排列按钮 | 支持 ThreeRow/TwoRow/SingleRow 模式 |
 | `SARibbonButtonLayoutStrategy` | `SARibbonToolButton` | 计算图标/文字/指示器的绘制矩形 | 策略模式，大/小按钮分别实现 |
@@ -218,7 +218,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant Event as 窗口事件
-    participant BLayout as SARibbonBar 区域布局
+    participant BLayout as SARibbonBarRegionLayoutEngine
     participant TabBar as SARibbonTabBar
     participant Stacked as SARibbonStackedWidget
     participant CLayout as SARibbonCategoryLayout

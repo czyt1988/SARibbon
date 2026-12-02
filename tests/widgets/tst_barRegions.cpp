@@ -143,27 +143,39 @@ private Q_SLOTS:
     void testAddRemoveButtonRow();
     void testTabBarScalePolicy();
     void testCompactVerticalExpansion();
+    void testSpacingAndInset();
 };
 
 void TestBarRegions::testNoRegionOverlap()
 {
     for (const BarCase& c : allCases()) {
         std::unique_ptr< SARibbonBar > bar = makeBar(c);
-        const QList< NamedWidget > widgets = visibleRegionWidgets(bar.get());
+        // Use the public region widget list (corners included) rather than a local
+        // subset: a compressed entry must show up here, not silently disappear.
+        QList< QWidget* > widgets;
+        for (QWidget* w : bar->regionHitTestWidgets()) {
+            if (w && w->isVisibleTo(bar.get())) {
+                widgets.append(w);
+            }
+        }
+        for (QWidget* w : widgets) {
+            QVERIFY2(!w->geometry().isEmpty(),
+                     qPrintable(QStringLiteral("%1: %2 has an empty geometry")
+                                    .arg(caseName(c))
+                                    .arg(w->objectName())));
+        }
         for (int i = 0; i < widgets.size(); ++i) {
             for (int j = i + 1; j < widgets.size(); ++j) {
-                const QRect a = widgets.at(i).widget->geometry();
-                const QRect b = widgets.at(j).widget->geometry();
+                const QRect a = widgets.at(i)->geometry();
+                const QRect b = widgets.at(j)->geometry();
                 const QRect inter = a.intersected(b);
-                const int overlapArea = inter.isEmpty() ? 0 : inter.width() * inter.height();
                 QVERIFY2(inter.isEmpty(),
-                         qPrintable(QStringLiteral("%1: %2 [%3] overlaps %4 [%5] by %6px")
+                         qPrintable(QStringLiteral("%1: %2 [%3] overlaps %4 [%5]")
                                         .arg(caseName(c),
-                                             widgets.at(i).tag,
+                                             widgets.at(i)->objectName(),
                                              rectToString(a),
-                                             widgets.at(j).tag,
-                                             rectToString(b))
-                                        .arg(overlapArea)));
+                                             widgets.at(j)->objectName(),
+                                             rectToString(b))));
             }
         }
     }
@@ -327,6 +339,12 @@ void TestBarRegions::testTitleIconHiddenWhenApplicationButtonExpands()
     QVERIFY(!bar->titleIconWidget()->isVisibleTo(bar.get()));
     QVERIFY(bar->applicationButton()->isVisibleTo(bar.get()));
     QVERIFY(bar->applicationButton()->height() > bar->titleBarHeight());
+
+    // Turning the expansion off restores the icon the setter hid.
+    bar->setApplicationButtonVerticalExpansion(false);
+    QApplication::processEvents();
+    QVERIFY(bar->titleIconWidget()->isVisibleTo(bar.get()));
+    QVERIFY(bar->applicationButton()->height() <= bar->tabBarHeight());
 }
 
 void TestBarRegions::testCornerWidgetRegions()
@@ -394,9 +412,23 @@ void TestBarRegions::testAddRemoveButtonRow()
 
     QVERIFY(bar->removeButtonRow(trailing));
     QVERIFY(bar->buttonRows(Region::TabRowTrailing).isEmpty());
+    QVERIFY(!trailing->isVisibleTo(bar.get()));
     QVERIFY(bar->removeButtonRow(leading));
     QVERIFY(bar->buttonRows(Region::TitleRowLeading).isEmpty());
+    QVERIFY(!leading->isVisibleTo(bar.get()));
     QVERIFY(!bar->removeButtonRow(trailing));
+
+    // Extensibility gate (plan 08 section 8.3): the remaining two regions need
+    // only a table entry — no geometry code changes.
+    SARibbonButtonRow* tabLeadingRow = bar->addButtonRow(Region::TabRowLeading);
+    SARibbonButtonRow* titleTrailingRow = bar->addButtonRow(Region::TitleRowTrailing);
+    tabLeadingRow->addAction(new QAction(QStringLiteral("TL1"), tabLeadingRow));
+    titleTrailingRow->addAction(new QAction(QStringLiteral("TT1"), titleTrailingRow));
+    QApplication::processEvents();
+    QVERIFY(tabLeadingRow->geometry().top() >= bar->titleBarHeight());
+    QCOMPARE(titleTrailingRow->geometry().right(), bar->width() - 1 - bar->contentsMargins().right());
+    QVERIFY(bar->removeButtonRow(tabLeadingRow));
+    QVERIFY(bar->removeButtonRow(titleTrailingRow));
 }
 
 void TestBarRegions::testTabBarScalePolicy()
@@ -425,14 +457,66 @@ void TestBarRegions::testTabBarScalePolicy()
 void TestBarRegions::testCompactVerticalExpansion()
 {
     std::unique_ptr< SARibbonBar > bar = makeBar({ SARibbonBar::RibbonStyleCompactThreeRow, Qt::LeftToRight });
+    QWidget* app                       = bar->applicationButton();
+    // Pre-refactor the compact style ignored the switch completely (title icon
+    // stayed visible, button kept the single-row height): assert both effects.
+    QVERIFY(bar->titleIconWidget()->isVisibleTo(bar.get()));
     bar->setApplicationButtonVerticalExpansion(true);
     QApplication::processEvents();
     QVERIFY(!bar->titleIconWidget()->isVisibleTo(bar.get()));
-    QWidget* app = bar->applicationButton();
     QVERIFY(app->isVisibleTo(bar.get()));
     // Compact merges the rows, so the expanded button fills the single row.
     QVERIFY(app->height() >= bar->titleBarHeight() - 2);
     QVERIFY(app->geometry().right() < bar->ribbonTabBar()->geometry().left());
+
+    // Round trip: turning the switch off restores the icon and the single-row layout.
+    bar->setApplicationButtonVerticalExpansion(false);
+    QApplication::processEvents();
+    QVERIFY(bar->titleIconWidget()->isVisibleTo(bar.get()));
+    QVERIFY(app->height() <= bar->titleBarHeight());
+}
+
+void TestBarRegions::testSpacingAndInset()
+{
+    for (const BarCase& c : allCases()) {
+        std::unique_ptr< SARibbonBar > bar = makeBar(c);
+        const QMargins border = bar->contentsMargins();
+        const int spacing     = 2;
+        const int inset       = 1;
+        const bool loose      = SARibbonBar::isLooseStyle(c.style);
+        QWidget* titleIcon    = bar->titleIconWidget();
+        QWidget* app          = bar->applicationButton();
+        QWidget* tabBar       = bar->ribbonTabBar();
+        QWidget* qab          = bar->quickAccessBar();
+        QWidget* accessory    = bar->accessoryBar();
+
+        auto gap = [&c](QWidget* left, QWidget* right) {
+            if (c.direction == Qt::LeftToRight) {
+                return right->geometry().left() - left->geometry().right() - 1;
+            }
+            return left->geometry().left() - right->geometry().right() - 1;
+        };
+
+        // Every rowSpan=1 entry is inset 1px from the top and bottom of its row.
+        QCOMPARE(titleIcon->geometry().top(), border.top() + inset);
+        QCOMPARE(titleIcon->geometry().height(), bar->titleBarHeight() - 2 * inset);
+        QCOMPARE(tabBar->geometry().height(), loose ? bar->tabBarHeight() : bar->titleBarHeight() - 2 * inset);
+        if (loose) {
+            // Title row: title icon -> quick access bar; tab row: app -> tab bar -> accessory.
+            QVERIFY2(gap(titleIcon, qab) == spacing, qPrintable(caseName(c)));
+            QVERIFY2(gap(app, tabBar) == spacing, qPrintable(caseName(c)));
+            QVERIFY2(gap(tabBar, accessory) == spacing, qPrintable(caseName(c)));
+            QCOMPARE(app->geometry().height(), bar->tabBarHeight() - 2 * inset);
+            QCOMPARE(accessory->geometry().height(), bar->tabBarHeight() - 2 * inset);
+        } else {
+            // Compact merged row: title icon -> app -> tab bar; qab -> accessory.
+            QVERIFY2(gap(titleIcon, app) == spacing, qPrintable(caseName(c)));
+            QVERIFY2(gap(app, tabBar) == spacing, qPrintable(caseName(c)));
+            QVERIFY2(gap(qab, accessory) == spacing, qPrintable(caseName(c)));
+            QCOMPARE(app->geometry().height(), bar->titleBarHeight() - 2 * inset);
+            QCOMPARE(accessory->geometry().height(), bar->titleBarHeight() - 2 * inset);
+        }
+    }
 }
 
 QTEST_MAIN(TestBarRegions)

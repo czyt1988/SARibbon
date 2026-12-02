@@ -387,6 +387,9 @@ public:
     // Get the user button rows attached to a region, in visual order
     QList< SARibbonButtonRow* > buttonRows(SARibbon::Core::SARibbonBarRegion region) const;
 
+    // All widgets managed by the region table (frameless hit-test registration)
+    QList< QWidget* > regionHitTestWidgets() const;
+
     // Get the tab bar width policy
     SARibbon::Core::SARibbonBarTabBarScalePolicy tabBarScalePolicy() const;
     // Set the tab bar width policy
@@ -670,6 +673,19 @@ Q_SIGNALS:
      */
     void actionTriggered(QAction* action);
 
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the region table's widget set changes (user rows, corner widgets)
+     * @details The frameless main window re-registers its hit-test widgets on this signal.
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 区域表的控件集合变化（用户按钮排、corner widget）时发射
+     * @details 无边框主窗口在该信号里重新登记命中测试控件。
+     * \endif
+     */
+    void regionWidgetsChanged();
+
 protected:
     // Event filter
     bool eventFilter(QObject* obj, QEvent* e) override;
@@ -703,8 +719,6 @@ protected Q_SLOTS:
 
 private:
     int tabIndex(SARibbonCategory* obj);
-    // All widgets managed by the region table, for main-window hit testing
-    QList< QWidget* > regionHitTestWidgets() const;
     // Push the current style state (row mode / word wrap / panel title / icon-right-text ...) to one category
     void applyRibbonStyleToCategory(SARibbonCategory* category);
     void paintInLooseStyle(const QRect& paintRect);

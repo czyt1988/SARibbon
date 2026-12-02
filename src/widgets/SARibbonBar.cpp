@@ -8,6 +8,8 @@
 #include <QLinearGradient>
 #include <QPainter>
 #include <QResizeEvent>
+#include <QScreen>
+#include <QGuiApplication>
 #include <QSet>
 #include <QStyleOptionMenuItem>
 #include <QTimer>
@@ -119,6 +121,7 @@ public:
     QRect mTitleRect;                                              ///< window title free area, filled by layoutTitleRect()
     bool mTabsOnTitle { false };                                   ///< compact: tab row merged into the title row
     bool mApplicationButtonVerticalExpansion { false };            ///< application button spans both rows
+    bool mTitleIconWasVisibleBeforeExpansion { true };             ///< restore the title icon when expansion is turned off
     SARibbon::Core::SARibbonBarTabBarScalePolicy mTabBarScalePolicy {
         SARibbon::Core::SARibbonBarTabBarScalePolicy::Fill
     };                                                                ///< explicit tab bar width policy
@@ -216,6 +219,10 @@ void SARibbonBar::PrivateData::estimateSizeHint()
                                  style->pixelMetric(QStyle::PM_TabBarTabOverlap),
                                  style->pixelMetric(QStyle::PM_TitleBarHeight));
     metrics.setFontMetrics(q_ptr->fontMetrics());
+    // Keep the 2.x recommendation cap: never ask for more than 80% of the screen.
+    if (QScreen* screen = QGuiApplication::primaryScreen()) {
+        metrics.maxMinWidth = int(screen->availableGeometry().width() * 0.8);
+    }
     metrics.estimateSizeHint(q_ptr->isThreeRowStyle(), q_ptr->isSingleRowStyle());
 }
 
@@ -387,6 +394,7 @@ void SARibbonBar::PrivateData::addUserRow(SARibbonButtonRow* row, SARibbon::Core
     }
     mUserRows[ index ].append(row);
     row->show();
+    Q_EMIT q_ptr->regionWidgetsChanged();
     doBarLayout();
 }
 
@@ -405,6 +413,8 @@ bool SARibbonBar::PrivateData::removeUserRow(SARibbonButtonRow* row)
         }
     }
     if (removed) {
+        row->hide();
+        Q_EMIT q_ptr->regionWidgetsChanged();
         doBarLayout();
     }
     return removed;
@@ -588,7 +598,12 @@ void SARibbonBar::PrivateData::doBarLayout()
     if (input.tabBarVisible) {
         mRibbonTabBar->setGeometry(output.tabBarRect);
     }
-    metrics.minWidth = output.minimumWidth;
+    if (metrics.minWidth != output.minimumWidth) {
+        metrics.minWidth = output.minimumWidth;
+        // The parent layout caches minimumSizeHint; a width-only change does not
+        // fire a resize event, so notify it explicitly.
+        q_ptr->updateGeometry();
+    }
 
     layoutTitleRect();
     layoutStackedContainerWidget();
@@ -2790,7 +2805,11 @@ QSize SARibbonBar::sizeHint() const
 
 QSize SARibbonBar::minimumSizeHint() const
 {
-    return QSize(d_ptr->metrics.minWidth, d_ptr->metrics.minHeight);
+    int width = d_ptr->metrics.minWidth;
+    if (d_ptr->metrics.maxMinWidth > 0) {
+        width = qMin(width, d_ptr->metrics.maxMinWidth);
+    }
+    return QSize(width, d_ptr->metrics.minHeight);
 }
 
 void SARibbonBar::resizeEvent(QResizeEvent* e)
@@ -2809,6 +2828,7 @@ bool SARibbonBar::event(QEvent* e)
     if (e->type() == QEvent::ChildAdded || e->type() == QEvent::ChildRemoved) {
         if (width() > 0) {
             d_ptr->mRelayoutTimer.start(0);
+            Q_EMIT regionWidgetsChanged();
         }
     }
     return QMenuBar::event(e);
@@ -4135,9 +4155,13 @@ SARibbonAlignment SARibbonBar::ribbonAlignment() const
  */
 bool SARibbonBar::iterateCategory(FpCategoryIterate fp) const
 {
-    const QList< SARibbonCategory* > cs = categoryPages(true);
-    for (SARibbonCategory* c : cs) {
-        if (!fp(c)) {
+    SA_DC(d);
+    // Iterate the stacked pages directly: categoryPages(true) would allocate a
+    // fresh QList on every call (S6: no per-call container rebuild).
+    const int count = d->mStackedContainerWidget->count();
+    for (int i = 0; i < count; ++i) {
+        SARibbonCategory* c = qobject_cast< SARibbonCategory* >(d->mStackedContainerWidget->widget(i));
+        if (c && !fp(c)) {
             return false;
         }
     }
@@ -4207,7 +4231,12 @@ void SARibbonBar::setApplicationButtonVerticalExpansion(bool on)
     }
     d->mApplicationButtonVerticalExpansion = on;
     if (on && d->mTitleIconWidget) {
+        // Remember the user's own visibility choice, then hide the icon while the
+        // application button spans both rows.
+        d->mTitleIconWasVisibleBeforeExpansion = d->mTitleIconWidget->isVisibleTo(this);
         d->mTitleIconWidget->setVisible(false);
+    } else if (!on && d->mTitleIconWidget && d->mTitleIconWasVisibleBeforeExpansion) {
+        d->mTitleIconWidget->setVisible(true);
     }
     d->doBarLayout();
 }
