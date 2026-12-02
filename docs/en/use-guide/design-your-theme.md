@@ -187,14 +187,17 @@ SARibbonCategory {
 
 ### 4. QSS for SARibbonToolButton
 
-!!! warning "SARibbonToolButton QSS Notes"
-    Set `SARibbonToolButton`'s default background to match the Category background (e.g., `#f5f5f5`), **not transparent**. Using transparent causes visual issues in `MenuButtonPopup` mode.
+In `QToolButton::MenuButtonPopup` mode a large button has two hit zones (icon main area + text/arrow menu area), but it is still **painted as one button**: only the hovered zone is highlighted while the other keeps its base state, and the outer border is painted exactly once. A theme therefore only needs the regular `normal/hover/pressed/checked` pseudo states; there is no need (and no way) to style the two parts separately:
+
+- The normal background may match the Category background (e.g. `#f5f5f5`) or be `transparent` — both work, the split seam issue is gone;
+- A border set on `:hover`/`:checked` belongs to the whole button and is not drawn twice, one per part;
+- The zone highlight automatically reuses the `:hover` background color.
 
 ```css
 SARibbonToolButton {
   border: none;
   color: black;
-  background-color: #f5f5f5; /* Do NOT set to transparent */
+  background-color: #f5f5f5;
 }
 
 SARibbonToolButton:pressed {

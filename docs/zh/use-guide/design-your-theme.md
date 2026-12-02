@@ -208,19 +208,22 @@ SARibbonCategory {
 
 ### 4. QSS设置 SARibbonToolButton 样式
 
-`Matlab`的按钮选中颜色和hover颜色为`#d9d9d9`，没选中状态为透明色，但是这里有一点需要注意：在`QToolButton::MenuButtonPopup`模式下，大的`SARibbonToolButton`会分为两部分，如果设置为透明，在`QToolButton::MenuButtonPopup`模式下，鼠标位于上下两部分是无法区分的，主要原因是：假如鼠标位于下半部分按钮，此时上半部分的按钮属于未选中状态，但未选中状态颜色为透明，而此时整个按钮是被渲染为选中状态，这时候上半部分的未选中状态是看不出来的
+`Matlab`的按钮选中颜色和hover颜色为`#d9d9d9`，没选中状态为透明色。
 
-!!! warning "SARibbonToolButton的QSS设置注意事项"
-    `SARibbonToolButton` 的默认背景色应设置为与 Category 背景一致（如 `#f5f5f5`），而非透明，以避免在 `MenuButtonPopup` 模式下出现视觉异常。
+`QToolButton::MenuButtonPopup` 模式下的大按钮虽然被拆成“图标主区 + 文本/箭头菜单区”两个命中区，但**绘制上始终是一颗按钮**：鼠标悬停在哪个分区就只有该分区高亮，另一个分区保持常态，外框只绘制一份。因此主题只需要按常规的 `normal/hover/pressed/checked` 伪状态设置颜色即可，不需要也不应该为上下两部分分别写样式：
 
-上述例子中category背景颜色为`#f5f5f5`,那么`SARibbonToolButton`的QSS应该如下：
+- 未选中状态的背景可以写成与 Category 一致的颜色（如 `#f5f5f5`），也可以写 `transparent`（此时上半主区会透出 Category 背景），两种写法都不会再出现“上下拼接”的异常；
+- 如果给 `:hover`、`:checked` 设置了边框，边框属于整颗按钮，不会在上下两部分各画一圈；
+- 分区高亮会自动复用 `:hover` 的背景色，不需要额外的 QSS 变量。
+
+上述例子中category背景颜色为`#f5f5f5`，`SARibbonToolButton`的QSS可以如下（把背景写成 `transparent` 效果相同）：
 
 ```css
 /*SARibbonToolButton*/
 SARibbonToolButton {
   border: none;
   color: black;
-  background-color: #f5f5f5; /*这里不能设置为transparent*/
+  background-color: #f5f5f5;
 }
 
 SARibbonToolButton:pressed {
@@ -240,7 +243,7 @@ SARibbonToolButton:hover {
 
 ![matlab-ui-02](../../assets/pic/matlab-ui-02.png)
 
-这时能看到`SARibbonToolButton`在`QToolButton::MenuButtonPopup`模式，上下两部分能明显区分出来
+这时能看到`SARibbonToolButton`在`QToolButton::MenuButtonPopup`模式：鼠标悬停在哪个分区就只有该分区高亮，另一个分区保持常态，两者之间没有额外的边框或圆角接缝。
 
 ### 5. QSS设置 Tab 栏样式
 
