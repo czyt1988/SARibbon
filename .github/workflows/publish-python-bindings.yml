@@ -24,6 +24,15 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
+      # The wheel version comes from the release tag, never from the checked-in
+      # pyproject: 2.9.x shipped four stale "2.8.0" files and the release path
+      # would have published that version. tools/sa_set_python_version.py
+      # rewrites [project] version in all binding configs before the build.
+      - name: Sync binding versions to the release tag
+        if: github.event_name == 'release'
+        shell: bash
+        run: python tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"
+
       - name: Install Python build dependencies
         run: |
           pip install -U pip
@@ -94,6 +103,12 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
+      # See the PySide6 job: the wheel version is taken from the release tag.
+      - name: Sync binding versions to the release tag
+        if: github.event_name == 'release'
+        shell: bash
+        run: python tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"
+
       - name: Install build dependencies
         run: |
           pip install -U pip
@@ -151,6 +166,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
+
+      # See the PySide6 job: the wheel version is taken from the release tag.
+      - name: Sync binding versions to the release tag
+        if: github.event_name == 'release'
+        shell: bash
+        run: python tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"
 
       - name: Install build dependencies
         run: |
@@ -211,6 +232,30 @@ jobs:
 
       - name: List wheels
         run: ls -la dist/*.whl
+
+      # Guard: every wheel must carry the release-tag version. A build job that
+      # skipped the sync step, or a stray artifact from an older run, would
+      # otherwise publish a version PyPI never lets you take back.
+      - name: Verify wheel versions match the release tag
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "release version: ${VERSION}"
+          count=$(ls -1 dist/*.whl 2>/dev/null | wc -l)
+          if [ "${count}" -eq 0 ]; then
+            echo "::error::no wheels found in dist/"
+            exit 1
+          fi
+          bad=0
+          for w in dist/*.whl; do
+            name=$(basename "$w")
+            case "$name" in
+              *-"${VERSION}"-*) echo "  ok   ${name}" ;;
+              *) echo "::error::${name} does not carry version ${VERSION}"; bad=1 ;;
+            esac
+          done
+          test "${bad}" -eq 0
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
