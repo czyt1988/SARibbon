@@ -125,7 +125,7 @@ public:
     void setWindowTitleAlignment(Qt::Alignment a);
 
     SARibbonQuickAccessBar* quickAccessBar();
-    SARibbonButtonGroupWidget* rightButtonGroup();
+    SARibbonAccessoryBar* accessoryBar();
 
     int currentIndex();
     void setCurrentIndex(int index);

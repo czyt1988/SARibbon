@@ -9,7 +9,7 @@
 - ✅ **四层嵌套布局**：SARibbonBar 管理 Category，Category 管理 Panel，Panel 管理 ToolButton 和 Widget
 - ✅ **上下文分类页**：SARibbonContextCategory 支持按条件显示/隐藏特定标签组（如选中对象时出现"图片工具"标签）
 - ✅ **画廊组件**：SARibbonGallery 提供网格形式的选项选择器，支持弹出式分组浏览
-- ✅ **快速访问栏与右侧按钮组**：内置 SARibbonQuickAccessBar 和 SARibbonButtonGroupWidget，支持高频操作的一键访问
+- ✅ **快速访问栏与右侧按钮组**：内置 SARibbonQuickAccessBar 和 SARibbonButtonRow，支持高频操作的一键访问
 - ✅ **多层级导航查找**：按名称、索引、ObjectName 在各层级间快速定位组件
 
 ## 层次关系图
@@ -53,7 +53,7 @@ SARibbonBar 除管理 Category 外，还直接包含以下辅助组件：
 ```mermaid
 flowchart LR
     BAR["SARibbonBar"] --> QA["SARibbonQuickAccessBar<br/>quickAccessBar()"]
-    BAR --> RB["SARibbonButtonGroupWidget<br/>rightButtonGroup()"]
+    BAR --> RB["SARibbonButtonRow<br/>accessoryBar()"]
     BAR --> TAB["SARibbonTabBar<br/>ribbonTabBar()"]
     BAR --> APP["QAbstractButton<br/>applicationButton()"]
 
@@ -108,7 +108,7 @@ flowchart TD
 | 工具按钮 | `SARibbonToolButton` | 承载 QAction 的 Ribbon 专用按钮 | `panel->addLargeAction()` 等自动创建 |
 | 画廊 | `SARibbonGallery` | 网格形式的选项选择器 | `panel->addGallery()` 添加 |
 | 快速访问栏 | `SARibbonQuickAccessBar` | 顶部高频命令工具栏 | `quickAccessBar()` 获取 |
-| 右侧按钮组 | `SARibbonButtonGroupWidget` | 右上角功能按钮组 | `rightButtonGroup()` 获取 |
+| 右侧按钮组 | `SARibbonButtonRow` | 右上角功能按钮组 | `accessoryBar()` 获取 |
 | 应用按钮 | `QAbstractButton` | 左上角应用菜单入口 | `applicationButton()` 获取 |
 
 ## 层次结构文字说明
@@ -125,7 +125,7 @@ SARibbonBar 不仅管理 Category 的创建与切换，还直接包含以下辅�
 |------|----------|------|
 | `SARibbonTabBar` | `ribbonTabBar()` | 显示 Category 标签页的导航栏 |
 | `SARibbonQuickAccessBar` | `quickAccessBar()` | 顶部高频命令快速访问栏 |
-| `SARibbonButtonGroupWidget` | `rightButtonGroup()` | 右上角功能按钮组 |
+| `SARibbonButtonRow` | `accessoryBar()` | 右上角功能按钮组 |
 | `QAbstractButton` | `applicationButton()` | 左上角应用菜单入口 |
 
 ### 第二层：SARibbonCategory（分类页）与 SARibbonContextCategory（上下文分类）
@@ -220,7 +220,7 @@ private:
 #include "SARibbonCategory.h"
 #include "SARibbonPanel.h"
 #include "SARibbonGallery.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonButtonRow.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonContextCategory.h"
 #include <QAction>
@@ -286,7 +286,7 @@ void MainWindow::setupRibbon()
     quickBar->addAction(actUndo);
 
     // 步骤7：配置右侧按钮组
-    SARibbonButtonGroupWidget* rightGroup = ribbon->rightButtonGroup();
+    SARibbonButtonRow* rightGroup = ribbon->accessoryBar();
     QAction* actHelp = new QAction(QIcon(":/icons/help.svg"), tr("帮助"), this);
     rightGroup->addAction(actHelp);
 
@@ -322,7 +322,7 @@ void MainWindow::setupRibbon()
 | `showContextCategory(...)` / `hideContextCategory(...)` | `void` | 控制上下文分类显隐 |
 | `setRibbonStyle(RibbonStyles v)` | `void` | 设置 Ribbon 布局样式 |
 | `quickAccessBar()` | `SARibbonQuickAccessBar*` | 获取快速访问栏 |
-| `rightButtonGroup()` | `SARibbonButtonGroupWidget*` | 获取右侧按钮组 |
+| `accessoryBar()` | `SARibbonButtonRow*` | 获取右侧按钮组 |
 | `ribbonTabBar()` | `SARibbonTabBar*` | 获取标签栏 |
 | `applicationButton()` | `QAbstractButton*` | 获取应用按钮 |
 

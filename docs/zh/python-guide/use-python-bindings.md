@@ -45,7 +45,7 @@ PySide6 绑定比 SIP 绑定暴露了更多类：
 | SARibbonMainWindow, SARibbonBar, SARibbonCategory, SARibbonPanel | ✓ | ✓ |
 | SARibbonToolButton, SARibbonTabBar, SARibbonContextCategory | ✓ | ✓ |
 | SARibbonGallery, SARibbonGalleryGroup, SARibbonGalleryItem | ✓ | ✓ |
-| SARibbonButtonGroupWidget, SARibbonQuickAccessBar | ✓ | ✓ |
+| SARibbonButtonRow, SARibbonQuickAccessBar | ✓ | ✓ |
 | SARibbonPanelItem, SARibbonPanelLabel | ✓ | ✓ |
 | **SARibbonWidget** | ✗ | ✓ |
 | **SARibbonMenu** | ✗ | ✓ |
@@ -109,7 +109,7 @@ SARibbonMainWindow
 │   │       └── SARibbonGallery (gallery)
 │   ├── SARibbonContextCategory (hidden tab, shown on demand)
 │   ├── SARibbonQuickAccessBar (top toolbar)
-│   └── SARibbonButtonGroupWidget (right button group)
+│   └── SARibbonButtonRow (right button group)
 └── Central widget (QTextEdit, etc.)
 ```
 
@@ -159,7 +159,7 @@ ribbon.setEnableWordWrap(True)
 
 # QuickAccessBar and right button group
 qab = ribbon.quickAccessBar()
-rbg = ribbon.rightButtonGroup()
+rbg = ribbon.accessoryBar()
 
 # Application button
 btn = saribbon.SARibbonApplicationButton("File")
@@ -289,7 +289,7 @@ menu.addAction("Item")
 | SARibbonGallery | 画廊控件 |
 | SARibbonGalleryGroup | 画廊分组 |
 | SARibbonGalleryItem | 画廊项目 |
-| SARibbonButtonGroupWidget | 按钮组 |
+| SARibbonButtonRow | 按钮组 |
 | SARibbonQuickAccessBar | 快速访问工具栏 |
 | SARibbonGalleryButton | 画廊滚动按钮 |
 | SARibbonGalleryViewport | 画廊视口 |

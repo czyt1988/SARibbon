@@ -1,5 +1,7 @@
 # 模块业务逻辑详解
 
+> **3.0 区域模型（R2 / D11）**：Bar 的布局已从旧的布局类改为「四个具名区域 + `SARibbonButtonRow` + core `SARibbonBarRegionLayoutEngine::solve()`」。本文若出现旧类名/旧摆放描述，以 [契约 D11](../../../plans/3.0/00-architecture-contract.md) 与 [2.x→3.0 迁移](../compatibility/2.x-to-3.0.md) 为准。
+
 - **SARibbonBar**: Ribbon 栏管理——布局计算、6 种风格切换、Tab 管理、上下文标签
 - **SARibbonCategory**: 分类页——面板容器、滚动动画、上下文标签集成
 - **SARibbonPanel**: 面板——Action 添加（大/中/小）、ThreeRow/TwoRow/SingleRow 布局、Option 按钮
@@ -16,20 +18,20 @@ SARibbonBar 继承自 `QMenuBar`，是整个 Ribbon 界面的核心管理类。�
 
 **在系统中的位置**：位于主窗口层和分类页层之间，是 UI 控件树的第一级子节点。
 
-**关键文件**：`SARibbonBar.h/.cpp`、`SARibbonBarLayout.h/.cpp`、`SARibbonTabBar.h/.cpp`、`SARibbonStackedWidget.h/.cpp`
+**关键文件**：`SARibbonBar.h/.cpp`、`SARibbonBar 区域布局.h/.cpp`、`SARibbonTabBar.h/.cpp`、`SARibbonStackedWidget.h/.cpp`
 
 ### 文件结构表
 
 | 文件 | 类 | 职责 |
 |------|---|------|
 | `SARibbonBar.h/.cpp` | `SARibbonBar` | Ribbon 栏核心：风格/模式管理、Tab/Category 管理、信号转发 |
-| `SARibbonBarLayout.h/.cpp` | `SARibbonBarLayout` | Ribbon 栏布局：标题栏/标签栏/分类页的几何计算 |
+| `SARibbonBar 区域布局.h/.cpp` | `SARibbonBar 区域布局` | Ribbon 栏布局：标题栏/标签栏/分类页的几何计算 |
 | `SARibbonTabBar.h/.cpp` | `SARibbonTabBar` | 标签栏：Tab 页签显示、baseline 绘制 |
 | `SARibbonStackedWidget.h/.cpp` | `SARibbonStackedWidget` | 堆叠窗口：管理 Category 的显示/隐藏切换 |
 | `SARibbonApplicationButton.h/.cpp` | `SARibbonApplicationButton` | 应用按钮：左上角"文件"按钮 |
 | `SARibbonQuickAccessBar.h/.cpp` | `SARibbonQuickAccessBar` | 快速访问栏：保存/撤销等快捷操作 |
 | `SARibbonSystemButtonBar.h/.cpp` | `SARibbonSystemButtonBar` | 系统按钮栏：最小/最大/关闭窗口按钮 |
-| `SARibbonButtonGroupWidget.h/.cpp` | `SARibbonButtonGroupWidget` | 按钮组基类：QuickAccessBar 和 SystemButtonBar 的父类 |
+| `SARibbonButtonRow.h/.cpp` | `SARibbonButtonRow` | 按钮组基类：QuickAccessBar 和 SystemButtonBar 的父类 |
 | `SARibbonTitleIconWidget.h/.cpp` | `SARibbonTitleIconWidget` | 标题栏图标控件 |
 
 ### 核心类关系
@@ -44,10 +46,10 @@ classDiagram
         +applicationButton()
         +ribbonTabBar()
         +quickAccessBar()
-        +rightButtonGroup()
+        +accessoryBar()
     }
 
-    class SARibbonBarLayout {
+    class SARibbonBar 区域布局 {
         +doLayout()
         +resetSize()
         +layoutTitleRect()
@@ -78,20 +80,20 @@ classDiagram
 
     class SARibbonApplicationButton
 
-    class SARibbonButtonGroupWidget {
+    class SARibbonButtonRow {
         +addAction()
         +addWidget()
     }
 
-    SARibbonBar *-- SARibbonBarLayout : 拥有布局
+    SARibbonBar *-- SARibbonBar 区域布局 : 拥有布局
     SARibbonBar *-- SARibbonTabBar : 标签栏
     SARibbonBar *-- SARibbonStackedWidget : 堆叠窗口
     SARibbonBar *-- SARibbonQuickAccessBar : 快速访问
     SARibbonBar *-- SARibbonSystemButtonBar : 系统按钮
     SARibbonBar *-- SARibbonApplicationButton : 应用按钮
     SARibbonBar *-- SARibbonTitleIconWidget : 标题图标
-    SARibbonButtonGroupWidget <|-- SARibbonQuickAccessBar
-    SARibbonButtonGroupWidget <|-- SARibbonSystemButtonBar
+    SARibbonButtonRow <|-- SARibbonQuickAccessBar
+    SARibbonButtonRow <|-- SARibbonSystemButtonBar
 ```
 
 ### 业务流程
@@ -107,7 +109,7 @@ flowchart TD
     D --> F["synchronousCategoryData()"]
     E --> F
     F --> G["updateRibbonGeometry()"]
-    G --> H["SARibbonBarLayout::resetSize()"]
+    G --> H["SARibbonBar::updateRibbonGeometry()"]
     H --> I["重新计算标题栏/标签栏/分类页高度"]
     I --> J["Q_EMIT ribbonStyleChanged(newStyle)"]
     J --> K["setGeometry() 触发布局重排"]
@@ -154,7 +156,7 @@ flowchart TD
 ### 修改指南
 
 - **安全区域**：添加新的信号、添加新的 Q_PROPERTY、修改 `paintEvent` 中的绘制逻辑、调整 PrivateData 中的默认值
-- **谨慎区域**：修改 `setRibbonStyle()` 的逻辑（影响所有风格）、修改 `onCurrentRibbonTabChanged()`（影响 Tab 切换）、修改 `SARibbonBarLayout::doLayout()`（影响整体布局）
+- **谨慎区域**：修改 `setRibbonStyle()` 的逻辑（影响所有风格）、修改 `onCurrentRibbonTabChanged()`（影响 Tab 切换）、修改 `SARibbonBar::doBarLayout()`（影响整体布局）
 - **禁止修改**：`SARibbonBar` 与 `SARibbonMainWindow` 的 `friend class` 关系（涉及初始化链路）
 
 ---
@@ -850,7 +852,7 @@ classDiagram
         +createRibbonGalleryGroup(parent)
         +createRibbonToolButton(parent) SARibbonToolButton*
         +createRibbonStackedWidget(parent)
-        +createButtonGroupWidget(parent)
+        +createButtonRow(parent)
         +createQuickAccessBar(parent)
         +createWindowButtonGroup(parent)
         +createRibbonPanelOptionButton(panel)
@@ -921,7 +923,7 @@ sequenceDiagram
 | `createRibbonGalleryGroup` | `SARibbonGalleryGroup` | 自定义选项组 |
 | `createRibbonToolButton` | `SARibbonToolButton` | 自定义按钮绘制 |
 | `createRibbonStackedWidget` | `SARibbonStackedWidget` | 自定义页面切换动画 |
-| `createButtonGroupWidget` | `SARibbonButtonGroupWidget` | 自定义按钮组 |
+| `createButtonRow` | `SARibbonButtonRow` | 自定义按钮组 |
 | `createQuickAccessBar` | `SARibbonQuickAccessBar` | 自定义快速访问栏 |
 | `createWindowButtonGroup` | `SARibbonSystemButtonBar` | 自定义系统按钮 |
 | `createRibbonPanelOptionButton` | `SARibbonPanelOptionButton` | 自定义 Option 按钮 |

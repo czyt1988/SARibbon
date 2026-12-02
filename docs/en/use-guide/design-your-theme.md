@@ -16,7 +16,7 @@ flowchart TD
     A[SARibbonBar] --> B[SARibbonTabBar]
     A --> C[SARibbonCategory]
     A --> D[SARibbonQuickAccessBar]
-    A --> E[SARibbonButtonGroupWidget]
+    A --> E[SARibbonButtonRow]
     A --> F[SARibbonApplicationButton]
     B --> G["SARibbonTabBar::tab"]
     C --> H[SARibbonPanel]

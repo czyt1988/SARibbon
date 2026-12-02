@@ -45,7 +45,7 @@ PySide6 bindings expose more classes than SIP bindings:
 | SARibbonMainWindow, SARibbonBar, SARibbonCategory, SARibbonPanel | Yes | Yes |
 | SARibbonToolButton, SARibbonTabBar, SARibbonContextCategory | Yes | Yes |
 | SARibbonGallery, SARibbonGalleryGroup, SARibbonGalleryItem | Yes | Yes |
-| SARibbonButtonGroupWidget, SARibbonQuickAccessBar | Yes | Yes |
+| SARibbonButtonRow, SARibbonQuickAccessBar | Yes | Yes |
 | SARibbonPanelItem, SARibbonPanelLabel | Yes | Yes |
 | **SARibbonWidget** | No | Yes |
 | **SARibbonMenu** | No | Yes |
@@ -109,7 +109,7 @@ SARibbonMainWindow
 │   │       └── SARibbonGallery (gallery)
 │   ├── SARibbonContextCategory (hidden tab, shown on demand)
 │   ├── SARibbonQuickAccessBar (top toolbar)
-│   └── SARibbonButtonGroupWidget (right button group)
+│   └── SARibbonButtonRow (right button group)
 └── Central widget (QTextEdit, etc.)
 ```
 
@@ -159,7 +159,7 @@ ribbon.setEnableWordWrap(True)
 
 # QuickAccessBar and right button group
 qab = ribbon.quickAccessBar()
-rbg = ribbon.rightButtonGroup()
+rbg = ribbon.accessoryBar()
 
 # Application button
 btn = saribbon.SARibbonApplicationButton("File")
@@ -289,7 +289,7 @@ menu.addAction("Item")
 | SARibbonGallery | Gallery widget |
 | SARibbonGalleryGroup | Gallery group |
 | SARibbonGalleryItem | Gallery item |
-| SARibbonButtonGroupWidget | Button group |
+| SARibbonButtonRow | Button group |
 | SARibbonQuickAccessBar | Quick access toolbar |
 | SARibbonGalleryButton | Gallery scroll button |
 | SARibbonGalleryViewport | Gallery viewport |

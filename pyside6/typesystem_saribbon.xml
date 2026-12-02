@@ -16,7 +16,7 @@
     #include "SARibbonToolButton.h"
     #include "SARibbonColorToolButton.h"
     #include "SARibbonTabBar.h"
-    #include "SARibbonButtonGroupWidget.h"
+    #include "SARibbonButtonRow.h"
     #include "SARibbonQuickAccessBar.h"
     #include "SARibbonGallery.h"
     #include "SARibbonGalleryGroup.h"
@@ -100,14 +100,18 @@
   </object-type>
 
   <!-- ============================================================
-       SARibbonButtonGroupWidget (QToolBar)
-       SARibbonQuickAccessBar (SARibbonButtonGroupWidget)
+       SARibbonButtonRow (QWidget)
+       SARibbonQuickAccessBar (SARibbonButtonRow)
+       SARibbonAccessoryBar (SARibbonButtonRow)
        ============================================================ -->
-  <object-type name="SARibbonButtonGroupWidget">
-    <include file-name="SARibbonButtonGroupWidget.h" location="global"/>
+  <object-type name="SARibbonButtonRow">
+    <include file-name="SARibbonButtonRow.h" location="global"/>
   </object-type>
   <object-type name="SARibbonQuickAccessBar">
     <include file-name="SARibbonQuickAccessBar.h" location="global"/>
+  </object-type>
+  <object-type name="SARibbonAccessoryBar">
+    <include file-name="SARibbonAccessoryBar.h" location="global"/>
   </object-type>
 
   <!-- ============================================================

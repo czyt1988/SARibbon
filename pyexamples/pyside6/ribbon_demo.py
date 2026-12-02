@@ -401,7 +401,7 @@ def main():
     # help or other quick-access actions.
     # ==================================================================
     try:
-        rbg = ribbon.rightButtonGroup()
+        rbg = ribbon.accessoryBar()
         if rbg is not None:
             act_help = QAction(icon("help.svg"), "Help")
             rbg.addAction(act_help)

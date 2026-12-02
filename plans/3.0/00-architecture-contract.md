@@ -1,7 +1,7 @@
 # SARibbon 3.0 架构契约：QAction 统一命令模型
 
 > **状态**：生效中——2026-10-07 架构评审确立，取代已删除的 v2 总计划（根目录 `SARibbon-3.0-plan-v2.md`）与旧 `plans/3.0/01–04` 计划（内容可查 git 历史）
-> **修订记录**：R1（2026-10-07）D5 由"QML 模块 Qt6-only"修订为"双车道"（Qt6 基准 + Qt5 兼容车道全维护），推翻理由见 D5 修订注
+> **修订记录**：R1（2026-10-07）D5 由"QML 模块 Qt6-only"修订为"双车道"（Qt6 基准 + Qt5 兼容车道全维护），推翻理由见 D5 修订注；R2（2026-12-02）新增 D11「Bar 区域模型」（计划 08）
 > **效力范围**：dev-3.0 分支上的全部开发，直至 3.0.0 发布
 > **阅读要求（强制）**：任何任务——功能实现、bugfix、示例、测试、文档——开工前必须通读本文件。与本文冲突的旧文档、旧代码注释一律以本文为准；执行中发现契约与 Qt 现实冲突时，停下提请架构评审修订契约，**禁止局部变通**：妥协一次，技术债务一生。
 
@@ -50,7 +50,7 @@ RibbonPanel {
 
 **迁移故事 = 第一验收标准**：widgets 应用转 QML，后端 QAction 代码零改动，QML 只写视图；反向同理。重构是否成功，以这条故事能否原样跑通为准。
 
-## 4. 十条裁决
+## 4. 十一条裁决
 
 | # | 裁决 | 推翻/否决了什么 |
 |---|------|----------------|
@@ -64,6 +64,7 @@ RibbonPanel {
 | D8 | 快捷键真实化、无障碍、键盘导航为路线 A 必修欠账 | — |
 | D9 | 否决自研 Core::Action（KDDW 模式） | v2 D8 引用的 KDDW 论证（结论实际用反） |
 | D10 | 本契约只能整体评审修订，禁止执行中局部变通 | — |
+| D11 | Bar 区域模型：4 个具名区域 + 同一按钮排容器 + core 纯几何求解器（R2，计划 08） | 2.x 的 8 个硬编码摆放位置、`SARibbonBarLayout` 假布局类 |
 
 ### D1 QAction 是唯一命令抽象
 
@@ -138,6 +139,36 @@ v2 D8 引用 KDDW 论证"不做自研 Action"，但结论用反了：KDDW 自研
 
 本契约任何裁决只能通过"架构评审 → 修订契约 → 记录推翻理由"整体变更。执行任务时若发现契约与现实冲突（如某 Qt 版本行为不符）：停下、报告、评审；禁止在实现里悄悄绕开。
 
+### D11 Bar 区域模型（R2，计划 08）
+
+**裁决**：ribbon bar 上"能挂控件的位置"不是写死的 8 条摆放代码，而是 **4 个具名区域**
+（`SARibbonBarRegion`：标题行左端 / 标题行右端 / 标签行左端 / 标签行右端）。每个区域挂一个
+有序列表，列表里是同一个容器类 `SARibbonButtonRow`（快速访问栏 / 附加按钮排是"按设计为空"的
+子类）。几何计算下沉 core：`SARibbonBarRegionLayoutEngine::solve()` 只吃 `QRect/QSize/QMargins`，
+两个前端（widgets / QML）调用同一份实现。
+
+**15 条执行期裁决**（计划 08 第 3 节，执行时不许重新讨论）：
+
+1. 对外具名区域，对内同一容器类 + core 几何。
+2. 所有区域同时支持 `QAction` 与任意 `QWidget`；只有 action 进定制体系（D6 两级语义）。
+3. 标签行加按钮 = 标签行的兄弟区域，不插进 `QTabBar` 内部。
+4. 一个机制基类 + 两个对称子类（快速访问栏、附加按钮排），子类按设计为空。
+5. 3.0 破坏性改名不留兼容别名，由迁移文档承担。
+6. 先建基线再动代码，允许登记预期会变的白名单。
+7. 不引入行容器 QWidget；删除假布局类，bar 自己"构建输入 → solve() → 一个循环 setGeometry"。
+8. 4 个区域用一个枚举；每个区域挂有序列表。
+9. 不做容器内弹簧；标签栏增加 `Fill` / `FitContent` 宽度策略。
+10. 新写 `SARibbonButtonRow`，内部按钮 `SARibbonToolButton(SmallButton)`；`QToolBar` 退场，
+    保留其 API 子集。
+11. 系统按钮变成区域里的条目（标题行右端最后一个），拆掉 `friend` 与尺寸回灌。
+12. 基类叫 `ButtonRow`，不叫 `ButtonGroup`。
+13. 范围见计划 08 第 7 节，排除项写入 `tmp/3.0-deferred.md`。
+14. 基线形式：结构断言（两车道）+ 绝对坐标/截图黄金（仅 Qt6 车道）。
+15. `SARibbonBar` 保留 `QMenuBar` 继承；`cornerWidget` 收编进区域表（依据计划 08 第 4 节实测）。
+
+**验收**：新增一个区域 = 区域表加一行，几何计算零改动；`SARibbonBarLayout` 全库零引用；
+基线差异只允许白名单条目；QML 与 widgets 调同一个 `solve()`。
+
 ## 5. 命令对象契约（QAction 之上允许/禁止的增补）
 
 - `RibbonAction : QAction`（src/qml，计划 05 落地）：**仅允许**添加 QML 友好属性——
@@ -196,3 +227,4 @@ v2 D8 引用 KDDW 论证"不做自研 Action"，但结论用反了：KDDW 自研
 | [05-qml-action-core.md](05-qml-action-core.md) | RibbonAction 类型、按钮 action 绑定、快捷键真实化、容器/后端驱动适配、双车道基线（Qt6 基准 + Qt5 兼容，D5 R1）、无障碍基线 | 待执行 | 无 |
 | [06-qml-action-ecosystem.md](06-qml-action-ecosystem.md) | 注册表/定制器 QAction 寻址、菜单树 QAction 化、Gallery、示例重写、跨端一致性、文档 | 待执行 | 05 |
 | [07-widgets-placement-cleanup.md](07-widgets-placement-cleanup.md) | 废除 `_sa_*` 动态属性通道、参数直达 PanelItem、isCanCustomize 归置 | 待执行 | 无（可与 05/06 并行） |
+| 08-bar-regions.md（原工作稿 `tmp/3.0-bar-regions-plan.md`，D11） | Bar 区域模型：4 区域 + `SARibbonButtonRow` + core `solve()`；S0 基线 → S7 文档/绑定 | 已完成 | 05/06/07 |

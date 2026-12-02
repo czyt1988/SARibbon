@@ -40,7 +40,7 @@ flowchart LR
     C --> D{选择组件类型}
     B -->|上下文标签| J[addContextCategory + addCategoryPage]
     A --> K[配置 QuickAccessBar]
-    A --> L[配置 RightButtonGroup]
+    A --> L[配置 accessoryBar]
     A --> M[配置 ApplicationButton]
     J --> N[showContextCategory/hideContextCategory]
 ```
@@ -290,16 +290,16 @@ panelWidgetTest->addLargeWidget(calendarWidget);
 
 ## 使用按钮组 (Button Group)
 
-按钮组`SARibbonButtonGroupWidget` 可以将多个小按钮紧密排列在一起，和`QToolBar`类似，常用于一组相近功能的操作，如文本对齐
+按钮组`SARibbonButtonRow` 可以将多个小按钮紧密排列在一起，和`QToolBar`类似，常用于一组相近功能的操作，如文本对齐
 
-`SARibbonButtonGroupWidget`继承`QToolBar`，在一个按钮组里的`action`,你不需要再组个aciton绑定信号，使用`QToolBar::actionTriggered`信号即可
+`SARibbonButtonRow`继承`QToolBar`，在一个按钮组里的`action`,你不需要再组个aciton绑定信号，使用`QToolBar::actionTriggered`信号即可
 
 下面这段代码演示如何创建按钮组，以及如何绑定信号
 
 ```cpp
 // 按钮组2
-SARibbonButtonGroupWidget* btnGroup2 = new SARibbonButtonGroupWidget(panel1);
-btnGroup2->setObjectName("SARibbonButtonGroupWidget2");
+SARibbonButtonRow* btnGroup2 = new SARibbonButtonRow(panel1);
+btnGroup2->setObjectName("SARibbonButtonRow2");
 
 QAction* titleAlgnmentRight = createAction(tr("Align Right"), ":/icon/icon/Align-Right.svg");
 titleAlgnmentRight->setProperty("align", (int)Qt::AlignRight | Qt::AlignVCenter);
@@ -311,7 +311,7 @@ QAction* titleAlgnmentCenter = createAction(tr("Align Center"), ":/icon/icon/Ali
 titleAlgnmentCenter->setProperty("align", (int)Qt::AlignCenter);
 btnGroup2->addAction(titleAlgnmentCenter);
 panel1->addWidget(btnGroup2, SARibbonPanelItem::Medium);
-connect(btnGroup2, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
+connect(btnGroup2, &SARibbonButtonRow::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
 ```
 
 上面的代码生成了如下界面（具体例子可见example/MainWindowExample/mainWindow.cpp,createCategoryOther函数）
@@ -625,17 +625,17 @@ void MainWindow::createQuickAccessBar()
 
 ## Right Button Group（右侧按钮组）
 
-`Right Button Group`（右侧按钮组）是 Ribbon 界面右上角按钮组，通常用于“帮助”、“设置”、“关于”等操作。`Right Button Group`（右侧按钮组）对应的类为`SARibbonButtonGroupWidget`,它继承自`QToolBar`，你可以和操作工具栏一样使用它
+`Right Button Group`（右侧按钮组）是 Ribbon 界面右上角按钮组，通常用于“帮助”、“设置”、“关于”等操作。`Right Button Group`（右侧按钮组）对应的类为`SARibbonButtonRow`,它继承自`QToolBar`，你可以和操作工具栏一样使用它
 
-SARibbon默认会创建一个`Right Button Group`（右侧按钮组），你可以调用`SARibbonBar::rightButtonGroup`函数获取`Right Button Group`的指针，然后对它进行操作
+SARibbon默认会创建一个`Right Button Group`（右侧按钮组），你可以调用`SARibbonBar::accessoryBar`函数获取`Right Button Group`的指针，然后对它进行操作
 
 下面是`Right Button Group`的用法：
 
 ```cpp
-void MainWindow::createRightButtonGroup()
+void MainWindow::createaccessoryBar()
 {
     SARibbonBar* ribbon = ribbonBar();
-    SARibbonButtonGroupWidget* rightBar = ribbon->rightButtonGroup();
+    SARibbonButtonRow* rightBar = ribbon->accessoryBar();
     QAction* actionHelp                 = new QAction(QIcon(":/icon/icon/help.svg"),"help",this);
     QAction* actionVisible                   = new QAction(QIcon(":/icon/icon/visible-true.svg"),"Visible",this);
     rightBar->addAction(actionHelp);
@@ -649,7 +649,7 @@ void MainWindow::createRightButtonGroup()
 
 ## Window Button Bar（系统标题栏按钮旁的工具栏）
 
-`Window Button Bar`（系统标题栏按钮旁的工具栏）是 Ribbon 界面系统最大最小化合关闭按钮组，`Window Button Bar`对应的类名为`SARibbonSystemButtonBar`，它默认会创建好窗口需要的最大最小化及关闭按钮，它会自动处理窗口的状态调整系统按钮的显示，`SARibbonSystemButtonBar`内部有一个`SARibbonButtonGroupWidget`，提供了`addAction`、`addSeparator`、`addWidget`等函数，用于在最大最小化旁边添加按钮
+`Window Button Bar`（系统标题栏按钮旁的工具栏）是 Ribbon 界面系统最大最小化合关闭按钮组，`Window Button Bar`对应的类名为`SARibbonSystemButtonBar`，它默认会创建好窗口需要的最大最小化及关闭按钮，它会自动处理窗口的状态调整系统按钮的显示，`SARibbonSystemButtonBar`内部有一个`SARibbonButtonRow`，提供了`addAction`、`addSeparator`、`addWidget`等函数，用于在最大最小化旁边添加按钮
 
 你可以通过`SARibbonMainWindow`的`windowButtonBar`函数获取`SARibbonSystemButtonBar`指针
 

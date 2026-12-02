@@ -1,5 +1,7 @@
 # SARibbonQml 开发指引（3.0）
 
+> **3.0 区域模型（R2 / D11）**：Bar 的布局已从旧的布局类改为「四个具名区域 + `SARibbonButtonRow` + core `SARibbonBarRegionLayoutEngine::solve()`」。本文若出现旧类名/旧摆放描述，以 [契约 D11](../../../plans/3.0/00-architecture-contract.md) 与 [2.x→3.0 迁移](../compatibility/2.x-to-3.0.md) 为准。
+
 > 适用版本：3.0。SARibbonQml 是 3.0 新增的 QML 前端，与 widgets 前端共享同一套 core 布局引擎。
 
 ## 模块概览
@@ -37,7 +39,7 @@ engine.load(QUrl("qrc:///main.qml"));
 | `RibbonTab` | 类型 | tab 宿主（text/current/contextColor） |
 | `RibbonPanel` | 类型 | panel 结构宿主（驱动 PanelLayoutEngine，子项注册已泛化为任意 `RibbonLayoutItemHost`） |
 | `RibbonToolButton` | 类型 | 按钮宿主（text/iconSource/proportion/checkable/**popupMode 三模式**/menuActions 菜单/**action 命令绑定**/禁用态/**toolButtonStyle 图标文字显示方式**） |
-| `RibbonControlContainer` | 类型 | 控件容器宿主（`control` 属性嵌入任意 QQuickItem：ComboBox/CheckBox/SpinBox/TextField…，对标 widgets SARibbonCtrlContainer） |
+| `RibbonControlContainer` | 类型 | 控件容器宿主（`control` 属性嵌入任意 QQuickItem：ComboBox/CheckBox/SpinBox/TextField…，对标 widgets 普通 QWidget 容器） |
 | `RibbonCheckBox` | 类型（纯 QML） | 紧凑主题化复选框（14px 指示器，`indicatorSide` 可调；URL 注册，无 C++ 宿主） |
 | `RibbonRadioButton` | 类型（纯 QML） | 紧凑主题化单选钮（14px 圆环；互斥用 Controls2 `ButtonGroup` 附加属性，对应 widgets QButtonGroup） |
 | `RibbonComboBox` | 类型（纯 QML） | 紧凑主题化下拉框（弹出列表同走主题 token，暗色主题不穿帮；`editable`/`model`/`textRole` 等原生属性全继承） |
@@ -50,7 +52,7 @@ engine.load(QUrl("qrc:///main.qml"));
 | `RibbonGalleryItem` | 类型 | 画廊条目（text/iconSource/enabled/toolTip） |
 | `RibbonSeparator` | 类型 | 面板分隔符（Large 比例独占一列的 1px 竖线，对标 widgets SARibbonSeparatorWidget） |
 | `RibbonQuickAccessBar` | 类型 | 快速访问栏（标题行应用按钮后的**工具栏按钮**排：内部 proportion 失效、默认只显图标，宽度进 core TitleRectInput.hasQuickAccessBar，对标 widgets SARibbonQuickAccessBar） |
-| `RibbonButtonGroup` | 类型 | 右侧按钮组（右对齐到 bar 右缘；紧凑样式在标题行系统按钮区前，宽松样式在 tab 行系统按钮条下方；与快速访问栏同为**工具栏渲染**，对标 widgets SARibbonButtonGroupWidget） |
+| `RibbonAccessoryBar` | 类型 | 右侧按钮组（右对齐到 bar 右缘；紧凑样式在标题行系统按钮区前，宽松样式在 tab 行系统按钮条下方；与快速访问栏同为**工具栏渲染**，对标 widgets SARibbonButtonRow） |
 | `RibbonApplicationWindow` | 类型 | 应用窗口（File 按钮弹出的 Office 后台式覆盖层：coverageRatio 覆盖比例 + animation 进出动画 + 右上角 ✕/Esc/外点关闭，内部 close() 编程式关闭；点击优先级：窗口 > 菜单 > 仅信号，对标 widgets ApplicationWidget） |
 | `Ribbon` | 不可实例化 | 枚举持有（`Ribbon.Large` / `Ribbon.ThreeRowMode` / `Ribbon.MenuButtonPopup` / `Ribbon.RibbonStyleCompactTwoRow` / ...） |
 
@@ -246,7 +248,7 @@ RibbonBar { ribbonStyle: Ribbon.RibbonStyleCompactTwoRow }
 
 ## 标题行容器与应用按钮
 
-- **RibbonQuickAccessBar / RibbonButtonGroup**：共享基类 `RibbonButtonRowHost`
+- **RibbonQuickAccessBar / RibbonAccessoryBar**：共享基类 `RibbonButtonRow`
   （itemChange 登记按钮、按 sizeHint 排行、发布 rowWidth）；按钮无面板引擎——
   行宿主即子项布局权威。bar 把前者摆在应用按钮之后、后者右对齐到 bar 右缘
   8px 边距处；无边框宿主经 `RibbonBar.systemButtonStripWidth`（默认 0，原生

@@ -13,10 +13,10 @@ flowchart TD
     D -->|Menu button| F[addLargeAction + ToolButtonPopupMode]
     D -->|Widget| G[addSmallWidget/addLargeWidget]
     D -->|Gallery| H[addGallery + addCategoryActions]
-    D -->|Button group| I[Create SARibbonButtonGroupWidget + addWidget]
+    D -->|Button group| I[Create SARibbonButtonRow + addWidget]
     B -->|Context category| J[addContextCategory + addCategoryPage]
     A --> K[Configure QuickAccessBar]
-    A --> L[Configure RightButtonGroup]
+    A --> L[Configure accessoryBar]
     A --> M[Configure ApplicationButton]
     J --> N[showContextCategory/hideContextCategory]
 ```
@@ -231,16 +231,16 @@ The effect of the above code is as follows:
 
 ## Using Button Groups
 
-The button group `SARibbonButtonGroupWidget` can arrange multiple small buttons closely together, similar to `QToolBar`. It is often used for a group of similar functions, such as text alignment.
+The button group `SARibbonButtonRow` can arrange multiple small buttons closely together, similar to `QToolBar`. It is often used for a group of similar functions, such as text alignment.
 
-`SARibbonButtonGroupWidget` inherits from `QToolBar`. For actions in a button group, you don't need to bind signals to each action individually; you can use the `QToolBar::actionTriggered` signal.
+`SARibbonButtonRow` inherits from `QToolBar`. For actions in a button group, you don't need to bind signals to each action individually; you can use the `QToolBar::actionTriggered` signal.
 
 The following code demonstrates how to create a button group and bind signals:
 
 ```cpp
 // Button group 2
-SARibbonButtonGroupWidget* btnGroup2 = new SARibbonButtonGroupWidget(panel1);
-btnGroup2->setObjectName("SARibbonButtonGroupWidget2");
+SARibbonButtonRow* btnGroup2 = new SARibbonButtonRow(panel1);
+btnGroup2->setObjectName("SARibbonButtonRow2");
 
 QAction* titleAlgnmentRight = createAction(tr("Align Right"), ":/icon/icon/Align-Right.svg");
 titleAlgnmentRight->setProperty("align", (int)Qt::AlignRight | Qt::AlignVCenter);
@@ -252,7 +252,7 @@ QAction* titleAlgnmentCenter = createAction(tr("Align Center"), ":/icon/icon/Ali
 titleAlgnmentCenter->setProperty("align", (int)Qt::AlignCenter);
 btnGroup2->addAction(titleAlgnmentCenter);
 panel1->addWidget(btnGroup2, SARibbonPanelItem::Medium);
-connect(btnGroup2, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
+connect(btnGroup2, &SARibbonButtonRow::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
 ```
 
 The above code generates the following interface (for specific examples, see example/MainWindowExample/mainWindow.cpp, createCategoryOther function):
@@ -565,17 +565,17 @@ The above code creates a Quick Access Toolbar with the following effect:
 
 ## Right Button Group
 
-The `Right Button Group` is the button group in the upper right corner of the Ribbon interface, usually used for operations such as "Help", "Settings", and "About". The class corresponding to the `Right Button Group` is `SARibbonButtonGroupWidget`, which inherits from `QToolBar` and can be used like a toolbar.
+The `Right Button Group` is the button group in the upper right corner of the Ribbon interface, usually used for operations such as "Help", "Settings", and "About". The class corresponding to the `Right Button Group` is `SARibbonButtonRow`, which inherits from `QToolBar` and can be used like a toolbar.
 
-SARibbon creates a `Right Button Group` by default. You can call the `SARibbonBar::rightButtonGroup` function to obtain a pointer to the `Right Button Group` and then operate on it.
+SARibbon creates a `Right Button Group` by default. You can call the `SARibbonBar::accessoryBar` function to obtain a pointer to the `Right Button Group` and then operate on it.
 
 The following is an example of using the `Right Button Group`:
 
 ```cpp
-void MainWindow::createRightButtonGroup()
+void MainWindow::createaccessoryBar()
 {
     SARibbonBar* ribbon = ribbonBar();
-    SARibbonButtonGroupWidget* rightBar = ribbon->rightButtonGroup();
+    SARibbonButtonRow* rightBar = ribbon->accessoryBar();
     QAction* actionHelp                 = new QAction(QIcon(":/icon/icon/help.svg"),"help",this);
     QAction* actionVisible                   = new QAction(QIcon(":/icon/icon/visible-true.svg"),"Visible",this);
     rightBar->addAction(actionHelp);
@@ -589,7 +589,7 @@ The effect of the `Right Button Group` is as follows:
 
 ## Window Button Bar
 
-The `Window Button Bar` is the toolbar next to the system title bar buttons in the Ribbon interface. The class name corresponding to the `Window Button Bar` is `SARibbonSystemButtonBar`. It creates the necessary maximize, minimize, and close buttons for the window by default. It automatically adjusts the display of system buttons according to the window state. `SARibbonSystemButtonBar` has a `SARibbonButtonGroupWidget` inside, which provides functions such as `addAction`, `addSeparator`, and `addWidget` for adding buttons next to the maximize and minimize buttons.
+The `Window Button Bar` is the toolbar next to the system title bar buttons in the Ribbon interface. The class name corresponding to the `Window Button Bar` is `SARibbonSystemButtonBar`. It creates the necessary maximize, minimize, and close buttons for the window by default. It automatically adjusts the display of system buttons according to the window state. `SARibbonSystemButtonBar` has a `SARibbonButtonRow` inside, which provides functions such as `addAction`, `addSeparator`, and `addWidget` for adding buttons next to the maximize and minimize buttons.
 
 You can obtain the `SARibbonSystemButtonBar` pointer through the `windowButtonBar` function of `SARibbonMainWindow`.
 
