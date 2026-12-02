@@ -84,6 +84,10 @@ public:
         // after setButtonType(), which is documented to overwrite the style
         button->setToolButtonStyle(rowButtonStyle(action));
         button->setDefaultAction(action);
+        // QToolBar parity: a new view inherits the row's icon size. The bar sets
+        // 22x22 on the quick access / accessory rows right after creating them, i.e.
+        // before any action exists, so setIconSize() alone would miss these buttons.
+        button->setIconSize(iconSize);
         QObject::connect(button, &QToolButton::triggered, q_ptr, &SARibbonButtonRow::actionTriggered);
         return button;
     }
@@ -342,6 +346,10 @@ void SARibbonButtonRow::setIconSize(const QSize& size)
     for (const PrivateData::Entry& entry : d_ptr->entries) {
         if (QToolButton* button = qobject_cast< QToolButton* >(entry.widget)) {
             button->setIconSize(size);
+            // the icon size is part of the button's cached size hint
+            if (SARibbonToolButton* ribbonButton = qobject_cast< SARibbonToolButton* >(button)) {
+                ribbonButton->invalidateSizeHint();
+            }
         }
     }
     updateGeometry();

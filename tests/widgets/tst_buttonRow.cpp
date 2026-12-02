@@ -71,6 +71,7 @@ private Q_SLOTS:
     void testExplicitStyleIsNotOverwritten();
     void testEmptyRowTakesNoSpace();
     void testQuickAccessAndAccessoryBar();
+    void testIconSizeAppliesToCreatedButtons();
     void testRtlChildOrder();
 };
 
@@ -312,6 +313,28 @@ void TestButtonRow::testQuickAccessAndAccessoryBar()
     QVERIFY(accessoryButton != nullptr);
     QCOMPARE(quickButton->toolButtonStyle(), Qt::ToolButtonIconOnly);
     QCOMPARE(accessoryButton->toolButtonStyle(), Qt::ToolButtonIconOnly);
+}
+
+void TestButtonRow::testIconSizeAppliesToCreatedButtons()
+{
+    // QToolBar parity: the container's icon size reaches the buttons it creates.
+    // The bar sets 22x22 on the quick access / accessory rows right after
+    // constructing them, i.e. before any action arrives.
+    SARibbonButtonRow row;
+    row.setIconSize(QSize(22, 22));
+    QAction* action = new QAction(makeTestIcon(), QStringLiteral("Save"), &row);
+    row.addAction(action);
+    QToolButton* button = qobject_cast< QToolButton* >(row.widgetForAction(action));
+    QVERIFY(button != nullptr);
+    QCOMPARE(button->iconSize(), QSize(22, 22));
+    // icon-only: the hint is the icon plus the small padding, not the caption
+    QVERIFY(button->sizeHint().width() >= 22);
+    QVERIFY(button->sizeHint().width() <= 22 + 8);
+
+    // a later icon-size change still reaches the existing entries
+    row.setIconSize(QSize(16, 16));
+    QCOMPARE(button->iconSize(), QSize(16, 16));
+    QVERIFY(button->sizeHint().width() < 22 + 8);
 }
 
 void TestButtonRow::testRtlChildOrder()
