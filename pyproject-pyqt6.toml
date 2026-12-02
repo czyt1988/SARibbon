@@ -6,7 +6,7 @@ build-backend = "sipbuild.api"
 # PEP 621 metadata
 [project]
 name = "PyQtSARibbon"
-version = "2.8.0"
+version = "2.10.0"
 description = "Python bindings for SARibbon - a Qt Ribbon UI framework"
 license = "MIT"
 requires-python = ">=3.8"

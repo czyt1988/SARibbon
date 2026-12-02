@@ -35,6 +35,11 @@ docs/en/python-guide/     ← Python绑定文档（英文）
 
 核心头文件 `src/SARibbonBar/SARibbonGlobal.h` 定义了：`SA_RIBBON_EXPORT`、`SA_RIBBON_DECLARE_PRIVATE`/`SA_RIBBON_DECLARE_PUBLIC`、`SA_RIBBON_IMPL_CONSTRUCT`、`SA_D`/`SA_DC`/`SA_Q`/`SA_QC`、`SARibbonAlignment`/`SARibbonTheme`/`SARibbonMainWindowStyleFlag` 枚举。
 
+## Python 绑定的版本号
+
+`publish-python-bindings` 工作流在构建 wheel 之前用 `tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"` 按 release tag 改写四个打包配置（`pyproject.toml`、`pyproject-pyqt6.toml`、`pyqt6/pyproject.toml`、`pyside6/pyproject.toml`）的 `[project] version`，发布前再逐个 wheel 校验版本与 tag 一致，所以**不需要手工改 pyproject 的版本号**（2.9.x 全线漏改、四个文件一直停在 2.8.0 就是这条链路上没有强制点）。本地出包用同一脚本：`--from-tag` 取当前 tag，`--check` 只校验不写。
+
+
 ## 构建
 
 CMake 构建，最低 Qt 5.12，支持 Qt5 和 Qt6，C++ 标准由 CMakeLists 根据 Qt 版本和选项自动设定（最低 C++14）。完整构建指引见 [build.md](build.md)。
