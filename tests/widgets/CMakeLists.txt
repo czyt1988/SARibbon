@@ -78,3 +78,16 @@ add_saribbon_test(SARibbonLargeButtonAspectRatioTest SARibbonLargeButtonAspectRa
 add_saribbon_test(SARibbonLargeButtonMinWidthTest SARibbonLargeButtonMinWidthTest.cpp)
 add_saribbon_test(SARibbonToolButtonWordWrapTest SARibbonToolButtonWordWrapTest.cpp)
 add_saribbon_test(SARibbonParamGridTest SARibbonParamGridTest.cpp)
+
+# Plan 08 S0: structural assertions for the ribbon bar regions (both lanes).
+add_saribbon_test(SARibbonBarRegionsTest tst_barRegions.cpp)
+set_tests_properties(SARibbonBarRegionsTest PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# Plan 08 S0: absolute-coordinate + screenshot goldens. Qt6 lane only
+# (contract D5 discipline 3: the Qt5 offscreen lane has no font rendering).
+if(QT_VERSION_MAJOR GREATER_EQUAL 6)
+    add_saribbon_test(SARibbonBarRegionGolden tst_barRegionGolden.cpp)
+    set_tests_properties(SARibbonBarRegionGolden PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
