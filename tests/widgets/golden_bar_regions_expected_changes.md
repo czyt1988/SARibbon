@@ -152,10 +152,11 @@ RTL 贴左边界）。`SARibbonBar::resizeEvent` 不再调用 `QMenuBar::resizeE
 
 验收复核发现 S0 的绝对坐标矩阵只录了默认 `Fill`。S3 之后已具备
 `setTabBarScalePolicy()`，因此把矩阵扩为 **6 样式 × 2 方向 × 2 策略 = 24 组**
-（case 名后缀 `-fill` / `-fit`），并在每段增加 `tabBarScale=` 行。所有 `-fill` 组的几何值
-与扩展前的同名 case 完全一致（仅新增 `tabBarScale=` 行）；`-fit` 组为新增覆盖，用于锁定
-`FitContent` 下标签栏宽度 = `Output::tabBarMinimumWidth`。截图黄金仍为 4 张（默认 Fill），
-不受影响。
+（case 名后缀 `-fill` / `-fit`），并在每段增加 `tabBarScale=` 行。与扩展前的同名 case 对比：
+**仅默认策略相同的组保持一致**（宽松默认为 `Fill`、紧凑默认为 `FitContent`），即
+`loose-*-fill` 与 `compact-*-fit` 复现旧值，其余组是新增覆盖；`-fit` 组锁定
+`FitContent` 下标签栏宽度 = `Output::tabBarMinimumWidth`。截图黄金仍为 4 张（默认策略），
+不受影响。原文“12 组”表述一律按 24 组矩阵理解。
 
 ## S3 实测差异汇总（回填区）
 

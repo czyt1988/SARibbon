@@ -2812,8 +2812,9 @@ void MainWindow::createContextCategoryPage1(SARibbonCategory* categoryPage)
     connect(mActionHideAction4, &QAction::triggered, this, &MainWindow::onHideAction4Triggered);
 
     SARibbonPanel* panelWidget = categoryPage->addPanel(("widget"));
-    // S6: SARibbonCtrlContainer was deleted (zero uses inside the library). The
-    // example now shows the plain-QWidget replacement: a row layout with a label.
+    // S6: the 2.x control-container class was deleted (zero uses inside the
+    // library). The example now shows the plain-QWidget replacement: a row
+    // layout with a label.
     QWidget* spinContainer = new QWidget(panelWidget);
     QHBoxLayout* spinLayout = new QHBoxLayout(spinContainer);
     spinLayout->setContentsMargins(2, 0, 2, 0);

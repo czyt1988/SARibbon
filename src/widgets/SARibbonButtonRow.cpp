@@ -334,6 +334,11 @@ bool SARibbonButtonRow::event(QEvent* e)
         QActionEvent* actionEvent = static_cast< QActionEvent* >(e);
         d_ptr->updateEntry(actionEvent->action());
     } break;
+    case QEvent::LayoutDirectionChange:
+        // Mirroring depends on layoutDirection(); a direction flip does not resize
+        // the row, so resizeEvent would not fire and the children would stay LTR.
+        d_ptr->layoutChildren();
+        break;
     default:
         break;
     }

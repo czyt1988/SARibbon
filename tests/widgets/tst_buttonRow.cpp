@@ -247,6 +247,12 @@ void TestButtonRow::testRtlChildOrder()
     // RTL mirrors the row: the first action sits on the visual right.
     QVERIFY(w1->x() > w2->x());
     QCOMPARE(w1->geometry().right(), row.width() - 1);
+
+    // Runtime direction flip must re-lay the children, not only resize them.
+    row.setLayoutDirection(Qt::LeftToRight);
+    QApplication::processEvents();
+    QVERIFY(w1->x() < w2->x());
+    QCOMPARE(w1->geometry().left(), 0);
     row.hide();
     row.setLayoutDirection(Qt::LeftToRight);
 }

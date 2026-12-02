@@ -77,7 +77,7 @@ public:
     struct Item
     {
         QSize size;
-        int rowSpan { 1 };  ///< Number of rows occupied; only a vertically expanded application button is 2
+        int rowSpan { 1 };  ///< Rows occupied (2 = spans the title and tab rows; any region may carry it)
     };
 
     struct Input

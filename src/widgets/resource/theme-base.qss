@@ -17,7 +17,8 @@
     outline: none;
 }
 
-/* == Transparent Background Containers == */SARibbonButtonRow {
+/* == Transparent Background Containers == */
+SARibbonButtonRow {
     background-color: transparent;
 }
 

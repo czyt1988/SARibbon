@@ -450,12 +450,8 @@ The effect of the above code is as shown in the figure:
 ![set-application-btn-expand](../../assets/pic/set-application-btn-expand.png)
 
 !!! warning "Note"
-    The `SARibbonBar::setApplicationButtonVerticalExpansion` function adjusts the visibility of `titleIconWidget`. If `applicationButtonVerticalExpansion=true` is set, `titleIconWidget` will be hidden; conversely, `titleIconWidget` will be displayed.
-    However, the `SARibbonBar::setTitleIconVisible` function does not affect the state of `applicationButtonVerticalExpansion`.
-    Therefore, if you dynamically adjust the state of `applicationButtonVerticalExpansion` and need to display the window icon, after setting `setApplicationButtonVerticalExpansion(false)`, you must call `setTitleIconVisible(true)` to make the window icon visible.
-
-!!! warning "Note"
-    `ApplicationButtonVerticalExpansion` is only effective in loose mode (`SARibbonBar::RibbonStyleLoose`).
+    `SARibbonBar::setApplicationButtonVerticalExpansion` also adjusts `titleIconWidget` visibility: enabling hides the title icon, disabling restores the visibility it had before the call. If you explicitly call `setTitleIconVisible(false)` while expanded, that choice is remembered and the icon stays hidden afterwards.
+    Since 3.0 the switch also works in compact styles (when the tab row is merged into the title row, the application button fills the merged row).
 
 ## Application Widget
 

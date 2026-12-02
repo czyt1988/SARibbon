@@ -144,6 +144,7 @@ private Q_SLOTS:
     void testTabBarScalePolicy();
     void testCompactVerticalExpansion();
     void testSpacingAndInset();
+    void testVerticalExpansionNoOverlap();
 };
 
 void TestBarRegions::testNoRegionOverlap()
@@ -298,31 +299,38 @@ void TestBarRegions::testQuickAccessBarOrder()
 
 void TestBarRegions::testMinimumWidthHint()
 {
+    auto visibleWidth = [](QWidget* w) { return (w && w->isVisibleTo(w->parentWidget())) ? w->width() : 0; };
     for (const BarCase& c : allCases()) {
         std::unique_ptr< SARibbonBar > bar = makeBar(c);
         // S3 target: SARibbonBar itself owns the width contract (the deleted
         // QLayout no longer exists) and every region entry is accounted for.
         const int minWidth = bar->minimumSizeHint().width();
         QVERIFY(bar->layout() == nullptr);
-        QVERIFY2(minWidth >= bar->ribbonTabBar()->minimumSizeHint().width(),
-                 qPrintable(QStringLiteral("%1: minimumSizeHint %2 < tabbar hint %3")
-                                .arg(caseName(c))
-                                .arg(minWidth)
-                                .arg(bar->ribbonTabBar()->minimumSizeHint().width())));
-        int regionWidths = 0;
-        const QList< QWidget* > regionWidgets = {
-            bar->applicationButton(), bar->quickAccessBar(), bar->accessoryBar(), bar->titleIconWidget()
-        };
-        for (QWidget* w : regionWidgets) {
-            if (w && w->isVisibleTo(bar.get())) {
-                regionWidths += w->width();
-            }
+        QVERIFY(minWidth >= bar->ribbonTabBar()->minimumSizeHint().width());
+
+        // The minimum is per row: loose = max(title row, tab row), compact = one row.
+        const QMargins tabMargins = bar->ribbonTabBar()->tabMargin();
+        const int tabWidth        = bar->ribbonTabBar()->sizeHint().width() + tabMargins.left() + tabMargins.right();
+        int expected = 0;
+        if (SARibbonBar::isCompactStyle(c.style)) {
+            expected = visibleWidth(bar->quickAccessBar()) + visibleWidth(bar->accessoryBar())
+                     + visibleWidth(bar->applicationButton()) + visibleWidth(bar->titleIconWidget()) + tabWidth;
+        } else {
+            const int titleRow = visibleWidth(bar->titleIconWidget()) + visibleWidth(bar->quickAccessBar());
+            const int tabRow   = visibleWidth(bar->applicationButton()) + tabWidth + visibleWidth(bar->accessoryBar());
+            expected           = qMax(titleRow, tabRow);
         }
-        QVERIFY2(minWidth >= regionWidths,
-                 qPrintable(QStringLiteral("%1: minimumSizeHint %2 < visible region widths %3")
+        QVERIFY2(minWidth >= expected,
+                 qPrintable(QStringLiteral("%1: minimumSizeHint %2 < per-row expected %3")
                                 .arg(caseName(c))
                                 .arg(minWidth)
-                                .arg(regionWidths)));
+                                .arg(expected)));
+        // Upper bound: the solver must not over-report either.
+        QVERIFY2(minWidth <= expected + 4 * 8,
+                 qPrintable(QStringLiteral("%1: minimumSizeHint %2 implausibly above per-row %3")
+                                .arg(caseName(c))
+                                .arg(minWidth)
+                                .arg(expected)));
     }
 }
 
@@ -515,6 +523,49 @@ void TestBarRegions::testSpacingAndInset()
             QVERIFY2(gap(qab, accessory) == spacing, qPrintable(caseName(c)));
             QCOMPARE(app->geometry().height(), bar->titleBarHeight() - 2 * inset);
             QCOMPARE(accessory->geometry().height(), bar->titleBarHeight() - 2 * inset);
+        }
+    }
+}
+
+void TestBarRegions::testVerticalExpansionNoOverlap()
+{
+    // Regression guard for the loose-style expansion: the expanded application
+    // button spans both rows, so the tab row must reserve its width. Before the
+    // fix the tab bar started at x=0 and the first tabs were drawn on top of it.
+    for (const BarCase& c : allCases()) {
+        std::unique_ptr< SARibbonBar > bar = makeBar(c);
+        bar->setApplicationButtonVerticalExpansion(true);
+        QApplication::processEvents();
+
+        QWidget* app = bar->applicationButton();
+        QVERIFY(app && app->isVisibleTo(bar.get()));
+        if (SARibbonBar::isLooseStyle(c.style)) {
+            QCOMPARE(app->geometry().top(), bar->contentsMargins().top() + 1);
+            QCOMPARE(app->geometry().height(), bar->titleBarHeight() + bar->tabBarHeight() - 2);
+        }
+        // No region widget may intersect the application button.
+        for (QWidget* w : bar->regionHitTestWidgets()) {
+            if (!w || w == app || !w->isVisibleTo(bar.get())) {
+                continue;
+            }
+            QVERIFY2(!w->geometry().intersects(app->geometry()),
+                     qPrintable(QStringLiteral("%1: %2 [%3] overlaps expanded app button [%4]")
+                                    .arg(caseName(c))
+                                    .arg(w->objectName(), rectToString(w->geometry()), rectToString(app->geometry()))));
+        }
+        // And no two region widgets may overlap each other.
+        QList< QWidget* > widgets;
+        for (QWidget* w : bar->regionHitTestWidgets()) {
+            if (w && w->isVisibleTo(bar.get())) {
+                widgets.append(w);
+            }
+        }
+        for (int i = 0; i < widgets.size(); ++i) {
+            for (int j = i + 1; j < widgets.size(); ++j) {
+                QVERIFY2(!widgets.at(i)->geometry().intersects(widgets.at(j)->geometry()),
+                         qPrintable(QStringLiteral("%1: %2 overlaps %3")
+                                        .arg(caseName(c), widgets.at(i)->objectName(), widgets.at(j)->objectName())));
+            }
         }
     }
 }

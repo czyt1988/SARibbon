@@ -245,7 +245,7 @@ public:
 3. 终止端用同样的顺序**从另一端**反着摆，保证最后一个是贴着边框的。
 4. 标签栏吃掉中间剩余宽度（`Fill`），或直接取 `tabBarMinimumWidth`（`FitContent`），再按 `tabBarAlignment` 在剩余带里左/中/右放。
 5. `rowSpan == 2` 的条目高度 = 标题行高 + 标签行高（跨两行）。
-6. `minimumWidth` = 所有 4 个区域的条目宽度和 + `spacing` + `tabBarMinimumWidth` + 两侧 border。**每一个条目都要记**（这条修缺陷 D）。
+6. `minimumWidth` 按行记账：宽松样式 = `max(标题行条目和, 标签行条目和 + tabBarMinimumWidth)`，紧凑样式（合并行）= 全部条目和 + `tabBarMinimumWidth`；两种情形再加上 `spacing` 与两侧 border。**每一个条目都要记**（这条修缺陷 D）。
 7. `titleTextRect` 由 `SARibbonBarGeometryEngine::layoutTitleRect()` 算出，输入直接用上面已经算好的矩形。该函数保留为 core 内部纯函数，不再由 widgets 单独喂参数。
 
 ### 5.4 按钮排 `SARibbonButtonRow`
@@ -680,9 +680,15 @@ $env:PATH="D:\Qt\5.14.2\msvc2017_64\bin;$env:PATH"; $env:QT_QPA_PLATFORM="offscr
 5. **S4 G1（宽松+无边框目视对比）**：以 SARibbonSystemButtonRegionTest::testNativeFrameHasNoSystemButtons
    的几何断言（原生边框模式无系统按钮条、四区域零重叠）替代截图；无边框模式由同类用例覆盖。
 6. **S7 Python 区域 API**：按 S7 第 3 条只绑定 SARibbonButtonRow / SARibbonAccessoryBar；
-   SARibbonBarRegion 枚举与 ddButtonRow() 未进 Python 绑定（SIP/Shiboken 对 scoped enum 的
+   SARibbonBarRegion 枚举与 addButtonRow() 未进 Python 绑定（SIP/Shiboken 对 scoped enum 的
    绑定需要额外 typesystem 工作，且不影响 C++/QML 主路径），已在迁移文档说明。
+7. **规则 6 的按行记账**：原文写“4 个区域求和”，实测发现宽松样式会把本就分处两行的宽度相加、
+   高报 175px（golden 563 → 388），因此改为按行取 max；5.3 节规则 6 已同步修订。
+8. **QML RTL 暂不做**：QML 叶子的应用按钮/标签行/系统按钮行仍按 LTR 坐标摆放，S5 只把
+   host 交给 solve()；若只镜像 host 会与 LTR 叶子重叠，故 host 与标题带都固定 LTR，
+   并注释原因。QML bar 的完整 RTL 是独立任务（`tmp/3.0-deferred.md` 记录）。
+9. **Python 区域 API 未绑定**（同第 6 条）：属于有意识的范围裁剪，不视为遗漏。
 
-**验证命令（最终态）**：Qt6 ctest -L core 5/5、ctest -L widgets 33/33、全量 43/43；
-Qt5 ctest -L core 5/5、ctest -E qml_ 37/37、qml_Action 通过；
-python tools/check_core_purity.py src/core 通过；ash tools/Amalgamate.sh + StaticExample 构建通过。
+**验证命令（最终态）**：Qt6 `ctest -L core` 5/5、`ctest -L widgets` 33/33、全量 43/43；
+Qt5 `ctest -L core` 5/5、`ctest -E qml_` 38/38、`qml_Action` 通过；
+`python tools/check_core_purity.py src/core` 通过；`bash tools/Amalgamate.sh` + `StaticExample` 构建通过。

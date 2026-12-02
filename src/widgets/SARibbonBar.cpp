@@ -504,11 +504,27 @@ void SARibbonBar::PrivateData::doBarLayout()
         }
     }
 
-    // ---- 2. Build the core solver input ----
-    const int titleH = qMax(metrics.getActualTitleBarHeight(), 0);
-    const int tabH   = qMax(metrics.getActualTabBarHeight(), 0);
-    const int inset  = 1;
+    const int titleH  = qMax(metrics.getActualTitleBarHeight(), 0);
+    const int tabH    = qMax(metrics.getActualTabBarHeight(), 0);
+    const int inset   = 1;
     const int spacing = 2;
+
+    // A vertically expanded application button spans both rows, so the OTHER row
+    // has to reserve the same width — otherwise the tab row starts under the
+    // button and the tab bar/its first tabs draw on top of it (2.x parity).
+    if (!compact && vertical && mApplicationButton) {
+        const int appHeight = qMax(titleH + tabH - 2 * inset, 0);
+        QSize appSize       = SA::scaleSizeByHeight(mApplicationButton->sizeHint(), appHeight, 1.5);
+        appSize.setWidth(qMax(appSize.width(), mApplicationButton->minimumWidth()));
+        Entry spacer;
+        spacer.widget     = nullptr;
+        spacer.role       = RoleButtonRow;
+        spacer.rowSpan    = 1;
+        spacer.fixedWidth = appSize.width();
+        built[ int(Region::TabRowLeading) ].prepend(spacer);
+    }
+
+    // ---- 2. Build the core solver input ----
     auto targetHeight = [&](int regionIndex, int rowSpan) {
         if (merged) {
             return qMax(titleH - 2 * inset, 0);
@@ -2828,8 +2844,11 @@ bool SARibbonBar::event(QEvent* e)
     if (e->type() == QEvent::ChildAdded || e->type() == QEvent::ChildRemoved) {
         if (width() > 0) {
             d_ptr->mRelayoutTimer.start(0);
-            Q_EMIT regionWidgetsChanged();
         }
+        // Emit even before the bar has a size: the main window registers its
+        // frameless hit-test widgets now (a corner widget added before show() would
+        // otherwise stay a drag area forever).
+        Q_EMIT regionWidgetsChanged();
     }
     return QMenuBar::event(e);
 }
@@ -2903,6 +2922,8 @@ void SARibbonBar::setTitleIconVisible(bool on)
     SARibbonTitleIconWidget* w = titleIconWidget();
     if (w) {
         w->setVisible(on);
+        // Keep the expansion round-trip from resurrecting an icon the user hid.
+        d_ptr->mTitleIconWasVisibleBeforeExpansion = on;
     }
 }
 

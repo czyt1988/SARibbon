@@ -1645,7 +1645,11 @@ void RibbonBar::relayout()
     //    row and the right group sit on the title row
     placeTitleRowHosts(titleH, tabBarY, tabH, appBtnW, mSystemButtonStripWidth);
     SARibbon::Core::SARibbonBarGeometryEngine::TitleRectInput input;
-    input.isRTL               = SA::saIsRTL();
+    // The QML leaf lays out the application button, tab row and window buttons in
+    // LTR coordinates; the host placement above is pinned to LTR for the same
+    // reason, so the title band must stay LTR too (otherwise the title text lands
+    // on the application button or gets a negative width).
+    input.isRTL               = false;
     input.isCompactStyle      = false;
     input.ribbonWidth         = int(width());
     input.border              = QMargins(0, 0, 0, 0);

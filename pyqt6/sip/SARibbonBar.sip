@@ -126,6 +126,7 @@ public:
 
     SARibbonQuickAccessBar* quickAccessBar();
     SARibbonAccessoryBar* accessoryBar();
+    QList<QWidget*> regionHitTestWidgets() const;
 
     int currentIndex();
     void setCurrentIndex(int index);
@@ -137,6 +138,7 @@ signals:
     void ribbonStyleChanged(SARibbonBar::RibbonStyles nowStyle);
     void titleBarHeightChanged(int oldHeight, int newHeight);
     void actionTriggered(QAction* action);
+    void regionWidgetsChanged();
 
 protected:
     bool eventFilter(QObject* obj, QEvent* e);

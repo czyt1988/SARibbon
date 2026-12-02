@@ -510,12 +510,8 @@ ribbonBar()->setApplicationButtonVerticalExpansion(true);
 ![set-application-btn-expand](../../assets/pic/set-application-btn-expand.png)
 
 !!! warning "注意"
-    `SARibbonBar::setApplicationButtonVerticalExpansion`函数会对`titleIconWidget`的可见性进行调整，如果设置`applicationButtonVerticalExpansion=true`，那么`titleIconWidget`会被隐藏，反之，`titleIconWidget`会被显示
-    但`SARibbonBar::setTitleIconVisible`函数不会对`applicationButtonVerticalExpansion`的状态有影响
-    因此，如果你动态调整`applicationButtonVerticalExpansion`的状态，如果你需要显示窗口图标，在设置`setApplicationButtonVerticalExpansion(false)`后，需要调用`setTitleIconVisible(true)`让窗口图标显示
-
-!!! warning "注意"
-    `ApplicationButtonVerticalExpansion`仅在宽松模式(`SARibbonBar::RibbonStyleLoose`)下有效
+    `SARibbonBar::setApplicationButtonVerticalExpansion` 会同时调整 `titleIconWidget` 的可见性：打开时隐藏标题图标，关闭时恢复调用前的可见性。若你在展开期间显式调用 `setTitleIconVisible(false)`，该选择会被记住，关闭扩展后不会自动重新显示。
+    3.0 起该开关同样作用于紧凑样式（标签行并入标题行时，应用按钮占满合并后的整行），不再仅限宽松模式。
 
 ## Application Widget
 
