@@ -681,12 +681,13 @@ $env:PATH="D:\Qt\5.14.2\msvc2017_64\bin;$env:PATH"; $env:QT_QPA_PLATFORM="offscr
    的几何断言（原生边框模式无系统按钮条、四区域零重叠）替代截图；无边框模式由同类用例覆盖。
 6. **S7 Python 区域 API**：按 S7 第 3 条只绑定 SARibbonButtonRow / SARibbonAccessoryBar；
    SARibbonBarRegion 枚举与 addButtonRow() 未进 Python 绑定（SIP/Shiboken 对 scoped enum 的
-   绑定需要额外 typesystem 工作，且不影响 C++/QML 主路径），已在迁移文档说明。
+   绑定需要额外 typesystem 工作，且不影响 C++/QML 主路径）。`SARibbonBar` 新增的
+   `regionHitTestWidgets()` / `regionWidgetsChanged` 已同步到 SIP。
 7. **规则 6 的按行记账**：原文写“4 个区域求和”，实测发现宽松样式会把本就分处两行的宽度相加、
    高报 175px（golden 563 → 388），因此改为按行取 max；5.3 节规则 6 已同步修订。
 8. **QML RTL 暂不做**：QML 叶子的应用按钮/标签行/系统按钮行仍按 LTR 坐标摆放，S5 只把
    host 交给 solve()；若只镜像 host 会与 LTR 叶子重叠，故 host 与标题带都固定 LTR，
-   并注释原因。QML bar 的完整 RTL 是独立任务（`tmp/3.0-deferred.md` 记录）。
+   并注释原因。QML bar 的完整 RTL 属于后续独立任务，不在计划 08 范围内。
 9. **Python 区域 API 未绑定**（同第 6 条）：属于有意识的范围裁剪，不视为遗漏。
 
 **验证命令（最终态）**：Qt6 `ctest -L core` 5/5、`ctest -L widgets` 33/33、全量 43/43；

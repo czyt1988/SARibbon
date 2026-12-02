@@ -18,11 +18,8 @@
  *          The absolute-coordinate and screenshot goldens live in
  *          tst_barRegionGolden.cpp and only run on the Qt6 lane.
  *
- *          Pre-refactor the layout still lives in the removed 2.x bar layout, which
- *          walks widgets with `QWidget::geometry().right()` as the next x, so
- *          adjacent controls share their last pixel. The non-overlap check
- *          therefore allows at most 1px of adjacency overlap for now; S3
- *          removes that artifact and this tolerance is tightened to zero there.
+ *          S3 onward the region table owns every rectangle, so the non-overlap
+ *          check requires exactly zero overlap (adjacency is not overlap).
  */
 namespace
 {
@@ -145,6 +142,7 @@ private Q_SLOTS:
     void testCompactVerticalExpansion();
     void testSpacingAndInset();
     void testVerticalExpansionNoOverlap();
+    void testVerticalExpansionFollowsMergedState();
 };
 
 void TestBarRegions::testNoRegionOverlap()
@@ -426,7 +424,7 @@ void TestBarRegions::testAddRemoveButtonRow()
     QVERIFY(!leading->isVisibleTo(bar.get()));
     QVERIFY(!bar->removeButtonRow(trailing));
 
-    // Extensibility gate (plan 08 section 8.3): the remaining two regions need
+    // Extensibility gate (plan 08 §8 gate 4): the remaining two regions need
     // only a table entry — no geometry code changes.
     SARibbonButtonRow* tabLeadingRow = bar->addButtonRow(Region::TabRowLeading);
     SARibbonButtonRow* titleTrailingRow = bar->addButtonRow(Region::TitleRowTrailing);
@@ -566,6 +564,50 @@ void TestBarRegions::testVerticalExpansionNoOverlap()
                          qPrintable(QStringLiteral("%1: %2 overlaps %3")
                                         .arg(caseName(c), widgets.at(i)->objectName(), widgets.at(j)->objectName())));
             }
+        }
+    }
+}
+
+void TestBarRegions::testVerticalExpansionFollowsMergedState()
+{
+    // The row reservation must follow the actual merged state (tabOnTitle), not
+    // the style: the two are independent public properties.
+    struct Case
+    {
+        SARibbonBar::RibbonStyles style;
+        bool tabOnTitle;
+    };
+    const QList< Case > cases = {
+        { SARibbonBar::RibbonStyleLooseThreeRow, true },    // loose but merged → one row, no spacer
+        { SARibbonBar::RibbonStyleCompactThreeRow, false }, // compact but two rows → spacer needed
+    };
+    for (const Case& tc : cases) {
+        std::unique_ptr< SARibbonBar > bar = makeBar({ tc.style, Qt::LeftToRight });
+        bar->setTabOnTitle(tc.tabOnTitle);
+        bar->setApplicationButtonVerticalExpansion(true);
+        QApplication::processEvents();
+
+        QWidget* app = bar->applicationButton();
+        QVERIFY(app && app->isVisibleTo(bar.get()));
+        QList< QWidget* > widgets;
+        for (QWidget* w : bar->regionHitTestWidgets()) {
+            if (w && w->isVisibleTo(bar.get())) {
+                widgets.append(w);
+            }
+        }
+        for (int i = 0; i < widgets.size(); ++i) {
+            for (int j = i + 1; j < widgets.size(); ++j) {
+                QVERIFY2(!widgets.at(i)->geometry().intersects(widgets.at(j)->geometry()),
+                         qPrintable(QStringLiteral("%1 tabOnTitle=%2: %3 overlaps %4")
+                                        .arg(QString::number(int(tc.style)),
+                                             QString::number(tc.tabOnTitle),
+                                             widgets.at(i)->objectName(),
+                                             widgets.at(j)->objectName())));
+            }
+        }
+        if (!tc.tabOnTitle && !SARibbonBar::isCompactStyle(tc.style)) {
+            // Two independent rows: the tab row starts after the expanded button.
+            QVERIFY(bar->ribbonTabBar()->geometry().left() > app->geometry().right());
         }
     }
 }

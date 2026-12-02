@@ -511,8 +511,10 @@ void SARibbonBar::PrivateData::doBarLayout()
 
     // A vertically expanded application button spans both rows, so the OTHER row
     // has to reserve the same width — otherwise the tab row starts under the
-    // button and the tab bar/its first tabs draw on top of it (2.x parity).
-    if (!compact && vertical && mApplicationButton) {
+    // button and the tab bar/its first tabs draw on top of it (2.x parity). The
+    // condition follows the actual merged state (tabOnTitle), not the style: the
+    // two are independent public properties.
+    if (!merged && vertical && mApplicationButton) {
         const int appHeight = qMax(titleH + tabH - 2 * inset, 0);
         QSize appSize       = SA::scaleSizeByHeight(mApplicationButton->sizeHint(), appHeight, 1.5);
         appSize.setWidth(qMax(appSize.width(), mApplicationButton->minimumWidth()));

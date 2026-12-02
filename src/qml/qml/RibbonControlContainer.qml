@@ -5,8 +5,8 @@ import SARibbon 3.0
 // text) rendered inside the host-computed labelWidth and the trailing suffix
 // strip inside suffixWidth; the embedded control is positioned by the C++ host
 // between the two (geometry authority stays in C++ — the leaf only paints the
-// labels). Flat like the widgets SARibbonCtrlContainer (no background,
-// subtitle-colored text).
+// labels). Flat like the 2.x control container (no background, subtitle-colored
+// text; that widgets class was removed in 3.0).
 Item {
     id: root
 
