@@ -150,7 +150,7 @@ public:
     void setIconRightText(bool on);
 
     // Transparent normal-state background (widgets theme-base QSS rule
-    // `SARibbonButtonGroupWidget > QToolButton`: border none, background
+    // `SARibbonButtonRow > QToolButton`: border none, background
     // transparent — only hover/pressed/checked paint). The quick access bar
     // and the right button group flip it on so their buttons sit flat on the
     // title row instead of carrying the content background box

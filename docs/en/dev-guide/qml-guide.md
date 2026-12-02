@@ -1,5 +1,7 @@
 # SARibbonQml Development Guide (3.0)
 
+> **3.0 region model (R2 / D11)**: the bar layout is now "four named regions + `SARibbonButtonRow` + core `SARibbonBarRegionLayoutEngine::solve()`". Where this page still mentions old class names or old placement code, the contract D11 and the 2.x-to-3.0 migration page take precedence.
+
 > Applies to 3.0. SARibbonQml is the new QML front end sharing the same core
 > layout engines as the widgets front end.
 
@@ -41,7 +43,7 @@ first engine; a second engine gets nullptr (verified against Qt 5.14/6.7 sources
 | `RibbonTab` | type | tab host (text/current/contextColor) |
 | `RibbonPanel` | type | panel structural host (drives PanelLayoutEngine; child registration is generic over any `RibbonLayoutItemHost`) |
 | `RibbonToolButton` | type | button host (text/iconSource/proportion/checkable/**three popupModes**/menuActions menu/**action command binding**/disabled state/**toolButtonStyle icon/text display**) |
-| `RibbonControlContainer` | type | control container host (the `control` property embeds any QQuickItem: ComboBox/CheckBox/SpinBox/TextField/...; widgets SARibbonCtrlContainer counterpart) |
+| `RibbonControlContainer` | type | control container host (the `control` property embeds any QQuickItem: ComboBox/CheckBox/SpinBox/TextField/...; widgets plain QWidget container counterpart) |
 | `RibbonCheckBox` | type (pure QML) | compact themed check box (14px indicator, tunable via `indicatorSide`; URL-registered, no C++ host) |
 | `RibbonRadioButton` | type (pure QML) | compact themed radio button (14px ring; exclusivity via the Controls2 `ButtonGroup` attached property, the QButtonGroup counterpart) |
 | `RibbonComboBox` | type (pure QML) | compact themed combo box (the dropdown list follows the theme tokens too, so dark themes do not break; `editable`/`model`/`textRole` and all native properties inherited) |
@@ -54,7 +56,7 @@ first engine; a second engine gets nullptr (verified against Qt 5.14/6.7 sources
 | `RibbonGalleryItem` | type | gallery entry (text/iconSource/enabled/toolTip) |
 | `RibbonSeparator` | type | panel separator (Large proportion, own column, 1px line; widgets SARibbonSeparatorWidget counterpart) |
 | `RibbonQuickAccessBar` | type | quick access bar (**toolbar-button** row on the title row after the app button: proportion is meaningless inside, icon-only by default; width feeds TitleRectInput.hasQuickAccessBar; widgets SARibbonQuickAccessBar counterpart) |
-| `RibbonButtonGroup` | type | right button group (right-aligned to the bar edge; before the system strip on the title row in compact styles, below the strip on the tab row in loose styles; **toolbar rendering** like the quick access bar; widgets SARibbonButtonGroupWidget counterpart) |
+| `RibbonAccessoryBar` | type | right button group (right-aligned to the bar edge; before the system strip on the title row in compact styles, below the strip on the tab row in loose styles; **toolbar rendering** like the quick access bar; widgets SARibbonButtonRow counterpart) |
 | `RibbonApplicationWindow` | type | application window (office-backstage overlay behind the app button: coverageRatio coverage + slide/fade animation + top-right cross/Esc/outside click close, inner close() programmatic; click priority: window > menu > signal; widgets ApplicationWidget counterpart) |
 | `Ribbon` | uncreatable | enum holder (`Ribbon.Large` / `Ribbon.ThreeRowMode` / `Ribbon.MenuButtonPopup` / `Ribbon.RibbonStyleCompactTwoRow` / ...) |
 
@@ -297,7 +299,7 @@ RibbonBar { ribbonStyle: Ribbon.RibbonStyleCompactTwoRow }
 
 ## Title-Row Containers & Application Button
 
-- **RibbonQuickAccessBar / RibbonButtonGroup** share the `RibbonButtonRowHost`
+- **RibbonQuickAccessBar / RibbonAccessoryBar** share the `RibbonButtonRow`
   base (buttons register through itemChange, rows flow by sizeHint, rowWidth
   published); there is no panel engine here — the row host IS the layout
   authority for its children. The bar places the former after the application

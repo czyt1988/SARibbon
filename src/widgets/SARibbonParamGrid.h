@@ -14,7 +14,7 @@ class SARibbonPanel;
  *          ragged. When the enclosing panel switches its row count (3 / 2 / 1 rows), the grid reflows its rows
  *          into several side-by-side column blocks so that nothing gets clipped, overlapped or squeezed.
  *
- * A row follows the same Prefix|Widget|Suffix model as @ref SARibbonLineWidgetContainer:
+ * A row follows the same Prefix|Widget|Suffix model as the removed 3.0 line container:
  * - `LabelLeading`  : | label | field |
  * - `LabelTrailing` : | field | label |
  * - `LabelBoth`     : | label | field | label |
@@ -28,7 +28,7 @@ class SARibbonPanel;
  *
  * @note The grid keeps a Preferred width policy on purpose: the ribbon panel gives its items the width reported
  *       by sizeHint() and never stretches them, so the grid cannot steal width from its neighbouring panels.
- * @see SARibbonPanel::addLargeWidget, SARibbonLineWidgetContainer, SARibbonBar::panelLayoutModeChanged
+ * @see SARibbonPanel::addLargeWidget, SARibbonBar::panelLayoutModeChanged
  * \endif
  *
  * \if CHINESE
@@ -37,7 +37,7 @@ class SARibbonPanel;
  *          标签与控件因此左边界齐平，不会参差不齐。当所在面板切换行数（3 / 2 / 1 行）时，网格会把行
  *          重新摊成若干并排的列块，避免内容被裁切、重叠或压扁。
  *
- * 一行的布局沿用 @ref SARibbonLineWidgetContainer 的 Prefix|Widget|Suffix 模型：
+ * 一行的布局沿用 Prefix|Widget|Suffix 模型（3.0 已删除对应的容器类）：
  * - `LabelLeading`  : | 标签 | 控件 |
  * - `LabelTrailing` : | 控件 | 标签 |
  * - `LabelBoth`     : | 标签 | 控件 | 标签 |
@@ -49,7 +49,7 @@ class SARibbonPanel;
  *
  * @note 网格刻意保持 Preferred 宽度策略：丝带面板给 item 的宽度就是 sizeHint() 报的宽度、且不会拉伸，
  *       因此网格不会抢走相邻面板的宽度。
- * @see SARibbonPanel::addLargeWidget, SARibbonLineWidgetContainer, SARibbonBar::panelLayoutModeChanged
+ * @see SARibbonPanel::addLargeWidget, SARibbonBar::panelLayoutModeChanged
  * \endif
  */
 class SA_RIBBON_EXPORT SARibbonParamGrid : public QWidget

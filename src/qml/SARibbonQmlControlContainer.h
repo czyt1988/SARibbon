@@ -10,9 +10,9 @@ namespace SARibbonQml {
 /**
  * \if ENGLISH
  * @brief Control container host: embeds an arbitrary QQuickItem into a panel
- * @details The QML counterpart of the widgets SARibbonCtrlContainer
+ * @details The QML counterpart of the widgets legacy widgets control container
  *          (icon|text|widget layout, extended with the trailing label of
- *          SARibbonLineWidgetContainer): a label strip (icon + text, width
+ *          legacy widgets line container): a label strip (icon + text, width
  *          computed in C++ from core metrics) reserves the leading edge, the
  *          `control` item fills the middle and an optional `suffixText` strip
  *          reserves the trailing edge. `enableShowIcon`/`enableShowTitle`
@@ -28,8 +28,8 @@ namespace SARibbonQml {
  *
  * \if CHINESE
  * @brief 控件容器宿主：把任意 QQuickItem 嵌入面板
- * @details 对应 widgets 侧 SARibbonCtrlContainer（icon|text|widget 布局），并
- *          合并 SARibbonLineWidgetContainer 的尾随标签：前端是标签条（icon +
+ * @details 对应 widgets 侧 legacy widgets control container（icon|text|widget 布局），并
+ *          合并 legacy widgets line container 的尾随标签：前端是标签条（icon +
  *          text，宽度在 C++ 侧由 core 度量推导），中间填充 `control` 项，尾部
  *          可选 `suffixText` 再占一条。`enableShowIcon`/`enableShowTitle` 与
  *          widgets 对 icon/text 两个 QLabel 调 setVisible 完全等价——收起后
@@ -59,7 +59,7 @@ public:
     QString text() const;
     void setText(const QString& t);
 
-    // Trailing label after the control (widgets SARibbonLineWidgetContainer suffix)
+    // Trailing label after the control (widgets legacy widgets line container suffix)
     QString suffixText() const;
     void setSuffixText(const QString& t);
 

@@ -1,5 +1,7 @@
 # 新贡献者开发指南
 
+> **3.0 区域模型（R2 / D11）**：Bar 的布局已从旧的布局类改为「四个具名区域 + `SARibbonButtonRow` + core `SARibbonBarRegionLayoutEngine::solve()`」。本文若出现旧类名/旧摆放描述，以 [契约 D11](../../../plans/3.0/00-architecture-contract.md) 与 [2.x→3.0 迁移](../compatibility/2.x-to-3.0.md) 为准。
+
 - **完整开发路径**: 从零到高效开发的完整引导，涵盖环境搭建、架构理解、编码实践
 - **架构概览**: 通过 Mermaid 图表快速理解项目层次结构和模块关系
 - **设计模式详解**: PIMPL、工厂模式、策略模式、单例模式的实际用法与代码示例
@@ -194,7 +196,7 @@ flowchart TB
 
 1. **主窗口层**：`SARibbonMainWindow` 继承 `QMainWindow`，负责将 `SARibbonBar` 替换原有的 `QMenuBar`，管理窗口边框和标题栏。`SARibbonWidget` 是 QWidget 版本，用于不需要 QMainWindow 的场景。
 
-2. **Ribbon 栏层**：`SARibbonBar` 继承 `QMenuBar`，是 Ribbon 的核心管理类。它组合了 `SARibbonTabBar`（标签栏）、`SARibbonQuickAccessBar`（快速访问栏）和 `SARibbonSystemButtonBar`（系统按钮栏），并通过 `SARibbonBarLayout` 管理整体布局。
+2. **Ribbon 栏层**：`SARibbonBar` 继承 `QMenuBar`，是 Ribbon 的核心管理类。它组合了 `SARibbonTabBar`（标签栏）、`SARibbonQuickAccessBar`（快速访问栏）和 `SARibbonSystemButtonBar`（系统按钮栏），并通过 `SARibbonBarRegionLayoutEngine` 管理整体布局。
 
 3. **分类页层**：`SARibbonCategory` 对应一个 Tab 页面，`SARibbonContextCategory` 管理上下文相关的标签组（如 Office 中选中表格时出现的"表格工具"标签）。
 
@@ -250,7 +252,7 @@ classDiagram
         +setupFactory()
     }
 
-    class SARibbonBarLayout {
+    class SARibbonBarRegionLayoutEngine {
         +doLayout()
         +resetSize()
     }
@@ -268,7 +270,7 @@ classDiagram
 
     SARibbonMainWindow --> SARibbonBar : 拥有
     SARibbonBar --> SARibbonCategory : 管理
-    SARibbonBar --> SARibbonBarLayout : 使用
+    SARibbonBar --> SARibbonBarRegionLayoutEngine : 使用
     SARibbonCategory --> SARibbonPanel : 包含
     SARibbonCategory --> SARibbonCategoryLayout : 使用
     SARibbonPanel --> SARibbonToolButton : 包含
@@ -336,7 +338,7 @@ flowchart TD
     A[设计控件的 Ribbon 集成方式] --> B{作为面板内容还是独立控件?}
     B -->|面板内容| C[创建 SARibbonXxxWidget 类]
     B -->|独立控件| D[创建继承 QFrame 的容器类]
-    C --> E[实现 SARibbonCtrlContainer 包装]
+    C --> E[实现 QWidget 包装]
     D --> F[注册到 SARibbonElementFactory]
     E --> F
     F --> G[在 SARibbonPanel 中添加便捷方法]
@@ -346,7 +348,7 @@ flowchart TD
 
 关键设计原则：
 
-- 如果新控件是嵌入面板内的（如 ComboBox），继承 `SARibbonCtrlContainer` 包装
+- 如果新控件是嵌入面板内的（如 ComboBox），继承 `QWidget 容器` 包装
 - 如果新控件是独立容器（如新的 Gallery 变体），继承 `QFrame` 并使用 PIMPL 模式
 - 务必在 `SARibbonElementFactory` 中添加对应的虚创建方法，保持工厂模式的完整性
 - 新文件必须加入 `src/widgets/CMakeLists.txt` 的 `SARIBBON_HEADERS` 和 `SARIBBON_SOURCES` 列表
@@ -647,7 +649,7 @@ void SARibbonMyWidget::paintEvent(QPaintEvent* e)
 
 **2. 布局调试**
 
-当布局出现问题时，可以在 `SARibbonBarLayout::doLayout()`、`SARibbonCategoryLayout::doLayout()` 或 `SARibbonPanelLayout::doLayout()` 中设置断点，检查各组件的 geometry 计算值。
+当布局出现问题时，可以在 `SARibbonBar::doBarLayout()`、`SARibbonCategoryLayout::doLayout()` 或 `SARibbonPanelLayout::doLayout()` 中设置断点，检查各组件的 geometry 计算值。
 
 **3. 样式表调试**
 
@@ -741,7 +743,7 @@ bar->iteratePanel([](SARibbonPanel* panel) -> bool {
 
 ### Q5: Ribbon 的风格切换后布局不正确怎么办？
 
-调用 `SARibbonBar::updateRibbonGeometry()` 强制重新计算布局。如果问题仍然存在，检查 `SARibbonBarLayout::doLayout()` 中对应风格的分支（`resizeInLooseStyle()` 或 `resizeInCompactStyle()`）。另外确认 `SARibbonTabBar` 的 margin 信息是否与 QSS 样式一致。
+调用 `SARibbonBar::updateRibbonGeometry()` 强制重新计算布局。如果问题仍然存在，检查 `SARibbonBar::doBarLayout()` 中对应风格的分支（`resizeInLooseStyle()` 或 `resizeInCompactStyle()`）。另外确认 `SARibbonTabBar` 的 margin 信息是否与 QSS 样式一致。
 
 ### Q6: SARibbonAlignment 枚举编译报错"成员声明的限定名称非法"？
 

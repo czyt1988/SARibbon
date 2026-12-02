@@ -1,4 +1,4 @@
-﻿#ifndef MAINWINDOW_H
+#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 #include "SARibbonMainWindow.h"
 #include <QTimer>
@@ -7,7 +7,7 @@ class SARibbonContextCategory;
 class SARibbonCustomizeWidget;
 class SARibbonActionsManager;
 class SARibbonQuickAccessBar;
-class SARibbonButtonGroupWidget;
+class SARibbonButtonRow;
 class SARibbonPanel;
 class SARibbonApplicationWidget;
 class QTextEdit;
@@ -27,7 +27,7 @@ private:
 	void createCategoryOther(SARibbonCategory* page);
 	void createContextCategory();
 	void createQuickAccessBar();
-	void createRightButtonGroup();
+	void createaccessoryBar();
 	void createWindowButtonGroupBar();
 	QAction* createAction(const QString& text, const QString& iconurl, const QString& objName);
 	QAction* createAction(const QString& text, const QString& iconurl);

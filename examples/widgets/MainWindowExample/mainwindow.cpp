@@ -1,11 +1,12 @@
-﻿#include "mainwindow.h"
+#include "mainwindow.h"
 #include "ui_mainwindow.h"
 #if !SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
 #include "SAFramelessHelper.h"
 #endif
 #include "SARibbonApplicationButton.h"
 #include "SARibbonBar.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
+#include "SARibbonButtonRow.h"
 #include "SARibbonCategory.h"
 #include <QCheckBox>
 #include "SARibbonColorToolButton.h"
@@ -21,7 +22,6 @@
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonCustomizeData.h"
 #include "SARibbonToolButton.h"
-#include "SARibbonCtrlContainer.h"
 #include "colorWidgets/SAColorGridWidget.h"
 #include "colorWidgets/SAColorPaletteGridWidget.h"
 #include "SARibbonSystemButtonBar.h"
@@ -39,6 +39,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFontComboBox>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -209,7 +210,7 @@ void MainWindow::initUI()
     createQuickAccessBar();
     PRINT_COST("add quick access bar");
 
-    createRightButtonGroup();
+    createaccessoryBar();
     PRINT_COST("add right bar");
 
     createWindowButtonGroupBar();
@@ -2261,8 +2262,8 @@ void MainWindow::createCategoryOther(SARibbonCategory* categoryPage)
     panelButtonGroups->setObjectName("CategoryOther-panel1");
     categoryPage->addPanel(panelButtonGroups);
 
-    SARibbonButtonGroupWidget* buttonGroup1 = new SARibbonButtonGroupWidget(panelButtonGroups);
-    buttonGroup1->setObjectName("SARibbonButtonGroupWidget1");
+    SARibbonButtonRow* buttonGroup1 = new SARibbonButtonRow(panelButtonGroups);
+    buttonGroup1->setObjectName("SARibbonButtonRow1");
 
     buttonGroup1->addAction(createAction(tr("Decrease Margin"), ":/icon/icon/Decrease-Margin.svg"));
     buttonGroup1->addAction(createAction(tr("Decrease Indent"), ":/icon/icon/Decrease-Indent.svg"));
@@ -2270,8 +2271,8 @@ void MainWindow::createCategoryOther(SARibbonCategory* categoryPage)
     buttonGroup1->addAction(createAction(tr("Wrap Image Right"), ":/icon/icon/Wrap-Image Right.svg"));
     panelButtonGroups->addWidget(buttonGroup1, SARibbonPanelItem::Medium);
 
-    SARibbonButtonGroupWidget* buttonGroup2 = new SARibbonButtonGroupWidget(panelButtonGroups);
-    buttonGroup2->setObjectName("SARibbonButtonGroupWidget2");
+    SARibbonButtonRow* buttonGroup2 = new SARibbonButtonRow(panelButtonGroups);
+    buttonGroup2->setObjectName("SARibbonButtonRow2");
 
     QAction* actionAlignRight = createAction(tr("Align Right"), ":/icon/icon/Align-Right.svg");
     actionAlignRight->setProperty("align", (int)Qt::AlignRight | Qt::AlignVCenter);
@@ -2283,7 +2284,7 @@ void MainWindow::createCategoryOther(SARibbonCategory* categoryPage)
     actionAlignCenter->setProperty("align", (int)Qt::AlignCenter);
     buttonGroup2->addAction(actionAlignCenter);
     panelButtonGroups->addWidget(buttonGroup2, SARibbonPanelItem::Medium);
-    connect(buttonGroup2, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
+    connect(buttonGroup2, &SARibbonButtonRow::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
 
     SARibbonGallery* gallery = panelButtonGroups->addGallery();
     QList< QAction* > galleryActions;
@@ -2554,7 +2555,7 @@ void MainWindow::createCategoryDelete(SARibbonCategory* categoryPage)
 void MainWindow::createCategorySize(SARibbonCategory* categoryPage)
 {
     SARibbonPanel* panelFont                   = categoryPage->addPanel(tr("Font"));
-    SARibbonButtonGroupWidget* groupFontFamily = new SARibbonButtonGroupWidget(panelFont);
+    SARibbonButtonRow* groupFontFamily = new SARibbonButtonRow(panelFont);
     groupFontFamily->setObjectName(QStringLiteral(u"group1"));
     QLabel* labelFontSize = new QLabel(groupFontFamily);
     labelFontSize->setText(tr("select font"));
@@ -2568,7 +2569,7 @@ void MainWindow::createCategorySize(SARibbonCategory* categoryPage)
     QAction* actionWidgetFontFamily = panelFont->addWidget(groupFontFamily, SARibbonPanelItem::Medium);
     actionWidgetFontFamily->setObjectName(QStringLiteral("Size.Font.FontFamile"));
 
-    SARibbonButtonGroupWidget* groupFontTools = new SARibbonButtonGroupWidget(panelFont);
+    SARibbonButtonRow* groupFontTools = new SARibbonButtonRow(panelFont);
     groupFontTools->setObjectName(QStringLiteral(u"group2"));
     groupFontTools->addAction(createAction("Bold", ":/icon/icon/bold.svg"));
     groupFontTools->addAction(createAction("Italic", ":/icon/icon/Italic.svg"));
@@ -2810,22 +2811,29 @@ void MainWindow::createContextCategoryPage1(SARibbonCategory* categoryPage)
     connect(mActionHideAction2, &QAction::triggered, this, &MainWindow::onHideAction2Triggered);
     connect(mActionHideAction4, &QAction::triggered, this, &MainWindow::onHideAction4Triggered);
 
-    SARibbonPanel* panelWidget            = categoryPage->addPanel(("widget"));
-    QSpinBox* spinBoxWidget               = new QSpinBox(this);
-    SARibbonCtrlContainer* ctrlContainer1 = new SARibbonCtrlContainer(panelWidget);
-    ctrlContainer1->setContainerWidget(spinBoxWidget);
-    ctrlContainer1->setText(tr("spinbox:"));
-    ctrlContainer1->setEnableShowIcon(false);
-    ctrlContainer1->setMaximumHeight(fontMetrics().lineSpacing() * 1.5);
-    panelWidget->addMediumWidget(ctrlContainer1);
+    SARibbonPanel* panelWidget = categoryPage->addPanel(("widget"));
+    // S6: the 2.x control-container class was deleted (zero uses inside the
+    // library). The example now shows the plain-QWidget replacement: a row
+    // layout with a label.
+    QWidget* spinContainer = new QWidget(panelWidget);
+    QHBoxLayout* spinLayout = new QHBoxLayout(spinContainer);
+    spinLayout->setContentsMargins(2, 0, 2, 0);
+    spinLayout->setSpacing(4);
+    spinLayout->addWidget(new QLabel(tr("spinbox:"), spinContainer));
+    QSpinBox* spinBoxWidget = new QSpinBox(spinContainer);
+    spinLayout->addWidget(spinBoxWidget);
+    spinContainer->setMaximumHeight(fontMetrics().lineSpacing() * 1.5);
+    panelWidget->addMediumWidget(spinContainer);
 
-    QLineEdit* lineEditWidget             = new QLineEdit(this);
-    SARibbonCtrlContainer* ctrlContainer2 = new SARibbonCtrlContainer(panelWidget);
-    ctrlContainer2->setContainerWidget(lineEditWidget);
-    ctrlContainer2->setText(tr("linedit:"));
-    ctrlContainer2->setEnableShowIcon(false);
-    ctrlContainer2->setMaximumHeight(fontMetrics().lineSpacing() * 1.5);
-    panelWidget->addMediumWidget(ctrlContainer2);
+    QWidget* lineEditContainer = new QWidget(panelWidget);
+    QHBoxLayout* lineEditLayout = new QHBoxLayout(lineEditContainer);
+    lineEditLayout->setContentsMargins(2, 0, 2, 0);
+    lineEditLayout->setSpacing(4);
+    lineEditLayout->addWidget(new QLabel(tr("linedit:"), lineEditContainer));
+    QLineEdit* lineEditWidget = new QLineEdit(lineEditContainer);
+    lineEditLayout->addWidget(lineEditWidget);
+    lineEditContainer->setMaximumHeight(fontMetrics().lineSpacing() * 1.5);
+    panelWidget->addMediumWidget(lineEditContainer);
 }
 
 /**
@@ -2999,23 +3007,23 @@ void MainWindow::createQuickAccessBar()
 /**
  * \if ENGLISH
  * @brief Create right button group
- * @details RightButtonGroup is a toolbar on the right side of the ribbonbar where you can place some shortcut icons.
+ * @details AccessoryBar is a toolbar on the right side of the ribbonbar where you can place some shortcut icons.
  *          This is useful for placing help buttons, settings, and other frequently accessed commands.
  * \endif
  *
  * \if CHINESE
  * @brief 创建右侧按钮组
- * @details RightButtonGroup是在Ribbon栏右边的工具栏，可以放置一些快捷图标。
+ * @details AccessoryBar是在Ribbon栏右边的工具栏，可以放置一些快捷图标。
  *          这对于放置帮助按钮、设置和其他经常访问的命令非常有用。
  * \endif
  */
-void MainWindow::createRightButtonGroup()
+void MainWindow::createaccessoryBar()
 {
     SARibbonBar* currentRibbonBar = ribbonBar();
     if (!currentRibbonBar) {
         return;
     }
-    SARibbonButtonGroupWidget* rightBar = currentRibbonBar->rightButtonGroup();
+    auto* rightBar = currentRibbonBar->accessoryBar();
     QAction* actionHelp                 = createAction(tr("help"), ":/icon/icon/help.svg");
     mActionVisibleAll                   = createAction(tr("Visible"), ":/icon/icon/visible-true.svg");
     mActionVisibleAll->setCheckable(true);

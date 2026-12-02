@@ -1,0 +1,312 @@
+=== case: loose-three-ltr-fill
+bar=1000x133
+style=17 rtl=0 tabOnTitle=0 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,882,26
+accessoryBar=926,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=82
+minimumSizeHint=388x133
+tabRects=0,0,88,26;88,0,88,26;176,0,88,26
+=== case: loose-three-ltr-fit
+bar=1000x133
+style=17 rtl=0 tabOnTitle=0 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,270,26
+accessoryBar=926,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=82
+minimumSizeHint=388x133
+tabRects=0,0,88,26;88,0,88,26;176,0,88,26
+=== case: loose-three-rtl-fill
+bar=1000x133
+style=17 rtl=1 tabOnTitle=0 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=76,25,882,26
+accessoryBar=0,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=82
+minimumSizeHint=388x133
+tabRects=794,0,88,26;706,0,88,26;618,0,88,26
+=== case: loose-three-rtl-fit
+bar=1000x133
+style=17 rtl=1 tabOnTitle=0 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=688,25,270,26
+accessoryBar=0,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=82
+minimumSizeHint=388x133
+tabRects=182,0,88,26;94,0,88,26;6,0,88,26
+=== case: loose-two-ltr-fill
+bar=1000x110
+style=33 rtl=0 tabOnTitle=0 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,882,26
+accessoryBar=926,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=59
+minimumSizeHint=388x110
+tabRects=0,0,88,26;88,0,88,26;176,0,88,26
+=== case: loose-two-ltr-fit
+bar=1000x110
+style=33 rtl=0 tabOnTitle=0 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,270,26
+accessoryBar=926,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=59
+minimumSizeHint=388x110
+tabRects=0,0,88,26;88,0,88,26;176,0,88,26
+=== case: loose-two-rtl-fill
+bar=1000x110
+style=33 rtl=1 tabOnTitle=0 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=76,25,882,26
+accessoryBar=0,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=59
+minimumSizeHint=388x110
+tabRects=794,0,88,26;706,0,88,26;618,0,88,26
+=== case: loose-two-rtl-fit
+bar=1000x110
+style=33 rtl=1 tabOnTitle=0 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=688,25,270,26
+accessoryBar=0,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=59
+minimumSizeHint=388x110
+tabRects=182,0,88,26;94,0,88,26;6,0,88,26
+=== case: loose-single-ltr-fill
+bar=1000x79
+style=65 rtl=0 tabOnTitle=0 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,882,26
+accessoryBar=926,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=28
+minimumSizeHint=388x79
+tabRects=0,0,88,26;88,0,88,26;176,0,88,26
+=== case: loose-single-ltr-fit
+bar=1000x79
+style=65 rtl=0 tabOnTitle=0 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,270,26
+accessoryBar=926,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=28
+minimumSizeHint=388x79
+tabRects=0,0,88,26;88,0,88,26;176,0,88,26
+=== case: loose-single-rtl-fill
+bar=1000x79
+style=65 rtl=1 tabOnTitle=0 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=76,25,882,26
+accessoryBar=0,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=28
+minimumSizeHint=388x79
+tabRects=794,0,88,26;706,0,88,26;618,0,88,26
+=== case: loose-single-rtl-fit
+bar=1000x79
+style=65 rtl=1 tabOnTitle=0 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=688,25,270,26
+accessoryBar=0,26,74,24
+titleBarHeight=25 tabBarHeight=26 categoryHeight=28
+minimumSizeHint=388x79
+tabRects=182,0,88,26;94,0,88,26;6,0,88,26
+=== case: compact-three-ltr-fill
+bar=1000x107
+style=18 rtl=0 tabOnTitle=1 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,707,23
+accessoryBar=926,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=82
+minimumSizeHint=563x107
+tabRects=0,0,88,23;88,0,88,23;176,0,88,23
+=== case: compact-three-ltr-fit
+bar=1000x107
+style=18 rtl=0 tabOnTitle=1 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,270,23
+accessoryBar=926,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=82
+minimumSizeHint=563x107
+tabRects=0,0,88,23;88,0,88,23;176,0,88,23
+=== case: compact-three-rtl-fill
+bar=1000x107
+style=18 rtl=1 tabOnTitle=1 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=226,1,707,23
+accessoryBar=0,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=82
+minimumSizeHint=563x107
+tabRects=619,0,88,23;531,0,88,23;443,0,88,23
+=== case: compact-three-rtl-fit
+bar=1000x107
+style=18 rtl=1 tabOnTitle=1 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=663,1,270,23
+accessoryBar=0,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=82
+minimumSizeHint=563x107
+tabRects=182,0,88,23;94,0,88,23;6,0,88,23
+=== case: compact-two-ltr-fill
+bar=1000x84
+style=34 rtl=0 tabOnTitle=1 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,707,23
+accessoryBar=926,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=59
+minimumSizeHint=563x84
+tabRects=0,0,88,23;88,0,88,23;176,0,88,23
+=== case: compact-two-ltr-fit
+bar=1000x84
+style=34 rtl=0 tabOnTitle=1 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,270,23
+accessoryBar=926,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=59
+minimumSizeHint=563x84
+tabRects=0,0,88,23;88,0,88,23;176,0,88,23
+=== case: compact-two-rtl-fill
+bar=1000x84
+style=34 rtl=1 tabOnTitle=1 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=226,1,707,23
+accessoryBar=0,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=59
+minimumSizeHint=563x84
+tabRects=619,0,88,23;531,0,88,23;443,0,88,23
+=== case: compact-two-rtl-fit
+bar=1000x84
+style=34 rtl=1 tabOnTitle=1 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=663,1,270,23
+accessoryBar=0,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=59
+minimumSizeHint=563x84
+tabRects=182,0,88,23;94,0,88,23;6,0,88,23
+=== case: compact-single-ltr-fill
+bar=1000x53
+style=66 rtl=0 tabOnTitle=1 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,707,23
+accessoryBar=926,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=28
+minimumSizeHint=563x53
+tabRects=0,0,88,23;88,0,88,23;176,0,88,23
+=== case: compact-single-ltr-fit
+bar=1000x53
+style=66 rtl=0 tabOnTitle=1 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=0,1,23,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,270,23
+accessoryBar=926,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=28
+minimumSizeHint=563x53
+tabRects=0,0,88,23;88,0,88,23;176,0,88,23
+=== case: compact-single-rtl-fill
+bar=1000x53
+style=66 rtl=1 tabOnTitle=1 tabBarScale=fill
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=226,1,707,23
+accessoryBar=0,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=28
+minimumSizeHint=563x53
+tabRects=619,0,88,23;531,0,88,23;443,0,88,23
+=== case: compact-single-rtl-fit
+bar=1000x53
+style=66 rtl=1 tabOnTitle=1 tabBarScale=fit
+margins=0,0,0,0
+applicationButtonHint=24x23
+titleIcon=977,1,23,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=663,1,270,23
+accessoryBar=0,1,74,23
+titleBarHeight=25 tabBarHeight=26 categoryHeight=28
+minimumSizeHint=563x53
+tabRects=182,0,88,23;94,0,88,23;6,0,88,23

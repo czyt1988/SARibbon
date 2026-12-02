@@ -18,11 +18,7 @@
 }
 
 /* == Transparent Background Containers == */
-SARibbonCtrlContainer {
-    background-color: transparent;
-}
-
-SARibbonButtonGroupWidget {
+SARibbonButtonRow {
     background-color: transparent;
 }
 
@@ -70,21 +66,21 @@ SARibbonApplicationButton::menu-indicator {
 }
 
 /* == ButtonGroupWidget ToolButton Common == */
-SARibbonButtonGroupWidget > QToolButton {
+SARibbonButtonRow > QToolButton {
     border: none;
     background-color: transparent;
     padding: 0 2px;
 }
 
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"] {
+SARibbonButtonRow > QToolButton[popupMode="1"] {
     padding-right: 12px;
 }
 
-SARibbonButtonGroupWidget > QToolButton[popupMode="2"] {
+SARibbonButtonRow > QToolButton[popupMode="2"] {
     padding-right: 8px;
 }
 
-SARibbonButtonGroupWidget > QToolButton[popupMode="0"] {
+SARibbonButtonRow > QToolButton[popupMode="0"] {
     padding: 0 2px;
 }
 

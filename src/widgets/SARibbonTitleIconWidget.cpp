@@ -1,4 +1,4 @@
-﻿/*
+/*
  * SARibbonTitleIconWidget.cpp
  */
 #include "SARibbonTitleIconWidget.h"
@@ -11,6 +11,7 @@
 #include <QWindow>
 #include <QAction>
 #include <QDebug>
+#include "SARibbonWindowControl.h"
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
@@ -319,9 +320,7 @@ void SARibbonTitleIconWidget::setupMenuActions()
  */
 void SARibbonTitleIconWidget::onRestore()
 {
-    if (m_widget) {
-        m_widget->showNormal();
-    }
+    SA::WindowControl::restore(m_widget);
 }
 
 /**
@@ -332,22 +331,7 @@ void SARibbonTitleIconWidget::onRestore()
  */
 void SARibbonTitleIconWidget::onMove()
 {
-    if (m_widget) {
-        if (m_widget->isMaximized() || m_widget->isFullScreen()) {
-            // 最大化/全屏状态下系统不允许移动，先还原
-            m_widget->showNormal();
-            QApplication::processEvents();
-        }
-#ifdef Q_OS_WIN
-        if (WId hwnd = m_widget->winId()) {
-            // 0x0002 是键盘触发标志（同 WM_SYSCOMMAND 的 SC_MOUSEMENU 约定），
-            // 不带此标志系统会按鼠标当前位置立即开始移动
-            ::SendMessage(reinterpret_cast< HWND >(hwnd), WM_SYSCOMMAND, SC_MOVE | 0x0002, 0);
-            return;
-        }
-#endif
-        m_widget->setFocus();
-    }
+    SA::WindowControl::beginSystemMove(m_widget);
 }
 
 /**
@@ -358,20 +342,7 @@ void SARibbonTitleIconWidget::onMove()
  */
 void SARibbonTitleIconWidget::onSize()
 {
-    if (m_widget) {
-        if (m_widget->isMaximized() || m_widget->isFullScreen()) {
-            // 最大化/全屏状态下系统不允许调整尺寸，先还原
-            m_widget->showNormal();
-            QApplication::processEvents();
-        }
-#ifdef Q_OS_WIN
-        if (WId hwnd = m_widget->winId()) {
-            ::SendMessage(reinterpret_cast< HWND >(hwnd), WM_SYSCOMMAND, SC_SIZE | 0x0002, 0);
-            return;
-        }
-#endif
-        m_widget->setFocus();
-    }
+    SA::WindowControl::beginSystemSize(m_widget);
 }
 
 /**
@@ -380,9 +351,7 @@ void SARibbonTitleIconWidget::onSize()
  */
 void SARibbonTitleIconWidget::onMinimize()
 {
-    if (m_widget) {
-        m_widget->showMinimized();
-    }
+    SA::WindowControl::minimize(m_widget);
 }
 
 /**
@@ -391,13 +360,7 @@ void SARibbonTitleIconWidget::onMinimize()
  */
 void SARibbonTitleIconWidget::onMaximize()
 {
-    if (m_widget) {
-        if (m_widget->isMaximized()) {
-            m_widget->showNormal();
-        } else {
-            m_widget->showMaximized();
-        }
-    }
+    SA::WindowControl::toggleMaximize(m_widget);
 }
 
 /**
@@ -406,7 +369,5 @@ void SARibbonTitleIconWidget::onMaximize()
  */
 void SARibbonTitleIconWidget::onClose()
 {
-    if (m_widget) {
-        m_widget->close();
-    }
+    SA::WindowControl::close(m_widget);
 }

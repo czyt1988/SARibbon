@@ -32,6 +32,8 @@ sa_add_library(SARibbonCore
         SARibbonCategoryLayoutEngine.cpp
         SARibbonBarGeometryEngine.h
         SARibbonBarGeometryEngine.cpp
+        SARibbonBarRegion.h
+        SARibbonBarRegion.cpp
         SARibbonToolButtonLayout.h
         SARibbonToolButtonLayout.cpp
         "${CMAKE_BINARY_DIR}/include/SARibbonCore/SARibbonCoreConfig.h"

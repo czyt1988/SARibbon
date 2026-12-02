@@ -6,7 +6,7 @@
 #include "SARibbonQmlIconProvider.h"
 #include "SARibbonQmlPanel.h"
 #include "SARibbonQmlLayoutItemHost.h"
-#include "SARibbonQmlButtonRowHost.h"
+#include "SARibbonQmlButtonRow.h"
 #include "SARibbonQmlQuickAccessBar.h"
 #include "SARibbonQmlToolButton.h"
 #include <QDebug>
@@ -562,7 +562,7 @@ QMap< int, RibbonCategory* > RibbonActionRegistry::autoRegister(RibbonBar* bar, 
         ++tag;
     }
 
-    if (RibbonButtonRowHost* qab = bar->quickAccessBar()) {
+    if (RibbonButtonRow* qab = bar->quickAccessBar()) {
         for (int i = 0; i < qab->buttonCount(); ++i) {
             if (RibbonLayoutItemHost* item = qobject_cast< RibbonLayoutItemHost* >(qab->buttonAt(i))) {
                 fileItem(item, QuickAccessActionTag);

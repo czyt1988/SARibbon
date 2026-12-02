@@ -7,10 +7,10 @@
 /**
  * \if ENGLISH
  * @brief Window maximize/minimize buttons
- * @note There is a SARibbonButtonGroupWidget inside, its ObjectName = SASystemButtonGroup
+ * @note There is a SARibbonButtonRow inside, its ObjectName = SASystemButtonGroup
  * @details If you need qss, you can specialize:
  * @details @code
- * @details SARibbonButtonGroupWidget#SASystemButtonGroup
+ * @details SARibbonButtonRow#SASystemButtonGroup
  * @details @endcode
  * @details SARibbonSystemButtonBar's eventfilter captures mainwindow events, handles mainwindow events through eventfilter to avoid abnormal systembar position caused by user incorrectly inheriting resizeEvent
  * @details Therefore, the main window needs to install event filter
@@ -23,10 +23,10 @@
  *
  * \if CHINESE
  * @brief 窗口的最大最小化按钮
- * @note 内部有个SARibbonButtonGroupWidget，其ObjectName = SASystemButtonGroup
+ * @note 内部有个SARibbonButtonRow，其ObjectName = SASystemButtonGroup
  * @details 如果需要qss，可以进行特化处理:
  * @details @code
- * @details SARibbonButtonGroupWidget#SASystemButtonGroup
+ * @details SARibbonButtonRow#SASystemButtonGroup
  * @details @endcode
  * @details SARibbonSystemButtonBar的eventfilter捕获mainwindow的事件,通过eventerfilter来处理mainwindow的事件，避免用户错误的继承resizeEvent导致systembar的位置异常
  * @details 因此，主窗口需要安装事件过滤器

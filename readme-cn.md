@@ -1,4 +1,4 @@
-﻿# SARibbon简介
+# SARibbon简介
 
 [Click here for English](./readme.md)
 
@@ -61,7 +61,7 @@
 
     ![SARibbon最小化模式](./docs/assets/screenshot/SARibbonBar-minMode.gif)
 
-- 支持quickAccessBar（word快速菜单）和rightButtonGroup，在不同布局模式下会有不同的显示效果
+- 支持quickAccessBar（word快速菜单）和accessoryBar，在不同布局模式下会有不同的显示效果
 - 支持多种不同风格的ribbon button，普通按钮，延迟弹出菜单按钮，菜单按钮，action菜单按钮（action菜单按钮是此ribbon控件最主要解决的问题之一）
     ![SARibbon-多种不同风格的ribbon button](./docs/assets/screenshot/SARibbonBar-ribbonbutton.gif)
     具体可参阅文档：[Ribbon栏按钮布局说明](./docs/zh/use-guide/layout-of-ribbonbutton.md)

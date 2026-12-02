@@ -145,14 +145,13 @@ set(SARIBBON_HEADERS
     "${SARIBBON_SOURCE_DIR}/SARibbonApplicationButton.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonApplicationWidget.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonBar.h"
-    "${SARIBBON_SOURCE_DIR}/SARibbonBarLayout.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonBarVersionInfo.h"
-    "${SARIBBON_SOURCE_DIR}/SARibbonButtonGroupWidget.h"
+    "${SARIBBON_SOURCE_DIR}/SARibbonButtonRow.h"
+    "${SARIBBON_SOURCE_DIR}/SARibbonAccessoryBar.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonCategory.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonCategoryLayout.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonColorToolButton.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonContextCategory.h"
-    "${SARIBBON_SOURCE_DIR}/SARibbonCtrlContainer.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonCustomizeData.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonCustomizeDialog.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonCustomizeWidget.h"
@@ -162,7 +161,6 @@ set(SARIBBON_HEADERS
     "${SARIBBON_SOURCE_DIR}/SARibbonGalleryGroup.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonGalleryItem.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonGlobal.h"
-    "${SARIBBON_SOURCE_DIR}/SARibbonLineWidgetContainer.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonMainWindow.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonMdiControlsStyle.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonMenu.h"
@@ -182,6 +180,7 @@ set(SARIBBON_HEADERS
     "${SARIBBON_SOURCE_DIR}/SARibbonToolButton.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonUtil.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonWidget.h"
+    "${SARIBBON_SOURCE_DIR}/SARibbonWindowControl.h"
     "${SARIBBON_SOURCE_DIR}/SARibbonWidgetsGlobal.h"
     "${SARIBBON_COLORWIDGETS_DIR}/SAColorGridWidget.h"
     "${SARIBBON_COLORWIDGETS_DIR}/SAColorMenu.h"
@@ -209,13 +208,12 @@ set(SARIBBON_SOURCES
     "${SARIBBON_SOURCE_DIR}/SARibbonApplicationButton.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonApplicationWidget.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonBar.cpp"
-    "${SARIBBON_SOURCE_DIR}/SARibbonBarLayout.cpp"
-    "${SARIBBON_SOURCE_DIR}/SARibbonButtonGroupWidget.cpp"
+    "${SARIBBON_SOURCE_DIR}/SARibbonButtonRow.cpp"
+    "${SARIBBON_SOURCE_DIR}/SARibbonAccessoryBar.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonCategory.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonCategoryLayout.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonColorToolButton.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonContextCategory.cpp"
-    "${SARIBBON_SOURCE_DIR}/SARibbonCtrlContainer.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonCustomizeData.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonCustomizeDialog.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonCustomizeWidget.cpp"
@@ -224,7 +222,6 @@ set(SARIBBON_SOURCES
     "${SARIBBON_SOURCE_DIR}/SARibbonGallery.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonGalleryGroup.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonGalleryItem.cpp"
-    "${SARIBBON_SOURCE_DIR}/SARibbonLineWidgetContainer.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonMainWindow.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonMdiControlsStyle.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonMenu.cpp"
@@ -243,6 +240,7 @@ set(SARIBBON_SOURCES
     "${SARIBBON_SOURCE_DIR}/SARibbonToolButton.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonUtil.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonWidget.cpp"
+    "${SARIBBON_SOURCE_DIR}/SARibbonWindowControl.cpp"
     "${SARIBBON_COLORWIDGETS_DIR}/SAColorGridWidget.cpp"
     "${SARIBBON_COLORWIDGETS_DIR}/SAColorMenu.cpp"
     "${SARIBBON_COLORWIDGETS_DIR}/SAColorPaletteGridWidget.cpp"
@@ -367,8 +365,9 @@ set(GENERATED_SOURCES
     ${GENERATED_DIR}/saribbonpanelitem_wrapper.cpp
     ${GENERATED_DIR}/saribbontoolbutton_wrapper.cpp
     ${GENERATED_DIR}/saribbontabbar_wrapper.cpp
-    ${GENERATED_DIR}/saribbonbuttongroupwidget_wrapper.cpp
     ${GENERATED_DIR}/saribbonquickaccessbar_wrapper.cpp
+    ${GENERATED_DIR}/saribbonbuttonrow_wrapper.cpp
+    ${GENERATED_DIR}/saribbonaccessorybar_wrapper.cpp
     ${GENERATED_DIR}/saribboncontextcategory_wrapper.cpp
     ${GENERATED_DIR}/saribbongallery_wrapper.cpp
     ${GENERATED_DIR}/saribbongallerygroup_wrapper.cpp

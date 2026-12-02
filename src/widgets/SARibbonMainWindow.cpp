@@ -16,6 +16,7 @@
 #include <QPen>
 #include <QWindowStateChangeEvent>
 #include <QScreen>
+#include <QPointer>
 #include <QTimer>
 
 #include "SARibbonSystemButtonBar.h"
@@ -23,12 +24,12 @@
 #include "SARibbonTitleIconWidget.h"
 #if SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
 #include <QWKWidgets/widgetwindowagent.h>
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonStackedWidget.h"
 #else
 #include "SAFramelessHelper.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonTabBar.h"
 #endif
@@ -93,7 +94,7 @@ public:
 public:
     SARibbonMainWindowStyles mRibbonMainWindowStyle;
     SARibbonTheme mCurrentRibbonTheme { SARibbonTheme::RibbonThemeOffice2021Blue };
-    SARibbonSystemButtonBar* mWindowButtonGroup { nullptr };
+    QPointer< SARibbonSystemButtonBar > mWindowButtonGroup;
     bool mFrameBorderEnabled { false };  ///< 是否绘制 1px 窗口边框（默认关闭保持现行为）
     QColor mFrameBorderColor;            ///< 自定义边框颜色，无效色表示跟随主题
     bool mFrameShadowEnabled { false };  ///< 是否启用 DWM 系统阴影（仅 Windows 非 QWK 路径）
@@ -300,13 +301,19 @@ void SARibbonMainWindow::setRibbonBar(SARibbonBar* ribbon)
     if (d_ptr->isUseRibbonFrame()) {
         // 设置window按钮
         if (nullptr == d_ptr->mWindowButtonGroup) {
-            d_ptr->mWindowButtonGroup = RibbonSubElementFactory->createWindowButtonGroup(this);
+            d_ptr->mWindowButtonGroup = RibbonSubElementFactory->createWindowButtonGroup(ribbon);
             d_ptr->mWindowButtonGroup->setObjectName(QStringLiteral("objSARibbonSystemButtonBar"));
             d_ptr->mWindowButtonGroup->setIconSize(QSize(18, 18));
             // SARibbonSystemButtonBar的eventfilter捕获mainwindow的事件
             // 通过eventerfilter来处理mainwindow的事件，避免用户错误的继承resizeEvent导致systembar的位置异常
             installEventFilter(d_ptr->mWindowButtonGroup);
         } else {
+            // Re-setting the ribbon bar: the system buttons belong to the new bar
+            // now (their old parent is about to be deleted).
+            if (d_ptr->mWindowButtonGroup->parentWidget() != ribbon) {
+                d_ptr->mWindowButtonGroup->setParent(ribbon);
+                d_ptr->mWindowButtonGroup->show();
+            }
             // 避免重复 installEventFilter（Qt 文档：同一 filter 多次 install 会被调用多次）
             removeEventFilter(d_ptr->mWindowButtonGroup);
             installEventFilter(d_ptr->mWindowButtonGroup);
@@ -324,14 +331,29 @@ void SARibbonMainWindow::setRibbonBar(SARibbonBar* ribbon)
 #if SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
         auto helper = d_ptr->mFramelessHelper;
         helper->setTitleBar(ribbon);
-        // 以下这些窗口，需要允许点击
-        helper->setHitTestVisible(sysBar);                         // IMPORTANT!
-        helper->setHitTestVisible(ribbon->ribbonTabBar());         // IMPORTANT!
-        helper->setHitTestVisible(ribbon->rightButtonGroup());     // IMPORTANT!
-        helper->setHitTestVisible(ribbon->applicationButton());    // IMPORTANT!
-        helper->setHitTestVisible(ribbon->quickAccessBar());       // IMPORTANT!
+        // Region table driven: every region-managed widget must stay clickable.
+        const QList< QWidget* > hitTestWidgets = ribbon->regionHitTestWidgets();
+        for (QWidget* w : hitTestWidgets) {
+            if (w) {
+                helper->setHitTestVisible(w);  // IMPORTANT!
+            }
+        }
         helper->setHitTestVisible(ribbon->ribbonStackedWidget());  // IMPORTANT!
-        helper->setHitTestVisible(ribbon->titleIconWidget());      // IMPORTANT!
+        // The region table can change at runtime (addButtonRow / corner widgets):
+        // re-register the current set instead of freezing the initial snapshot.
+        disconnect(ribbon, &SARibbonBar::regionWidgetsChanged, this, nullptr);
+        connect(ribbon, &SARibbonBar::regionWidgetsChanged, this, [this, ribbon]() {
+            if (auto frameless = d_ptr->mFramelessHelper) {
+                for (QWidget* w : ribbon->regionHitTestWidgets()) {
+                    if (w) {
+                        frameless->setHitTestVisible(w);
+                    }
+                }
+                if (QWidget* stack = ribbon->ribbonStackedWidget()) {
+                    frameless->setHitTestVisible(stack);
+                }
+            }
+        });
 #if SARIBBON_ENABLE_SNAP_LAYOUT
         if (sysBar->closeButton()) {
             helper->setSystemButton(QWK::WindowAgentBase::Close, sysBar->closeButton());
@@ -989,21 +1011,15 @@ bool SARibbonMainWindow::nativeEvent(const QByteArray& eventType, void* message,
             ::ScreenToClient(msg->hwnd, &pt);
             const qreal dpr = devicePixelRatioF();
             const QPoint localLogical(qRound(pt.x / dpr), qRound(pt.y / dpr));
-            // 收集需要保持可点击的控件区域（语义同 QWK 路径的 setHitTestVisible 清单）
+            // 收集需要保持可点击的控件区域（语义同 QWK 路径的 setHitTestVisible 清单，
+            // 由 SARibbonBar 的区域表统一提供，新增区域自动获得命中测试）
             QList< QRect > excluded;
             SARibbonBar* rb = ribbonBar();
-            const QWidget* candidates[] = {
-                qobject_cast< QWidget* >(d_ptr->mWindowButtonGroup),
-                rb ? qobject_cast< QWidget* >(rb->quickAccessBar()) : nullptr,
-                rb ? qobject_cast< QWidget* >(rb->rightButtonGroup()) : nullptr,
-                rb ? qobject_cast< QWidget* >(rb->applicationButton()) : nullptr,
-                rb ? qobject_cast< QWidget* >(rb->titleIconWidget()) : nullptr,
-                rb ? qobject_cast< QWidget* >(rb->ribbonTabBar()) : nullptr
-            };
-            for (const QWidget* w : candidates) {
-                if (w && w->isVisible()) {
-                    excluded.append(QRect(mapFromGlobal(w->mapToGlobal(QPoint(0, 0))),
-                                          w->rect().size()));
+            if (rb) {
+                for (QWidget* w : rb->regionHitTestWidgets()) {
+                    if (w && w->isVisible()) {
+                        excluded.append(QRect(mapFromGlobal(w->mapToGlobal(QPoint(0, 0))), w->rect().size()));
+                    }
                 }
             }
             const int titleHeight = ribbonBar() ? ribbonBar()->titleBarHeight() : 0;

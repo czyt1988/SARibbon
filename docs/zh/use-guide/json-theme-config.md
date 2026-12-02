@@ -441,7 +441,7 @@ SA::applyRibbonTheme(this, ribbonBar(), SARibbonTheme::RibbonThemeOffice2021Blue
 |------|-----|-----------|----------|
 | `accent` | `#e3e6e8` | `SARibbonBar`、`SARibbonApplicationWidget` | Ribbon栏背景、应用程序菜单背景 |
 | `content-bg` | `#ffffff` | `SARibbonCategory` | Category背景 |
-| `text-color` | `#444444` | `SARibbonToolButton`、`SARibbonButtonGroupWidget > QToolButton`、`SARibbonMenu` 等 | 所有正文文字 |
+| `text-color` | `#444444` | `SARibbonToolButton`、`SARibbonButtonRow > QToolButton`、`SARibbonMenu` 等 | 所有正文文字 |
 | `subtitle` | `#666666` | `SARibbonPanelLabel` | 面板标题标签 |
 
 **fixed（平面颜色）：**
@@ -451,9 +451,9 @@ SA::applyRibbonTheme(this, ribbonBar(), SARibbonTheme::RibbonThemeOffice2021Blue
 | `white` | `#ffffff` | `SARibbonTabBar::tab:selected`（background）、`SARibbonGalleryViewport`、`SARibbonToolButton` | 白色背景 |
 | `black` | `#000000` | `SARibbonTabBar::tab:selected`（color）、`SARibbonToolButton:hover`（color） | 选中/悬停时的黑色文字 |
 | `hover-bg` | `#fdeeb3` | 大多数按钮、工具按钮、按钮组的 `:hover` 伪状态 | 悬停背景（金黄色） |
-| `hover-border` | `#ffd700` | `SARibbonButtonGroupWidget > QToolButton:pressed/checked` 边框 | 悬停/按下边框 |
+| `hover-border` | `#ffd700` | `SARibbonButtonRow > QToolButton:pressed/checked` 边框 | 悬停/按下边框 |
 | `tab-hover-border` | `#ecbc3d` | `SARibbonTabBar::tab:hover:!selected` 边框 | Tab悬停边框 |
-| `border-color` | `#c0c2c4` | `SARibbonPanel > SARibbonButtonGroupWidget`、`SARibbonPanel > QLineEdit`、`SARibbonPanel > QComboBox` | 面板和输入框的边框颜色 |
+| `border-color` | `#c0c2c4` | `SARibbonPanel > SARibbonButtonRow`、`SARibbonPanel > QLineEdit`、`SARibbonPanel > QComboBox` | 面板和输入框的边框颜色 |
 | `separator` | `#bec0c2` | `SARibbonSeparatorWidget` | 分隔线颜色 |
 | `focus-border` | `#fcbf21` | `SARibbonToolButton:focus` | 焦点环边框 |
 | `focus-bg` | `#fcd364` | `SARibbonToolButton:focus`（background） | 焦点背景 |
@@ -461,7 +461,7 @@ SA::applyRibbonTheme(this, ribbonBar(), SARibbonTheme::RibbonThemeOffice2021Blue
 | `selection-bg` | `#9bbbf7` | `SARibbonPanel > QLineEdit`、`SARibbonPanel > QComboBox:editable` | 文本选中高亮 |
 | `menu-bg` | `#fcfcfc` | `SARibbonMenu` | 菜单背景 |
 | `menu-border` | `#8492a6` | `SARibbonMenu` | 菜单边框 |
-| `menu-btn-hover` | `#ffe580` | `SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:hover` | 菜单按钮弹出悬停 |
+| `menu-btn-hover` | `#ffe580` | `SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:hover` | 菜单按钮弹出悬停 |
 | `scroll-border` | `#c5d2e0` | `SARibbonCategoryScrollButton` | Category滚动按钮边框 |
 | `sys-button-hover` | `#f5f6f6` | `#SAMinimizeWindowButton:hover`、`#SAMaximizeWindowButton:hover`、`SARibbonCategoryScrollButton:hover` | 系统按钮悬停 |
 | `sys-button-pressed` | `#cacacb` | `#SAMinimizeWindowButton:pressed` | 系统按钮按下 |

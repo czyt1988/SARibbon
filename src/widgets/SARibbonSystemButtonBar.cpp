@@ -11,7 +11,9 @@
 #include "SARibbonMainWindow.h"
 #include "SARibbonWidget.h"
 #include "SARibbonBar.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonButtonRow.h"
+#include "SARibbonElementManager.h"
+#include "SARibbonWindowControl.h"
 #include "SARibbonUtil.h"
 
 // 为了避免使用此框架的app设置了全局的qpushbutton 的 qss样式影响此按钮，定义了一个类
@@ -32,12 +34,12 @@ public:
     int mWindowButtonWidth { 35 };
     int mTitleBarHeight { 28 };
     Qt::WindowFlags mFlags { Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint };
-    SARibbonButtonGroupWidget* mButtonGroup;
+    SARibbonButtonRow* mButtonGroup;
 
 public:
     PrivateData(SARibbonSystemButtonBar* p) : q_ptr(p)
     {
-        mButtonGroup = new SARibbonButtonGroupWidget(p);
+        mButtonGroup = RibbonSubElementFactory->createButtonRow(p);
         mButtonGroup->setObjectName("SASystemButtonGroup");
     }
 
@@ -51,7 +53,7 @@ public:
                 buttonMinimize->deleteLater();
                 buttonMinimize = nullptr;
             }
-            buttonMinimize = new SARibbonSystemToolButton(par);
+            buttonMinimize = RibbonSubElementFactory->createRibbonSystemToolButton(par);
             buttonMinimize->setObjectName(QStringLiteral("SAMinimizeWindowButton"));
             buttonMinimize->setFocusPolicy(Qt::NoFocus);  // 避免铺抓到
             buttonMinimize->show();
@@ -76,7 +78,7 @@ public:
                 buttonMaximize->deleteLater();
                 buttonMaximize = nullptr;
             }
-            buttonMaximize = new SARibbonSystemToolButton(par);
+            buttonMaximize = RibbonSubElementFactory->createRibbonSystemToolButton(par);
             buttonMaximize->setObjectName(QStringLiteral("SAMaximizeWindowButton"));
             buttonMaximize->setCheckable(true);
             buttonMaximize->setFocusPolicy(Qt::NoFocus);  // 避免铺抓到
@@ -103,7 +105,7 @@ public:
                 buttonClose->deleteLater();
                 buttonClose = nullptr;
             }
-            buttonClose = new SARibbonSystemToolButton(par);
+            buttonClose = RibbonSubElementFactory->createRibbonSystemToolButton(par);
             buttonClose->setObjectName(QStringLiteral("SACloseWindowButton"));
             buttonClose->setFocusPolicy(Qt::NoFocus);  // 避免铺抓到
             // buttonClose->setFlat(true);
@@ -223,18 +225,9 @@ public:
         if (th != par->height()) {
             par->setWindowTitleHeight(th);
         }
-        QRect fr         = mainWindow->geometry();
-        QSize wgSizeHint = par->sizeHint();
-        if (SA::saIsRTL()) {
-            par->setGeometry(0, 0, wgSizeHint.width(), wgSizeHint.height());
-        } else {
-            par->setGeometry(fr.width() - wgSizeHint.width(), 0, wgSizeHint.width(), wgSizeHint.height());
-        }
-        // 把设置好的尺寸给 ribbonbar
-        if (ribbonBar) {
-            ribbonBar->setSystemButtonGroupSize(par->size());
-        }
-        // 显式重算内部按钮几何，不依赖 resizeEvent 的隐式触发
+        // S4: the system button bar is a normal region entry owned by SARibbonBar
+        // (title row trailing, always last); it no longer positions itself nor
+        // feeds its size back to the bar.
         resizeElement(par->size());
     }
 
@@ -1102,9 +1095,7 @@ void SARibbonSystemButtonBar::changeEvent(QEvent* e)
  */
 void SARibbonSystemButtonBar::closeWindow()
 {
-    if (parentWidget()) {
-        parentWidget()->close();
-    }
+    SA::WindowControl::close(window());
 }
 
 /**
@@ -1118,9 +1109,7 @@ void SARibbonSystemButtonBar::closeWindow()
  */
 void SARibbonSystemButtonBar::minimizeWindow()
 {
-    if (parentWidget()) {
-        parentWidget()->showMinimized();
-    }
+    SA::WindowControl::minimize(window());
 }
 
 /**
@@ -1134,13 +1123,5 @@ void SARibbonSystemButtonBar::minimizeWindow()
  */
 void SARibbonSystemButtonBar::maximizeWindow()
 {
-    QWidget* par = parentWidget();
-
-    if (par) {
-        if (par->isMaximized()) {
-            par->showNormal();
-        } else {
-            par->showMaximized();
-        }
-    }
+    SA::WindowControl::toggleMaximize(window());
 }

@@ -3,6 +3,7 @@
 #include "SARibbonCategory.h"
 #include "SARibbonContextCategory.h"
 #include "SARibbonGlobal.h"
+#include <SARibbonCore/SARibbonBarRegion.h>
 #include <QMenuBar>
 #include <QScopedPointer>
 #include <QVariant>
@@ -11,8 +12,9 @@ class QAction;
 class QAbstractButton;
 class SARibbonElementFactory;
 class SARibbonTabBar;
-class SARibbonButtonGroupWidget;
+class SARibbonAccessoryBar;
 class SARibbonQuickAccessBar;
+class SARibbonButtonRow;
 class SARibbonStackedWidget;
 class SARibbonTitleIconWidget;
 
@@ -172,7 +174,6 @@ class SA_RIBBON_EXPORT SARibbonBar : public QMenuBar
     Q_OBJECT
     SA_RIBBON_DECLARE_PRIVATE(SARibbonBar)
     friend class SARibbonMainWindow;
-    friend class SARibbonSystemButtonBar;
     Q_PROPERTY(RibbonStyles ribbonStyle READ currentRibbonStyle WRITE setRibbonStyle NOTIFY ribbonStyleChanged)
     Q_PROPERTY(bool minimumMode READ isMinimumMode WRITE setMinimumMode NOTIFY ribbonModeChanged)
     Q_PROPERTY(bool minimumModeButton READ isMinimumModeButtonVisible WRITE showMinimumModeButton)
@@ -374,11 +375,25 @@ public:
     // Get main bar height in minimum mode
     int minimumModeMainBarHeight() const;
 
-    // Get active right button group
-    SARibbonButtonGroupWidget* activeRightButtonGroup();
+    // Get the accessory button row at the tab row trailing end
+    SARibbonAccessoryBar* accessoryBar();
 
-    // Get right button group
-    SARibbonButtonGroupWidget* rightButtonGroup();
+    // Create and attach a button row at the user segment of the region
+    SARibbonButtonRow* addButtonRow(SARibbon::Core::SARibbonBarRegion region);
+    // Attach an existing button row at the user segment of the region
+    void addButtonRow(SARibbonButtonRow* row, SARibbon::Core::SARibbonBarRegion region);
+    // Detach a button row from the bar (the row is not deleted)
+    bool removeButtonRow(SARibbonButtonRow* row);
+    // Get the user button rows attached to a region, in visual order
+    QList< SARibbonButtonRow* > buttonRows(SARibbon::Core::SARibbonBarRegion region) const;
+
+    // All widgets managed by the region table (frameless hit-test registration)
+    QList< QWidget* > regionHitTestWidgets() const;
+
+    // Get the tab bar width policy
+    SARibbon::Core::SARibbonBarTabBarScalePolicy tabBarScalePolicy() const;
+    // Set the tab bar width policy
+    void setTabBarScalePolicy(SARibbon::Core::SARibbonBarTabBarScalePolicy policy);
 
     // Get active quick access bar
     SARibbonQuickAccessBar* activeQuickAccessBar();
@@ -427,6 +442,11 @@ public:
 
     // Update ribbon geometry
     void updateRibbonGeometry();
+
+    // Recommended bar size (width from the region solver)
+    QSize sizeHint() const override;
+    // Minimum bar size (width from the region solver)
+    QSize minimumSizeHint() const override;
 
     // Get panel layout mode
     SARibbonPanel::PanelLayoutMode panelLayoutMode() const;
@@ -653,6 +673,19 @@ Q_SIGNALS:
      */
     void actionTriggered(QAction* action);
 
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the region table's widget set changes (user rows, corner widgets)
+     * @details The frameless main window re-registers its hit-test widgets on this signal.
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 区域表的控件集合变化（用户按钮排、corner widget）时发射
+     * @details 无边框主窗口在该信号里重新登记命中测试控件。
+     * \endif
+     */
+    void regionWidgetsChanged();
+
 protected:
     // Event filter
     bool eventFilter(QObject* obj, QEvent* e) override;
@@ -660,8 +693,6 @@ protected:
     int calcMinTabBarWidth() const;
     // Update category title to tab name
     void updateCategoryTitleToTabName();
-    // Set system button group size
-    void setSystemButtonGroupSize(const QSize& s);
     // Set main window styles
     void setMainWindowStyles(SARibbonMainWindowStyles s);
 protected Q_SLOTS:
@@ -704,6 +735,10 @@ private:
 protected:
     // Set ribbon main window style
     void setRibbonMainwindowStyle();
+    // Handle resize: the single geometry authority re-solves the regions
+    void resizeEvent(QResizeEvent* e) override;
+    // Schedule a relayout when a child (e.g. a corner widget) is added or removed
+    bool event(QEvent* e) override;
     // Paint event handler
     virtual void paintEvent(QPaintEvent* e) override;
     // Move event handler

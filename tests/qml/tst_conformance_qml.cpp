@@ -963,8 +963,8 @@ Item {
 
 /**
  * @brief Container suffix label + the two enableShow* strip switches
- * @details Parity check for SARibbonLineWidgetContainer::setSuffix and
- *          SARibbonCtrlContainer::setEnableShowIcon/Title: the trailing strip is
+ * @details Parity check for the removed 3.0 containers (LineWidgetContainer suffix,
+ *          CtrlContainer icon/title toggles): the trailing strip is
  *          carved out of the container (not out of the control), an unset suffix
  *          keeps the pre-suffix geometry byte-identical, and hiding a strip slot
  *          hands its width back so the control moves up.
@@ -2562,7 +2562,7 @@ Item {
             RibbonToolButton { objectName: "qabSave"; text: "Save"; iconSource: ""; proportion: Ribbon.Small }
             RibbonToolButton { objectName: "qabUndo"; text: "Undo"; proportion: Ribbon.Small }
         }
-        RibbonButtonGroup {
+        RibbonAccessoryBar {
             objectName: "rgroup"
             RibbonToolButton { objectName: "rgHelp"; text: "Help"; proportion: Ribbon.Small }
         }
@@ -2604,9 +2604,9 @@ Item {
     // ---- right group: flush against the right margin (native frame) ----
     QTRY_VERIFY(rgroup->width() > 0);
     // systemButtonStripWidth defaults to 0: no frameless system-button
-    // reservation, the group ends 1px short of the bar's right edge (widgets
-    // resizeInLooseStyle endX -= 1 parity)
-    QTRY_COMPARE(rgroup->x() + rgroup->width(), qreal(800 - 1));
+    // reservation, the group is flush with the bar's right edge (plan 08 S3/S5:
+    // the trailing region's last entry touches the border in both front ends)
+    QTRY_COMPARE(rgroup->x() + rgroup->width(), qreal(800));
     QVERIFY(help->width() > 0);
     // the group rides the TAB row in this loose (office) style — below the
     // system button strip, which only spans the title row — so declaring
@@ -2614,17 +2614,16 @@ Item {
     // endX at the bar edge; the strip only feeds the title free rect)
     QVERIFY(bar->setProperty("systemButtonStripWidth", 120));
     QTRY_COMPARE(rgroup->y(), qreal(bar->property("titleBarHeight").toInt()));
-    QTRY_COMPARE(rgroup->x() + rgroup->width(), qreal(800 - 1));
-    // compact (WPS) style: the tab row rides the title row and the group
-    // joins the title-row hosts flush at the strip edge — exactly the one
-    // place the widgets layout subtracts it under isUseRibbonFrame
+    QTRY_COMPARE(rgroup->x() + rgroup->width(), qreal(800));
+    // compact (WPS) style: the tab row rides the title row, so the group sits
+    // before the system strip with the shared 6px solver spacing
     bar->setProperty("ribbonStyle", int(SARibbonQml::RibbonEnums::RibbonStyleCompactThreeRow));
     QTRY_COMPARE(rgroup->y(), qreal(0));
-    QTRY_COMPARE(rgroup->x() + rgroup->width(), qreal(800 - 120));
+    QTRY_COMPARE(rgroup->x() + rgroup->width(), qreal(800 - 120 - 6));
     // back to loose: the group returns to the tab row's right edge
     bar->setProperty("ribbonStyle", int(SARibbonQml::RibbonEnums::RibbonStyleLooseThreeRow));
     QTRY_COMPARE(rgroup->y(), qreal(bar->property("titleBarHeight").toInt()));
-    QTRY_COMPARE(rgroup->x() + rgroup->width(), qreal(800 - 1));
+    QTRY_COMPARE(rgroup->x() + rgroup->width(), qreal(800));
 
     // ---- the embedded quick access button is clickable ----
     QSignalSpy clickedSpy(save, SIGNAL(clicked()));
@@ -2636,7 +2635,7 @@ Item {
 /**
  * @brief Single-choice behavior of the title-row button containers
  * @details The widgets side gets this for free from QActionGroup; the QML side
- *          has no action bridge, so RibbonButtonRowHost implements it. Covers
+ *          has no action bridge, so RibbonButtonRow implements it. Covers
  *          the default (quick access bar stays multi-choice), the exclusive
  *          right group, the checkedButton() accessor, the absence of a signal
  *          storm on untouched siblings, and the QActionGroup rule that turning
@@ -2664,7 +2663,7 @@ Item {
             RibbonToolButton { objectName: "qa1"; text: "One"; checkable: true; proportion: Ribbon.Small }
             RibbonToolButton { objectName: "qa2"; text: "Two"; checkable: true; proportion: Ribbon.Small }
         }
-        RibbonButtonGroup {
+        RibbonAccessoryBar {
             objectName: "rgroup"
             exclusive: true
             RibbonToolButton { objectName: "rb1"; text: "A"; checkable: true; proportion: Ribbon.Small }
@@ -2790,7 +2789,7 @@ Item {
             RibbonToolButton { objectName: "qaLarge"; text: "Big"; iconSource: "image://stub/big"; proportion: Ribbon.Large }
             RibbonToolButton { objectName: "qaBeside"; text: "Redo"; iconSource: "image://stub/redo"; toolButtonStyle: Ribbon.TextBesideIcon }
         }
-        RibbonButtonGroup {
+        RibbonAccessoryBar {
             objectName: "rgroup"
             RibbonToolButton { objectName: "rgLarge"; text: "H"; iconSource: "image://stub/help"; proportion: Ribbon.Large }
         }
@@ -2911,7 +2910,7 @@ Item {
             RibbonToolButton { text: "Save"; iconSource: "image://stub/save" }
             RibbonToolButton { text: "Undo"; iconSource: "image://stub/undo" }
         }
-        RibbonButtonGroup {
+        RibbonAccessoryBar {
             objectName: "rgroup"
             RibbonToolButton { text: "H"; iconSource: "image://stub/help" }
         }
@@ -3254,7 +3253,7 @@ Item {
             title: "Home"
             RibbonPanel { panelTitle: "P"; RibbonToolButton { text: "A" } }
         }
-        RibbonButtonGroup {
+        RibbonAccessoryBar {
             objectName: "rightGroup"
             RibbonToolButton {
                 objectName: "collapseBtn"

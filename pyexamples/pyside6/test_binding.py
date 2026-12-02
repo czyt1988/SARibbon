@@ -84,8 +84,10 @@ def main():
             "SARibbonPanelLabel",
             "SARibbonToolButton",
             "SARibbonTabBar",
-            "SARibbonButtonGroupWidget",
+            "SARibbonButtonRow",
             "SARibbonQuickAccessBar",
+            "SARibbonAccessoryBar",
+
             "SARibbonGallery",
             "SARibbonGalleryGroup",
             "SARibbonGalleryItem",

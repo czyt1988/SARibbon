@@ -10,12 +10,14 @@
 #include "SARibbonGallery.h"
 #include "SARibbonGalleryGroup.h"
 #include "SARibbonToolButton.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonButtonRow.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonStackedWidget.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonPanelOptionButton.h"
 #include "SARibbonPanelLayout.h"
 #include "SARibbonSystemButtonBar.h"
+#include "SARibbonApplicationWidget.h"
 #include "SARibbonTitleIconWidget.h"
 
 /**
@@ -244,20 +246,20 @@ SARibbonStackedWidget* SARibbonElementFactory::createRibbonStackedWidget(SARibbo
 
 /**
  * \if ENGLISH
- * @brief Create SARibbonButtonGroupWidget
+ * @brief Create SARibbonButtonRow
  * @param parent Parent widget
- * @return SARibbonButtonGroupWidget pointer
+ * @return SARibbonButtonRow pointer
  * \endif
  *
  * \if CHINESE
- * @brief 创建SARibbonButtonGroupWidget
+ * @brief 创建SARibbonButtonRow
  * @param parent 父窗口
- * @return SARibbonButtonGroupWidget指针
+ * @return SARibbonButtonRow指针
  * \endif
  */
-SARibbonButtonGroupWidget* SARibbonElementFactory::createButtonGroupWidget(QWidget* parent)
+SARibbonButtonRow* SARibbonElementFactory::createButtonRow(QWidget* parent)
 {
-    return (new SARibbonButtonGroupWidget(parent));
+    return (new SARibbonButtonRow(parent));
 }
 
 /**
@@ -280,6 +282,24 @@ SARibbonQuickAccessBar* SARibbonElementFactory::createQuickAccessBar(QWidget* pa
 
 /**
  * \if ENGLISH
+ * @brief Create SARibbonAccessoryBar
+ * @param parent Parent widget
+ * @return SARibbonAccessoryBar pointer
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 创建SARibbonAccessoryBar
+ * @param parent 父窗口
+ * @return SARibbonAccessoryBar指针
+ * \endif
+ */
+SARibbonAccessoryBar* SARibbonElementFactory::createAccessoryBar(QWidget* parent)
+{
+    return (new SARibbonAccessoryBar(parent));
+}
+
+/**
+ * \if ENGLISH
  * @brief Create SARibbonSystemButtonBar
  * @param parent Parent widget
  * @return SARibbonSystemButtonBar pointer
@@ -294,6 +314,42 @@ SARibbonQuickAccessBar* SARibbonElementFactory::createQuickAccessBar(QWidget* pa
 SARibbonSystemButtonBar* SARibbonElementFactory::createWindowButtonGroup(QWidget* parent)
 {
     return (new SARibbonSystemButtonBar(parent));
+}
+
+/**
+ * \if ENGLISH
+ * @brief Create SARibbonSystemToolButton
+ * @param parent Parent widget
+ * @return SARibbonSystemToolButton pointer
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 创建SARibbonSystemToolButton
+ * @param parent 父窗口
+ * @return SARibbonSystemToolButton指针
+ * \endif
+ */
+SARibbonSystemToolButton* SARibbonElementFactory::createRibbonSystemToolButton(QWidget* parent)
+{
+    return (new SARibbonSystemToolButton(parent));
+}
+
+/**
+ * \if ENGLISH
+ * @brief Create SARibbonApplicationWidget
+ * @param parent Owner main window
+ * @return SARibbonApplicationWidget pointer
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 创建SARibbonApplicationWidget
+ * @param parent 所属主窗口
+ * @return SARibbonApplicationWidget指针
+ * \endif
+ */
+SARibbonApplicationWidget* SARibbonElementFactory::createRibbonApplicationWidget(SARibbonMainWindow* parent)
+{
+    return (new SARibbonApplicationWidget(parent));
 }
 
 /**

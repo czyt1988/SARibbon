@@ -3,7 +3,7 @@
 #include "SARibbonQmlCategory.h"
 #include "SARibbonQmlContextCategory.h"
 #include "SARibbonQmlQuickAccessBar.h"
-#include "SARibbonQmlButtonGroup.h"
+#include "SARibbonQmlAccessoryBar.h"
 #include "SARibbonQmlApplicationWindow.h"
 #include "SARibbonQmlShortcutMatcher.h"
 #include "SARibbonQmlTab.h"
@@ -11,6 +11,7 @@
 #include "SARibbonQmlTheme.h"
 #include "SARibbonQmlTypes.h"
 #include "SARibbonQmlWindowAgent.h"
+#include <SARibbonCore/SARibbonBarRegion.h>
 #include <SARibbonCore/SARibbonCoreUtil.h>
 #include <SARibbonCore/SARibbonThemeData.h>
 #include <QFontMetrics>
@@ -1133,10 +1134,10 @@ void RibbonBar::itemChange(ItemChange change, const ItemChangeData& data)
                 connect(qab, &RibbonQuickAccessBar::rowWidthChanged, this, [this]() { polish(); });
                 polish();
             }
-        } else if (RibbonButtonGroup* grp = qobject_cast< RibbonButtonGroup* >(data.item)) {
-            if (!mRightButtonGroup) {
-                mRightButtonGroup = grp;
-                connect(grp, &RibbonButtonGroup::rowWidthChanged, this, [this]() { polish(); });
+        } else if (RibbonAccessoryBar* grp = qobject_cast< RibbonAccessoryBar* >(data.item)) {
+            if (!mAccessoryBar) {
+                mAccessoryBar = grp;
+                connect(grp, &RibbonAccessoryBar::rowWidthChanged, this, [this]() { polish(); });
                 polish();
             }
         } else if (RibbonApplicationWindow* aw = qobject_cast< RibbonApplicationWindow* >(data.item)) {
@@ -1169,8 +1170,8 @@ void RibbonBar::itemChange(ItemChange change, const ItemChangeData& data)
         } else if (data.item == mQuickAccessBar) {
             mQuickAccessBar = nullptr;
             polish();
-        } else if (data.item == mRightButtonGroup) {
-            mRightButtonGroup = nullptr;
+        } else if (data.item == mAccessoryBar) {
+            mAccessoryBar = nullptr;
             polish();
         } else if (data.item == mApplicationWindow) {
             // a purely visual removal (the leaf's overlay presentation keeps
@@ -1214,46 +1215,82 @@ void RibbonBar::itemChange(ItemChange change, const ItemChangeData& data)
 
 void RibbonBar::placeTitleRowHosts(int titleH, int tabBarY, int tabH, int appBtnW, int systemStripW)
 {
-    if (mTabOnTitle) {
-        // compact (WPS): the tab row rides the title row and shares it with
-        // the right-side hosts (widgets resizeInCompactStyle parity) — the
-        // right button group anchors flush at the strip edge and the quick
-        // access bar joins it from the left, so the two read as one
-        // right-aligned toolbar while the tabs keep whatever strip remains
-        // after the application button
-        const int rightEdge = int(width()) - systemStripW;
-        if (mRightButtonGroup) {
-            const int w = mRightButtonGroup->rowWidth();
-            mRightButtonGroup->setPosition(QPointF(qreal(qMax(rightEdge - w, 0)), 0));
-            mRightButtonGroup->setSize(QSizeF(w, titleH));
-        }
-        if (mQuickAccessBar) {
-            const int w = mQuickAccessBar->rowWidth();
-            const int x = rightEdge - (mRightButtonGroup ? mRightButtonGroup->rowWidth() + 6 : 0) - w;
-            mQuickAccessBar->setPosition(QPointF(qreal(qMax(x, appBtnW + 8)), 0));
-            mQuickAccessBar->setSize(QSizeF(w, titleH));
-        }
-    } else {
-        // loose (office): the quick access row stays after the application
-        // button on the title row (widgets resizeInLooseStyle parity), and
-        // the right button group rides the tab row's right end — BELOW the
-        // system button strip, which only spans the title row. The strip is
-        // therefore NOT subtracted here (widgets resizeInLooseStyle keeps
-        // endX 1px short of the bar edge; the strip only feeds the title
-        // free rect), otherwise the group floats one strip-width off the
-        // right border
-        const int rightEdge = int(width()) - 1;
-        if (mQuickAccessBar) {
-            const int x = (appBtnW > 0 ? appBtnW : 0) + 8;
-            mQuickAccessBar->setPosition(QPointF(x, 0));
-            mQuickAccessBar->setSize(QSizeF(mQuickAccessBar->rowWidth(), titleH));
-        }
-        if (mRightButtonGroup) {
-            const int w = mRightButtonGroup->rowWidth();
-            mRightButtonGroup->setPosition(QPointF(qreal(qMax(rightEdge - w, 0)), tabBarY));
-            mRightButtonGroup->setSize(QSizeF(w, tabH));
-        }
+    // Plan 08 S5: the QML front end builds the same core region input as the
+    // widgets front end and gets the host rectangles from the same solve(). The
+    // tab bar itself is laid out by the QML tab row (text-driven widths), so the
+    // solver runs with tabBarVisible=false and only places the title-row hosts.
+    using Engine = SARibbon::Core::SARibbonBarRegionLayoutEngine;
+    using Region = SARibbon::Core::SARibbonBarRegion;
+
+    Engine::Input input;
+    input.barRect        = QRect(0, 0, int(width()), tabBarY + tabH);
+    input.border         = QMargins(0, 0, 0, 0);
+    input.tabsOnTitleRow = mTabOnTitle;
+    // NOTE: the QML leaf below still lays out the application button, tab row and
+    // window buttons in LTR coordinates (the bar-level RTL completion is a
+    // separate task). Mirroring only the hosts here would overlap those LTR
+    // elements, so the QML front end keeps the pre-S5 all-LTR placement until the
+    // leaf itself becomes direction-aware.
+    input.rightToLeft    = false;
+    input.titleRowHeight = titleH;
+    input.tabRowHeight   = tabH;
+    input.spacing        = 6;
+    input.verticalInset  = 0;
+    input.tabBarVisible  = false;
+
+    auto makeItem = [](int width, int rowSpan = 1) {
+        Engine::Item item;
+        item.size    = QSize(qMax(width, 0), 0);
+        item.rowSpan = rowSpan;
+        return item;
+    };
+
+    QVector< QQuickItem* > titleLeadingItems;
+    QVector< QQuickItem* > tabTrailingItems;
+    QVector< QQuickItem* > titleTrailingItems;
+
+    if (appBtnW > 0) {
+        // The application button is painted by the leaf, not a QQuickItem host:
+        // a synthetic entry reserves its width (rowSpan=2, like the widgets
+        // vertically expanded application button).
+        input.items[ int(Region::TitleRowLeading) ].append(makeItem(appBtnW, 2));
+        titleLeadingItems.append(nullptr);
     }
+    if (mQuickAccessBar && !mTabOnTitle) {
+        input.items[ int(Region::TitleRowLeading) ].append(makeItem(mQuickAccessBar->rowWidth()));
+        titleLeadingItems.append(mQuickAccessBar);
+    }
+    if (mQuickAccessBar && mTabOnTitle) {
+        input.items[ int(Region::TabRowTrailing) ].append(makeItem(mQuickAccessBar->rowWidth()));
+        tabTrailingItems.append(mQuickAccessBar);
+    }
+    if (mAccessoryBar) {
+        input.items[ int(Region::TabRowTrailing) ].append(makeItem(mAccessoryBar->rowWidth()));
+        tabTrailingItems.append(mAccessoryBar);
+    }
+    if (systemStripW > 0) {
+        // The frameless window buttons are painted by the leaf; the strip width
+        // is the region entry (replaces the bare integer reservation).
+        input.items[ int(Region::TitleRowTrailing) ].append(makeItem(systemStripW));
+        titleTrailingItems.append(nullptr);
+    }
+
+    const Engine::Output output = Engine::solve(input);
+    auto apply = [](const QVector< QQuickItem* >& hostItems, const QVector< QRect >& rects) {
+        const int count = qMin(hostItems.size(), rects.size());
+        for (int i = 0; i < count; ++i) {
+            QQuickItem* host = hostItems.at(i);
+            if (!host) {
+                continue;
+            }
+            const QRect& rect = rects.at(i);
+            host->setPosition(QPointF(rect.x(), rect.y()));
+            host->setSize(QSizeF(rect.width(), rect.height()));
+        }
+    };
+    apply(titleLeadingItems, output.itemRects[ int(Region::TitleRowLeading) ]);
+    apply(tabTrailingItems, output.itemRects[ int(Region::TabRowTrailing) ]);
+    apply(titleTrailingItems, output.itemRects[ int(Region::TitleRowTrailing) ]);
 }
 
 void RibbonBar::updatePolish()
@@ -1397,8 +1434,8 @@ void RibbonBar::syncHitTestVisible()
     if (mQuickAccessBar) {
         mWindowAgent->setHitTestVisible(mQuickAccessBar);
     }
-    if (mRightButtonGroup) {
-        mWindowAgent->setHitTestVisible(mRightButtonGroup);
+    if (mAccessoryBar) {
+        mWindowAgent->setHitTestVisible(mAccessoryBar);
     }
     if (QQuickItem* leaf = qmlLeaf()) {
         // leaf-internal interactive zones, marked by objectName in RibbonBar.qml
@@ -1479,9 +1516,13 @@ void RibbonBar::relayout()
     // row the strip spans, while the loose tab row sits below the strip and
     // must run to the bar's right edge (native frame: 0 anyway)
     int reservedRight = 4 + (mTabOnTitle ? 0 : 1)
-                        + (mRightButtonGroup ? mRightButtonGroup->rowWidth() : 0);
+                        + (mAccessoryBar ? mAccessoryBar->rowWidth() : 0);
     if (mTabOnTitle) {
-        reservedRight += mSystemButtonStripWidth;
+        // Solver trailing order is [qab, accessory, system strip] with one 6px
+        // spacing between adjacent entries; reserve both gaps.
+        if (mSystemButtonStripWidth > 0) {
+            reservedRight += 6 + mSystemButtonStripWidth;
+        }
         if (mQuickAccessBar) {
             reservedRight += mQuickAccessBar->rowWidth() + 6;
         }
@@ -1604,7 +1645,11 @@ void RibbonBar::relayout()
     //    row and the right group sit on the title row
     placeTitleRowHosts(titleH, tabBarY, tabH, appBtnW, mSystemButtonStripWidth);
     SARibbon::Core::SARibbonBarGeometryEngine::TitleRectInput input;
-    input.isRTL               = SA::saIsRTL();
+    // The QML leaf lays out the application button, tab row and window buttons in
+    // LTR coordinates; the host placement above is pinned to LTR for the same
+    // reason, so the title band must stay LTR too (otherwise the title text lands
+    // on the application button or gets a negative width).
+    input.isRTL               = false;
     input.isCompactStyle      = false;
     input.ribbonWidth         = int(width());
     input.border              = QMargins(0, 0, 0, 0);

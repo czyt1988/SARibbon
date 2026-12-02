@@ -26,6 +26,7 @@
 #include "../../src/core/SARibbonPanelLayoutEngine.cpp"
 #include "../../src/core/SARibbonCategoryLayoutEngine.cpp"
 #include "../../src/core/SARibbonBarGeometryEngine.cpp"
+#include "../../src/core/SARibbonBarRegion.cpp"
 #include "../../src/core/SARibbonToolButtonLayout.cpp"
 
 #ifdef _MSC_VER

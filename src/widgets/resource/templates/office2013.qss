@@ -46,26 +46,26 @@ SARibbonPanel {
     color: {{subtitle}};
 }
 
-/* SARibbonButtonGroupWidget下按钮设置*/
-SARibbonButtonGroupWidget > QToolButton {
+/* SARibbonButtonRow下按钮设置*/
+SARibbonButtonRow > QToolButton {
     color: {{text-color}};
 }
 /* hover 状态 */
-SARibbonButtonGroupWidget > QToolButton:hover {
+SARibbonButtonRow > QToolButton:hover {
     background-color: {{content-hover-bg}};
 }
-SARibbonButtonGroupWidget > QToolButton:pressed {
+SARibbonButtonRow > QToolButton:pressed {
     border: 1px solid {{hover-border}};
     background-color: {{content-pressed-bg}};
 }
-SARibbonButtonGroupWidget > QToolButton:checked {
+SARibbonButtonRow > QToolButton:checked {
     background-color: {{content-checked-bg}};
 }
 /*MenuButtonPopup*/
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:hover {
+SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:hover {
     background-color: {{content-pressed-bg}};
 }
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:pressed {
+SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:pressed {
     background-color: {{content-pressed-bg}};
 }
 
@@ -80,7 +80,7 @@ SARibbonPanelLabel {
     color: {{subtitle}};
 }
 
-SARibbonPanel > SARibbonButtonGroupWidget {
+SARibbonPanel > SARibbonButtonRow {
     border: 1px solid {{border-color}};
 }
 

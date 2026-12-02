@@ -34,13 +34,13 @@ SET(SARIBBON_HEADER_FILES
     SARibbonUtil.h
     SAFramelessHelper.h
     SARibbonActionsManager.h
-    SARibbonBarLayout.h
     SARibbonBar.h
     SARibbonCustomizeData.h
     SARibbonCustomizeDialog.h
     SARibbonCustomizeWidget.h
     SARibbonMainWindow.h
     SARibbonWidget.h
+    SARibbonWindowControl.h
     SARibbonSystemButtonBar.h
     SARibbonApplicationButton.h
     SARibbonTabBar.h
@@ -62,11 +62,10 @@ SET(SARIBBON_HEADER_FILES
     SARibbonGalleryItem.h
     SARibbonElementFactory.h
     SARibbonElementManager.h
-    SARibbonButtonGroupWidget.h
+    SARibbonButtonRow.h
+    SARibbonAccessoryBar.h
     SARibbonStackedWidget.h
     SARibbonQuickAccessBar.h
-    SARibbonCtrlContainer.h
-    SARibbonLineWidgetContainer.h
     SARibbonColorToolButton.h
     SARibbonApplicationWidget.h
     SARibbonTitleIconWidget.h
@@ -79,13 +78,13 @@ SET(SARIBBON_SOURCE_FILES
     SAFramelessHelper.cpp
     SARibbonActionsManager.cpp
     SARibbonMdiControlsStyle.cpp
-    SARibbonBarLayout.cpp
     SARibbonBar.cpp
     SARibbonCustomizeData.cpp
     SARibbonCustomizeDialog.cpp
     SARibbonCustomizeWidget.cpp
     SARibbonMainWindow.cpp
     SARibbonWidget.cpp
+    SARibbonWindowControl.cpp
     SARibbonSystemButtonBar.cpp
     SARibbonApplicationButton.cpp
     SARibbonTabBar.cpp
@@ -106,11 +105,10 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonGalleryItem.cpp
     SARibbonElementFactory.cpp
     SARibbonElementManager.cpp
-    SARibbonButtonGroupWidget.cpp
+    SARibbonButtonRow.cpp
+    SARibbonAccessoryBar.cpp
     SARibbonStackedWidget.cpp
     SARibbonQuickAccessBar.cpp
-    SARibbonCtrlContainer.cpp
-    SARibbonLineWidgetContainer.cpp
     SARibbonColorToolButton.cpp
     SARibbonApplicationWidget.cpp
     SARibbonTitleIconWidget.cpp

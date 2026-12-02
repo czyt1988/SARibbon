@@ -191,7 +191,7 @@ ApplicationWindow {
         // right button group (widgets right bar parity): help + toggle +
         // collapse. Same toolbar rendering as the quick access bar
         // (proportion is meaningless here too)
-        RibbonButtonGroup {
+        RibbonAccessoryBar {
             RibbonToolButton {
                 text: qsTr("Help")
                 iconSource: "qrc:/icon/icon/help.svg"
@@ -841,8 +841,8 @@ ApplicationWindow {
                 }
                 RibbonControlContainer {
                     text: "SpinBox:"
-                    // trailing label after the control (widgets
-                    // SARibbonLineWidgetContainer::setSuffix parity): the strip
+                    // trailing label after the control (2.x LineWidgetContainer
+                    // setSuffix parity; that class was removed in 3.0): the strip
                     // is carved out of the container, the control keeps its width
                     suffixText: "px"
                     proportion: Ribbon.Small

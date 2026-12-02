@@ -110,3 +110,26 @@ set_target_properties(core_BarGeometryEngine PROPERTIES
     AUTOMOC ON
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
 )
+
+# Bar region placement engine (plan 08 S1): pure core, no widgets dependency.
+add_executable(core_BarRegionsSolver tst_barRegionsSolver.cpp)
+target_link_libraries(core_BarRegionsSolver PRIVATE
+    SARibbonCore
+    Qt${QT_VERSION_MAJOR}::Test
+    Qt${QT_VERSION_MAJOR}::Core
+    Qt${QT_VERSION_MAJOR}::Gui
+)
+if(NOT SARIBBON_BUILD_STATIC_LIBS)
+    add_custom_command(TARGET core_BarRegionsSolver POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:SARibbonCore> $<TARGET_FILE_DIR:core_BarRegionsSolver>
+        COMMENT "Copy SARibbonCore next to core_BarRegionsSolver"
+    )
+endif()
+add_test(NAME core_BarRegionsSolver COMMAND core_BarRegionsSolver)
+set_tests_properties(core_BarRegionsSolver PROPERTIES LABELS core TIMEOUT 120
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+set_target_properties(core_BarRegionsSolver PROPERTIES
+    AUTOMOC ON
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
+)

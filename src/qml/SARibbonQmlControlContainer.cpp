@@ -63,14 +63,14 @@ QString RibbonControlContainer::suffixText() const
 /**
  * \if ENGLISH
  * @brief Set the trailing label text drawn after the embedded control
- * @details Parity with SARibbonLineWidgetContainer::setSuffix. An empty suffix
+ * @details Parity with legacy widgets line container::setSuffix. An empty suffix
  *          reserves zero width, so the container geometry is byte-identical to
  *          the pre-suffix behaviour.
  * \endif
  *
  * \if CHINESE
  * @brief 设置画在内嵌控件之后的尾随标签文本
- * @details 对应 SARibbonLineWidgetContainer::setSuffix。空后缀占用零宽度，
+ * @details 对应 legacy widgets line container::setSuffix。空后缀占用零宽度，
  *          因此不设后缀时容器几何与引入该能力之前逐像素相同。
  * \endif
  */
@@ -187,7 +187,7 @@ bool RibbonControlContainer::isEnableShowIcon() const
 /**
  * \if ENGLISH
  * @brief Collapse the icon slot of the leading label strip
- * @details Parity with SARibbonCtrlContainer::setEnableShowIcon, which toggles
+ * @details Parity with legacy widgets control container::setEnableShowIcon, which toggles
  *          the visibility of the icon QLabel so the box layout hands the freed
  *          width to the embedded widget. Here the strip width is recomputed and
  *          the control is repositioned, which is the same net effect.
@@ -195,7 +195,7 @@ bool RibbonControlContainer::isEnableShowIcon() const
  *
  * \if CHINESE
  * @brief 收起前端标签条里的图标槽位
- * @details 对应 SARibbonCtrlContainer::setEnableShowIcon——widgets 侧切换图标
+ * @details 对应 legacy widgets control container::setEnableShowIcon——widgets 侧切换图标
  *          QLabel 的可见性，盒布局把腾出的宽度交给内嵌控件。这里改为重算标签
  *          条宽度并重新摆放 control，净效果相同。
  * \endif
@@ -220,13 +220,13 @@ bool RibbonControlContainer::isEnableShowTitle() const
 /**
  * \if ENGLISH
  * @brief Collapse the title slot of the leading label strip
- * @note Parity with SARibbonCtrlContainer::setEnableShowTitle; the text stays
+ * @note Parity with legacy widgets control container::setEnableShowTitle; the text stays
  *       readable through text() and is only kept out of the metrics.
  * \endif
  *
  * \if CHINESE
  * @brief 收起前端标签条里的标题槽位
- * @note 对应 SARibbonCtrlContainer::setEnableShowTitle；文本本身仍可由 text()
+ * @note 对应 legacy widgets control container::setEnableShowTitle；文本本身仍可由 text()
  *       读到，只是不再计入度量。
  * \endif
  */

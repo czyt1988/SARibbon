@@ -1,5 +1,7 @@
 # 架构设计文档
 
+> **3.0 区域模型（R2 / D11）**：Bar 的布局已从旧的布局类改为「四个具名区域 + `SARibbonButtonRow` + core `SARibbonBarRegionLayoutEngine::solve()`」。本文若出现旧类名/旧摆放描述，以 [契约 D11](../../../plans/3.0/00-architecture-contract.md) 与 [2.x→3.0 迁移](../compatibility/2.x-to-3.0.md) 为准。
+
 - **分层架构**: UI 控件层 / 布局管理层 / 基础设施层三层分离，职责清晰
 - **依赖方向**: 严格的自上而下依赖，下层模块不依赖上层，保证独立可测试性
 - **扩展友好**: 工厂模式 + 策略模式提供无侵入式扩展点
@@ -30,7 +32,7 @@ flowchart TB
     end
 
     subgraph LAYOUT["布局管理层 — 负责组件排列和尺寸计算"]
-        BLayout[SARibbonBarLayout]
+        BLayout[SARibbonBarRegionLayoutEngine]
         CLayout[SARibbonCategoryLayout]
         PLayout[SARibbonPanelLayout]
         BStrategy[SARibbonButtonLayoutStrategy]
@@ -94,8 +96,8 @@ UI 控件层包含所有用户可见的界面组件，按照从外到内的嵌�
 | `SARibbonToolButton` | `QToolButton` | Ribbon 按钮，支持大/小两种模式 | `SARibbonToolButton.h/.cpp` |
 | `SARibbonGallery` | `QFrame` | 下拉选择控件，类似 Office 的样式库 | `SARibbonGallery.h/.cpp` |
 | `SARibbonGalleryGroup` | `QListView` | Gallery 内的选项组 | `SARibbonGalleryGroup.h/.cpp` |
-| `SARibbonQuickAccessBar` | `SARibbonButtonGroupWidget` | 快速访问栏（保存、撤销等） | `SARibbonQuickAccessBar.h/.cpp` |
-| `SARibbonSystemButtonBar` | `SARibbonButtonGroupWidget` | 最小/最大/关闭按钮 | `SARibbonSystemButtonBar.h/.cpp` |
+| `SARibbonQuickAccessBar` | `SARibbonButtonRow` | 快速访问栏（保存、撤销等） | `SARibbonQuickAccessBar.h/.cpp` |
+| `SARibbonSystemButtonBar` | `SARibbonButtonRow` | 最小/最大/关闭按钮 | `SARibbonSystemButtonBar.h/.cpp` |
 | `SARibbonApplicationButton` | `QPushButton` | 左上角应用按钮（如 Office 的"文件"） | `SARibbonApplicationButton.h/.cpp` |
 
 ### 布局管理层
@@ -104,7 +106,7 @@ UI 控件层包含所有用户可见的界面组件，按照从外到内的嵌�
 
 | 布局类 | 管理的容器 | 核心算法 | 特殊能力 |
 |--------|-----------|---------|---------|
-| `SARibbonBarLayout` | `SARibbonBar` | 计算标题栏/标签栏/分类页的高度分配 | 支持 Loose/Compact 两种排列风格 |
+| `SARibbonBarRegionLayoutEngine` | `SARibbonBar` | 计算标题栏/标签栏/分类页的高度分配 | 支持 Loose/Compact 两种排列风格 |
 | `SARibbonCategoryLayout` | `SARibbonCategory` | 水平排列面板，计算面板间距 | 支持滚动和动画滚动 |
 | `SARibbonPanelLayout` | `SARibbonPanel` | 按大/中/小比例排列按钮 | 支持 ThreeRow/TwoRow/SingleRow 模式 |
 | `SARibbonButtonLayoutStrategy` | `SARibbonToolButton` | 计算图标/文字/指示器的绘制矩形 | 策略模式，大/小按钮分别实现 |
@@ -216,7 +218,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant Event as 窗口事件
-    participant BLayout as SARibbonBarLayout
+    participant BLayout as SARibbonBarRegionLayoutEngine
     participant TabBar as SARibbonTabBar
     participant Stacked as SARibbonStackedWidget
     participant CLayout as SARibbonCategoryLayout

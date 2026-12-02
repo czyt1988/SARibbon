@@ -1,4 +1,4 @@
-﻿#ifndef MAINWINDOW_H
+#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 #include "SARibbonMainWindow.h"
 #include <QTimer>
@@ -7,7 +7,7 @@ class SARibbonContextCategory;
 class SARibbonCustomizeWidget;
 class SARibbonActionsManager;
 class SARibbonQuickAccessBar;
-class SARibbonButtonGroupWidget;
+class SARibbonButtonRow;
 class SARibbonPanel;
 class SARibbonApplicationWidget;
 class SARibbonGalleryGroup;
@@ -113,7 +113,7 @@ private:
     void createQuickAccessBar();
 
     // Creates the right button group in the ribbon bar title area
-    void createRightButtonGroup();
+    void createaccessoryBar();
 
     // Creates window button group bar (minimize, maximize, close buttons area)
     void createWindowButtonGroupBar();

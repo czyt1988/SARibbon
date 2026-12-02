@@ -162,7 +162,7 @@ wps的方案尤其适合显示中文文本，但英文会有可能放不下，�
 | 重要功能 | Large 按钮 | 大图标+文字，一眼可见 |
 | 常用功能 | Medium 按钮 | 适中大小，在三行模式下占2行 |
 | 辅助功能 | Small 按钮 | 小图标，节省空间 |
-| 一组相关操作 | ButtonGroup | 使用 `SARibbonButtonGroupWidget` 紧密排列，如对齐按钮组 |
+| 一组相关操作 | ButtonGroup | 使用 `SARibbonButtonRow` 紧密排列，如对齐按钮组 |
 | 文字较短无菜单 | 大小搭配 | 2个Large + 3个Small 避免留白 |
 | 四字中文按钮 | 手动换行 | 使用 `\n` 强制两两换行，如 `"文件\n管理"` |
 

@@ -33,7 +33,7 @@ class RibbonCategory;
 class RibbonTab;
 class RibbonContextCategory;
 class RibbonQuickAccessBar;
-class RibbonButtonGroup;
+class RibbonAccessoryBar;
 class RibbonMenuModel;
 class RibbonApplicationWindow;
 class RibbonWindowAgent;
@@ -400,7 +400,7 @@ private:
     QVector< RibbonContextCategory* > mContexts;  ///< declared context categories
     QHash< RibbonContextCategory*, QVector< RibbonTab* > > mContextTabs;  ///< per-context page tabs (owned)
     RibbonQuickAccessBar* mQuickAccessBar = nullptr;  ///< declared quick access row (single)
-    RibbonButtonGroup* mRightButtonGroup  = nullptr;  ///< declared right group (single)
+    RibbonAccessoryBar* mAccessoryBar  = nullptr;  ///< declared right group (single)
     RibbonApplicationWindow* mApplicationWindow = nullptr;  ///< declared app window (single)
     RibbonWindowAgent* mWindowAgent = nullptr;  ///< declared frameless agent (single)
     RibbonShortcutMatcher* mShortcutMatcher = nullptr;  ///< plan-05 S5: QAction shortcut real triggering

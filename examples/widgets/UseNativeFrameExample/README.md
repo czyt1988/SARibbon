@@ -14,7 +14,7 @@ The example covers ribbon customization via `SARibbonCustomizeDialog`, action pe
 - `SARibbonQuickAccessBar` — quick access toolbar with customizable actions
 - `SARibbonCustomizeWidget` — widget for runtime ribbon customization
 - `SARibbonActionsManager` — action registration, persistence, and customization management
-- `SARibbonButtonGroupWidget` — group of related buttons in a single panel item
+- `SARibbonAccessoryBarWidget` — group of related buttons in a single panel item
 
 ## Building
 

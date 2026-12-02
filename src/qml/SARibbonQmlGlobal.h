@@ -39,7 +39,7 @@ class RibbonSeparator;
 class RibbonColorGrid;
 class RibbonColorMenu;
 class RibbonQuickAccessBar;
-class RibbonButtonGroup;
+class RibbonAccessoryBar;
 class RibbonApplicationWindow;
 }
 

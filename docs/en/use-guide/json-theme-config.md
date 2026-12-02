@@ -441,7 +441,7 @@ Map every token in `win7-default.json` to the QSS selector(s) it influences:
 |-------|-------|-----------------|----------|
 | `accent` | `#e3e6e8` | `SARibbonBar`, `SARibbonApplicationWidget` | Ribbon bar background, application menu background |
 | `content-bg` | `#ffffff` | `SARibbonCategory` | Category background |
-| `text-color` | `#444444` | `SARibbonToolButton`, `SARibbonButtonGroupWidget > QToolButton`, `SARibbonMenu`, etc. | All body text |
+| `text-color` | `#444444` | `SARibbonToolButton`, `SARibbonButtonRow > QToolButton`, `SARibbonMenu`, etc. | All body text |
 | `subtitle` | `#666666` | `SARibbonPanelLabel` | Panel title labels |
 
 **fixed (flat colors):**
@@ -451,9 +451,9 @@ Map every token in `win7-default.json` to the QSS selector(s) it influences:
 | `white` | `#ffffff` | `SARibbonTabBar::tab:selected` (background), `SARibbonGalleryViewport`, `SARibbonToolButton` | White backgrounds |
 | `black` | `#000000` | `SARibbonTabBar::tab:selected` (color), `SARibbonToolButton:hover` (color) | Black text on selected/hover |
 | `hover-bg` | `#fdeeb3` | Most `:hover` pseudo-states for buttons, tool buttons, button groups | Hover background (golden-yellow) |
-| `hover-border` | `#ffd700` | `SARibbonButtonGroupWidget > QToolButton:pressed/checked` border | Hover/pressed border |
+| `hover-border` | `#ffd700` | `SARibbonButtonRow > QToolButton:pressed/checked` border | Hover/pressed border |
 | `tab-hover-border` | `#ecbc3d` | `SARibbonTabBar::tab:hover:!selected` border | Tab hover border |
-| `border-color` | `#c0c2c4` | `SARibbonPanel > SARibbonButtonGroupWidget`, `SARibbonPanel > QLineEdit`, `SARibbonPanel > QComboBox` | Border color for panels and inputs |
+| `border-color` | `#c0c2c4` | `SARibbonPanel > SARibbonButtonRow`, `SARibbonPanel > QLineEdit`, `SARibbonPanel > QComboBox` | Border color for panels and inputs |
 | `separator` | `#bec0c2` | `SARibbonSeparatorWidget` | Separator line color |
 | `focus-border` | `#fcbf21` | `SARibbonToolButton:focus` | Focus ring border |
 | `focus-bg` | `#fcd364` | `SARibbonToolButton:focus` (background) | Focus background |
@@ -461,7 +461,7 @@ Map every token in `win7-default.json` to the QSS selector(s) it influences:
 | `selection-bg` | `#9bbbf7` | `SARibbonPanel > QLineEdit`, `SARibbonPanel > QComboBox:editable` | Text selection highlight |
 | `menu-bg` | `#fcfcfc` | `SARibbonMenu` | Menu background |
 | `menu-border` | `#8492a6` | `SARibbonMenu` | Menu border |
-| `menu-btn-hover` | `#ffe580` | `SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:hover` | Menu button popup hover |
+| `menu-btn-hover` | `#ffe580` | `SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:hover` | Menu button popup hover |
 | `scroll-border` | `#c5d2e0` | `SARibbonCategoryScrollButton` | Category scroll button border |
 | `sys-button-hover` | `#f5f6f6` | `#SAMinimizeWindowButton:hover`, `#SAMaximizeWindowButton:hover`, `SARibbonCategoryScrollButton:hover` | System button hover |
 | `sys-button-pressed` | `#cacacb` | `#SAMinimizeWindowButton:pressed` | System button pressed |

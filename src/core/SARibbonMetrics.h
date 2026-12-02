@@ -14,20 +14,20 @@ namespace Core
  * \if ENGLISH
  * @brief Metric collection and derivation for the ribbon bar (plan 02 S3)
  * @details Gathers the size constants and row-height derivations that used to
- * live inside SARibbonBarLayout::PrivateData. Core never queries any widget:
+ * live inside the removed 2.x bar layout's PrivateData. Core never queries any widget:
  * style-derived pixel metrics and the font metrics are inputs supplied by the
  * widgets adapter (v2 section 3.3), so all derivation formulas are pure
  * functions of the stored state. Formula bodies were moved verbatim from
- * SARibbonBarLayout.cpp (calcDefaultTabBarHeight / calcDefaultTitleBarHeight /
+ * the removed 2.x bar layout (calcDefaultTabBarHeight / calcDefaultTitleBarHeight /
  * calcCategoryHeight / calcMainBarHeight).
  * \endif
  *
  * \if CHINESE
  * @brief Ribbon 栏的度量收口类（计划 02 S3）
- * @details 收口原 SARibbonBarLayout::PrivateData 中的尺寸常量与行高推导。
+ * @details 收口 2.x Bar 布局类（3.0 已删除）的 PrivateData 中的尺寸常量与行高推导。
  * core 不查询任何控件：style 派生的 pixelMetric 与字体度量均由 widgets
  * 适配器作为输入传入（v2 §3.3），全部推导公式是所存状态的纯函数。
- * 公式体自 SARibbonBarLayout.cpp 纯 move（calcDefaultTabBarHeight /
+ * 公式体自 2.x Bar 布局类（3.0 已删除） 纯 move（calcDefaultTabBarHeight /
  * calcDefaultTitleBarHeight / calcCategoryHeight / calcMainBarHeight）。
  * @note 2.9.5 默认值：titleBarHeight=30、tabBarHeight=28、categoryHeight=60、
  * panelTitleHeight=15（首值会被 estimateSizeHint() 的推导结果覆写）
@@ -46,26 +46,26 @@ public:
     // PM_TabBarTabOverlap / PM_TitleBarHeight (QStyle is QtWidgets, core forbids)
     void setStylePixelMetrics(int pmTabBarBaseHeight, int pmTabBarTabHSpace, int pmTabBarTabOverlap, int pmTitleBarHeight);
 
-    // ---- derivation formulas (moved verbatim, SARibbonBarLayout.cpp) ----
+    // ---- derivation formulas (moved verbatim, the removed 2.x bar layout) ----
 
     // System tab bar height: sum of the three style pixel metrics
     int systemTabBarHeight() const;
 
-    // Calculate default tab bar height (SARibbonBarLayout.cpp calcDefaultTabBarHeight)
+    // Calculate default tab bar height (the removed 2.x bar layout calcDefaultTabBarHeight)
     int calcDefaultTabBarHeight() const;
 
-    // Calculate default title bar height (SARibbonBarLayout.cpp calcDefaultTitleBarHeight)
+    // Calculate default title bar height (the removed 2.x bar layout calcDefaultTitleBarHeight)
     int calcDefaultTitleBarHeight() const;
 
-    // Calculate category height (SARibbonBarLayout.cpp calcCategoryHeight);
+    // Calculate category height (the removed 2.x bar layout calcCategoryHeight);
     // isThreeRowStyle/isSingleRowStyle replace the ribbonBar->isXxxStyle() queries
     int calcCategoryHeight(bool isThreeRowStyle, bool isSingleRowStyle) const;
 
-    // Calculate main bar height (static pure, SARibbonBarLayout.cpp calcMainBarHeight);
+    // Calculate main bar height (static pure, the removed 2.x bar layout calcMainBarHeight);
     // minimumMode replaces the SARibbonBar::RibbonMode comparison
     static int calcMainBarHeight(int tabBarHeight, int titleHeight, int categoryHeight, bool tabOnTitle, bool minimumMode);
 
-    // ---- estimate & actual (moved from SARibbonBarLayout.cpp estimateSizeHint / getActual*) ----
+    // ---- estimate & actual (moved from the removed 2.x bar layout estimateSizeHint / getActual*) ----
 
     // Recalculate the default heights from current font/style inputs
     void estimateSizeHint(bool isThreeRowStyle, bool isSingleRowStyle);

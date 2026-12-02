@@ -170,7 +170,7 @@ The following table summarizes recommended layout approaches for different scena
 | Important features | Large buttons | Large icon + text, immediately visible |
 | Common features | Medium buttons | Moderate size, occupies 2 rows in 3-row mode |
 | Auxiliary features | Small buttons | Small icons, saves space |
-| Related operations group | ButtonGroup | Use `SARibbonButtonGroupWidget` for tight grouping, e.g. alignment button group |
+| Related operations group | ButtonGroup | Use `SARibbonButtonRow` for tight grouping, e.g. alignment button group |
 | Short text without menu | Mix button sizes | 2 Large + 3 Small to avoid blank lines |
 | Four-character Chinese button | Manual line break | Use `\n` to force line breaks in pairs, e.g. `"File\nManage"` |
 

@@ -25,7 +25,7 @@ public:
 private:
     void createCategoryDesigner(SARibbonCategory* category);
     void createCategoryPreview(SARibbonCategory* category);
-    void createRightButtonGroup();
+    void createaccessoryBar();
     void createQuickAccessBar();
     void populateGallery(SARibbonGallery* gallery);
     QIcon createThemePreviewIcon(const QString& palettePath);
