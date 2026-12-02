@@ -69,6 +69,39 @@ if(TARGET SARibbonQml)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic")
 endif()
 
+# MenuButtonPopup 单按钮绘制模型的像素回归：分区悬停只是整按钮面板的裁剪填充，
+# 外框只有一份；checked 时分区边界行不得出现内部边框线。与 qml_Conformance 同环境
+# （offscreen），只断言静态 checked 态（offscreen 下 hover 不可靠）。
+if(TARGET SARibbonQml)
+    add_executable(qml_ToolButton tst_toolbutton_qml.cpp)
+    target_link_libraries(qml_ToolButton PRIVATE
+        SARibbonQml
+        SARibbonCore
+        Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Gui
+        Qt${QT_VERSION_MAJOR}::Qml
+        Qt${QT_VERSION_MAJOR}::Quick
+    )
+    # Qt5 lane: QAction lives in QtWidgets; the QML scene declares RibbonAction
+    if(QT_VERSION_MAJOR EQUAL 5)
+        target_link_libraries(qml_ToolButton PRIVATE Qt5::Widgets)
+    endif()
+    set_target_properties(qml_ToolButton PROPERTIES AUTOMOC ON)
+    if(NOT SARIBBON_BUILD_STATIC_LIBS)
+        set_target_properties(qml_ToolButton PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+        )
+    else()
+        set_target_properties(qml_ToolButton PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
+        )
+    endif()
+    add_test(NAME qml_ToolButton COMMAND qml_ToolButton)
+    set_tests_properties(qml_ToolButton PROPERTIES LABELS qml TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic")
+endif()
+
 # QML ↔ widgets 布局一致性测试：需要同时链接两个前端（core 布局算法的唯一消费者），
 # 因此仅在 widgets 目标存在时构建。
 if(TARGET SARibbonQml AND TARGET SARibbonWidgets)

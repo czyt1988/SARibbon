@@ -6,18 +6,20 @@ import SARibbon 3.0
 // SARibbonToolButton two modes: Large = icon above centered text (bottom,
 // two-line wrap), Small/Medium = icon left + elided text right. Popup modes
 // follow the host-published hit zones (geometry authority in C++):
-// - MenuButtonPopup: action zone (icon) + menu zone (text strip / arrow
-//   strip) as two separately highlighted MouseAreas
+// - MenuButtonPopup: ONE button with two hit zones (action zone = icon area /
+//   small trailing strip, menu zone = text strip / arrow strip). A hovered
+//   zone is a fill-only clip of the whole-button panel — never a second
+//   rounded panel — so the outer radius and the single 1px frame stay intact
 // - InstantPopup: the whole button opens the styled popup
 // - DelayedPopup: the whole button clicks; press-and-hold opens the popup
 // States follow the office-2021 QSS (radius 4): normal content-bg, hover
-// content-hover-bg, pressed/checked content-pressed-bg (checked adds a 1px
-// text-color border). A disabled host greys the content (opacity) and both
-// zones swallow input. The popup itself is the shared RibbonMenu leaf: it
-// renders the derived menu rows (check marks, real shortcut captions, nested
-// publishes an index path per activation, which this leaf forwards to the
-// host's activateMenuItemPath invokable (logic stays in the C++ host,
-// rendering in RibbonMenu.qml).
+// content-hover-bg, pressed/checked content-pressed-bg (checked adds ONE 1px
+// text-color frame around the whole button). A disabled host greys the content
+// (opacity) and both zones swallow input. The popup itself is the shared
+// RibbonMenu leaf: it renders the derived menu rows (check marks, real
+// shortcut captions, nested publishes an index path per activation, which
+// this leaf forwards to the host's activateMenuItemPath invokable (logic stays
+// in the C++ host, rendering in RibbonMenu.qml).
 Rectangle {
     id: root
 
@@ -61,11 +63,23 @@ Rectangle {
     // office-2021 state colors (widgets QSS SARibbonToolButton): the caption
     // keeps the theme text color in EVERY state — a hover/pressed background
     // is always a light tint of the content background, so recoloring the text
-    // with a background token made it invisible on hover
-    readonly property color stateBg: mouse.pressed ? RibbonTheme.contentPressedBg
-                                     : (mouse.containsMouse ? RibbonTheme.contentHoverBg
-                                        : (root.checked ? RibbonTheme.contentPressedBg
-                                           : (root.flat ? "transparent" : RibbonTheme.contentBg)))
+    // with a background token made it invisible on hover.
+    // Pressed is one WHOLE-button state: either hit zone is held down, or the
+    // popup is open (widgets paints the menu-open button in the pressed state).
+    readonly property bool down: mouse.pressed || menuMouse.pressed || (cppHost ? cppHost.menuVisible : false)
+    // Base panel: checked and pressed both use the pressed background; a flat
+    // title-row button stays transparent in its normal state.
+    readonly property color baseBg: root.down || root.checked ? RibbonTheme.contentPressedBg
+                                     : (root.flat ? "transparent" : RibbonTheme.contentBg)
+    // Single-zone buttons tint on hover; split buttons tint the hovered hit
+    // zone below and keep the base panel elsewhere.
+    readonly property color stateBg: root.down ? RibbonTheme.contentPressedBg
+                                     : (mouse.containsMouse && !root.split ? RibbonTheme.contentHoverBg
+                                        : root.baseBg)
+    // Split-zone tint: checked:hover keeps the checked background (office-2021
+    // QSS `:checked:hover` equals `:checked`, so the visible state does not
+    // change); an unchecked hover uses the normal hover tint.
+    readonly property color zoneHoverBg: root.checked ? RibbonTheme.contentPressedBg : RibbonTheme.contentHoverBg
     readonly property color stateText: RibbonTheme.textColor
 
     // ---- entry points the C++ host invokes (openMenu/closeMenu) ----
@@ -84,12 +98,9 @@ Rectangle {
 
     anchors.fill: parent
     radius: 4
-    // whole-button background only when there is no split (single zone)
-    color: root.split ? RibbonTheme.contentBg : root.stateBg
-    // 1px border on checked or on the keyboard focus (plan-05 S7 baseline:
-    // the tab focus must be visible; it reuses the checked border weight)
-    border.width: (root.checked && !root.split) || root.activeFocus ? 1 : 0
-    border.color: RibbonTheme.textColor
+    // ONE panel for the whole button: MenuButtonPopup only tints a hit zone on
+    // top of it (the zone fills below), it never paints a second button
+    color: root.split ? root.baseBg : root.stateBg
 
     // ---- plan-05 S7: keyboard + accessibility baseline ----
     // tab focus lands here (the leaf is the visual item; the host stays the
@@ -113,31 +124,57 @@ Rectangle {
     Accessible.checked: root.checked
     Accessible.checkable: cppHost ? cppHost.checkable : false
 
-    // ---- split-zone backgrounds (MenuButtonPopup) ----
-    Rectangle {
-        visible: root.split
+    // ---- split-zone hover tints (MenuButtonPopup) ----
+    // A MenuButtonPopup is one control with two HIT zones, not two painted
+    // buttons. Each tint is a whole-button panel clipped to its zone (exact
+    // host-published rect): the outer corners follow the root radius and the
+    // shared edge is a straight fill boundary — no border, no inner radius, no
+    // seam. The tint is suppressed while the button is pressed or the popup is
+    // open because the whole panel already carries the pressed background.
+    Item {
+        visible: root.split && !root.disabled && !root.down && mouse.containsMouse
         x: root.hitAction.x
         y: root.hitAction.y
         width: root.hitAction.width
         height: root.hitAction.height
-        radius: 4
-        color: !root.disabled && mouse.pressed ? RibbonTheme.contentPressedBg
-               : (!root.disabled && mouse.containsMouse ? RibbonTheme.contentHoverBg
-                  : (root.checked ? RibbonTheme.contentPressedBg
-                     : (root.flat ? "transparent" : RibbonTheme.contentBg)))
-        border.width: root.checked ? 1 : 0
-        border.color: RibbonTheme.textColor
+        clip: true
+        Rectangle {
+            x: -root.hitAction.x
+            y: -root.hitAction.y
+            width: root.width
+            height: root.height
+            radius: 4
+            color: root.zoneHoverBg
+        }
     }
-    Rectangle {
-        visible: root.split
+    Item {
+        visible: root.split && !root.disabled && !root.down && menuMouse.containsMouse
         x: root.hitMenu.x
         y: root.hitMenu.y
         width: root.hitMenu.width
         height: root.hitMenu.height
+        clip: true
+        Rectangle {
+            x: -root.hitMenu.x
+            y: -root.hitMenu.y
+            width: root.width
+            height: root.height
+            radius: 4
+            color: root.zoneHoverBg
+        }
+    }
+
+    // ---- ONE outer frame for the checked / keyboard-focus state ----
+    // Declared after the zone tints and before the content: the frame is the
+    // only border on screen, drawn once around the whole button. It cannot
+    // live on the root Rectangle — child items paint above their parent's
+    // border, so the split tints would cover it.
+    Rectangle {
+        anchors.fill: parent
         radius: 4
-        color: !root.disabled && menuMouse.pressed ? RibbonTheme.contentPressedBg
-               : (!root.disabled && menuMouse.containsMouse ? RibbonTheme.contentHoverBg
-                  : (root.flat ? "transparent" : RibbonTheme.contentBg))
+        color: "transparent"
+        border.width: (root.checked || root.activeFocus) ? 1 : 0
+        border.color: RibbonTheme.textColor
     }
 
     // disabled content: opacity carries the grey (no literal colors)
