@@ -8,7 +8,6 @@
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QStyleOption>
-#include <QStyleOptionFocusRect>
 #include <QStyleOptionToolButton>
 #include <QStylePainter>
 #include <QTextOption>
@@ -214,6 +213,8 @@ public:
     void updateStatusByMousePosition(const QPoint& pos);
     // 更新绘图相关的尺寸
     void updateDrawRect(const QStyleOptionToolButton& opt);
+    // 计算 MenuButtonPopup 模式下的动作区/菜单区（其余模式不参与绘制）
+    void updateSplitZoneRects();
     // 更新SizeHint
     void updateSizeHint(const QStyleOptionToolButton& opt);
     // 计算涉及到的rect尺寸
@@ -282,6 +283,8 @@ public:
     QRect mDrawIconRect;                                                             ///< 记录icon的绘制位置
     QRect mDrawTextRect;                                                             ///< 记录text的绘制位置
     QRect mDrawIndicatorArrowRect;                                                   ///< 记录IndicatorArrow的绘制位置
+    QRect mDrawActionZoneRect;                                                       ///< MenuButtonPopup 主区（点击执行默认动作）
+    QRect mDrawMenuZoneRect;                                                         ///< MenuButtonPopup 菜单区（点击弹出菜单）
     QSize mSizeHint;                                                                 ///< 保存计算好的sizehint
     int mSizeHintBaseHeight { -1 };  ///< 计算mSizeHint时依据的大按钮高度，-1表示不依赖panel几何
     QSize mLargeButtonSizeHint { 32, 32 };                                           ///< 大按钮的尺寸
@@ -324,13 +327,9 @@ SARibbonToolButton::RibbonButtonType SARibbonToolButton::PrivateData::effectiveB
  */
 void SARibbonToolButton::PrivateData::updateStatusByMousePosition(const QPoint& pos)
 {
-    bool isMouseOnSubControl(false);
-    if (SARibbonToolButton::LargeButton == effectiveButtonType()) {
-        isMouseOnSubControl = mDrawTextRect.united(mDrawIndicatorArrowRect).contains(pos);
-    } else {
-        // 小按钮模式就和普通toolbutton一样
-        isMouseOnSubControl = mDrawIndicatorArrowRect.contains(pos);
-    }
+    // 菜单区矩形在 updateDrawRect() 中随布局缓存，鼠标移动时不再重复做区域合并，
+    // 且命中的区域与绘制高亮的区域完全一致（避免“看着高亮了却点出默认动作”）
+    const bool isMouseOnSubControl = mDrawMenuZoneRect.isValid() && mDrawMenuZoneRect.contains(pos);
 
     if (mMouseOnSubControl != isMouseOnSubControl) {
         mMouseOnSubControl = isMouseOnSubControl;
@@ -367,7 +366,73 @@ void SARibbonToolButton::PrivateData::updateDrawRect(const QStyleOptionToolButto
         }
     }
     calcDrawRects(opt, mDrawIconRect, mDrawTextRect, mDrawIndicatorArrowRect, mSpacing, mIndicatorLen);
+    updateSplitZoneRects();
     mDrawRectsDirty = false;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Recompute the MenuButtonPopup action/menu zones from the cached draw rects
+ * @details A MenuButtonPopup button is one control split into two hit zones, not two
+ *          painted buttons. The menu zone is a horizontal bottom band for large buttons
+ *          (text + indicator) and a trailing vertical strip for small buttons (indicator).
+ *          The action zone is its complement. Both are full-width/full-height so the
+ *          painter can clip a single whole-button panel into each zone, which keeps one
+ *          identical outer border and avoids the seam of two separately painted panels.
+ *          An empty pair means "do not split" (no indicator, or the geometry leaves no
+ *          action zone at all).
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 根据缓存的绘制矩形重新计算 MenuButtonPopup 的动作区/菜单区
+ * @details MenuButtonPopup 是“一颗按钮、两个命中区”，而不是“两颗按钮各自绘制”。
+ *          大按钮的菜单区是底部的整宽条带（文字+指示器），小按钮的菜单区是尾部
+ *          整高的竖直条带（指示器），动作区是其余部分。两个区域都保持整颗按钮的大小，
+ *          绘制时用裁剪把同一份整按钮面板限制到各自区域，因此外框只有一份、不会出现
+ *          两个子面板拼接的接缝。两者任一为空表示不分区（没有指示器，或几何上不存在
+ *          可点击的主区）。
+ * \endif
+ */
+void SARibbonToolButton::PrivateData::updateSplitZoneRects()
+{
+    mDrawActionZoneRect = QRect();
+    mDrawMenuZoneRect   = QRect();
+    const QRect r       = q_ptr->rect();
+    if (r.isEmpty() || mDrawIndicatorArrowRect.isEmpty()) {
+        return;
+    }
+    if (SARibbonToolButton::LargeButton == effectiveButtonType()) {
+        // 大按钮：菜单区 = 文字/指示器所在的底部整宽条带，动作区 = 上方图标区
+        QRect anchor = mDrawTextRect;
+        if (!anchor.isValid()) {
+            anchor = mDrawIndicatorArrowRect;
+        }
+        if (!anchor.isValid()) {
+            return;
+        }
+        const int top = qBound(0, anchor.top(), r.height());
+        if (top <= 0 || top >= r.height()) {
+            // 文字区覆盖整颗按钮时不存在“上半部分动作区”，保持整按钮绘制
+            return;
+        }
+        mDrawActionZoneRect = QRect(0, 0, r.width(), top);
+        mDrawMenuZoneRect   = QRect(0, top, r.width(), r.height() - top);
+    } else {
+        // 小按钮：菜单区 = 指示器所在的尾部整高条带，动作区 = 其余部分
+        if (SA::saIsRTL()) {
+            const int right     = qBound(0, mDrawIndicatorArrowRect.right() + 1, r.width());
+            mDrawActionZoneRect = QRect(right, 0, r.width() - right, r.height());
+            mDrawMenuZoneRect   = QRect(0, 0, right, r.height());
+        } else {
+            const int left      = qBound(0, mDrawIndicatorArrowRect.left(), r.width());
+            mDrawActionZoneRect = QRect(0, 0, left, r.height());
+            mDrawMenuZoneRect   = QRect(left, 0, r.width() - left, r.height());
+        }
+    }
+    if (mDrawActionZoneRect.isEmpty() || mDrawMenuZoneRect.isEmpty()) {
+        mDrawActionZoneRect = QRect();
+        mDrawMenuZoneRect   = QRect();
+    }
 }
 
 /**
@@ -1705,98 +1770,93 @@ void SARibbonToolButton::paintEvent(QPaintEvent* e)
 }
 
 /**
- * @brief Paints the button's background and frame / 绘制按钮的背景和边框
+ * \if ENGLISH
+ * @brief Paint the button background and frame
+ * @details The whole control is painted as ONE button, never as two stacked buttons.
+ *          For MenuButtonPopup the action/menu zones only differ in which QStyle state
+ *          is used for their part of the SAME whole-button panel:
+ *          - the hovered zone is drawn with the hover pseudo state,
+ *          - the other zone keeps the base state (checked/normal).
+ *          Both parts are painted from a full-button QStyleOption clipped to the cached
+ *          zone rectangles, so the outer border/background is still the one belonging to
+ *          the whole control: no inner border line and no rounded seam can appear, even
+ *          when the theme gives checked/hover a visible border. Pressed (button down /
+ *          menu open) and keyboard states are always painted as one whole button.
+ *          This mirrors the MFC/QtitanRibbon split-button painting model (command area +
+ *          menu area of one control) while QSS keeps driving every color through the
+ *          regular widget pseudo states.
+ * \endif
  *
- * This function handles the special visual effects for the Ribbon style, particularly for the `MenuButtonPopup`
- * mode where the icon and text areas can have different hover states.
- *
- * 此函数处理Ribbon样式的特殊视觉效果，特别是在 `MenuButtonPopup` 模式下，图标和文字区域可以有不同的悬停状态。
+ * \if CHINESE
+ * @brief 绘制按钮背景和边框
+ * @details 整个控件始终按“一颗按钮”绘制，不会拆成上下两颗按钮。
+ *          MenuButtonPopup 模式下两个区域只在悬停时使用不同的 QStyle 状态：
+ *          - 悬停的那个区域带 hover 伪状态；
+ *          - 另一个区域保持基础状态（选中/普通）。
+ *          两份绘制都来自整颗按钮尺寸的 QStyleOption，只是被裁剪到缓存的
+ *          动作区/菜单区，因此外框和背景仍属于整颗按钮：即使主题给
+ *          checked/hover 配置了可见边框，也不会出现内部边框线和圆角拼接。
+ *          按下（按钮按下/菜单弹出）与键盘状态一律整颗按钮绘制。这与
+ *          MFC/QtitanRibbon 的分割按钮绘制模型一致（同一个控件的命令区+菜单区），
+ *          同时保证所有颜色仍由 QSS 通过控件常规伪状态驱动，无需为分区单独定义颜色。
+ * \endif
  *
  * @param p The painter to use / 用于绘制的painter
  * @param opt The style option for the tool button / 工具按钮的样式选项
  */
 void SARibbonToolButton::paintButton(QPainter& p, const QStyleOptionToolButton& opt)
 {
-    // QStyle::State_Sunken 代表按钮按下去了
-    // QStyle::State_On 代表按钮按checked
-    // QStyle::State_MouseOver 代表当前鼠标位于按钮上面
-    QStyleOption tool = opt;
-    bool autoRaise    = opt.state & QStyle::State_AutoRaise;
-    // 绘制按钮
-    if (autoRaise) {
-        // 这个是为了实现按钮点击下去后(QStyle::State_Sunken),能出现选中的状态
-        // 先绘制一个鼠标不在按钮上的状态
-        if (opt.state & QStyle::State_Sunken) {
-            tool.state &= ~QStyle::State_MouseOver;
-        }
-        style()->drawPrimitive(QStyle::PE_PanelButtonTool, &tool, &p, this);
+    SA_DC(d);
+    const bool autoRaise = opt.state & QStyle::State_AutoRaise;
+    const QStyle::PrimitiveElement panelElement =
+        autoRaise ? QStyle::PE_PanelButtonTool : QStyle::PE_PanelButtonBevel;
+
+    // 基础状态：自动凸起按钮按下时去掉 MouseOver，避免 QSS 中后出现的 :hover
+    // 规则盖住 :pressed 规则（主题里 pressed 通常写在 hover 之前）
+    QStyleOption baseOpt = opt;
+    if (autoRaise && (baseOpt.state & QStyle::State_Sunken)) {
+        baseOpt.state &= ~QStyle::State_MouseOver;
+    }
+
+    // 只有 MenuButtonPopup 且鼠标确实位于某个命中区、按钮未按下、菜单未弹出时才分区绘制；
+    // 其余状态（普通/按下/菜单弹出/键盘焦点）都是整颗按钮一次绘制完成
+    const bool isMenuPopup = (opt.subControls & QStyle::SC_ToolButton)
+                             && (opt.features & QStyleOptionToolButton::MenuButtonPopup);
+    const bool wantSplit = isMenuPopup && (opt.state & QStyle::State_MouseOver)
+                           && (opt.state & QStyle::State_Enabled) && !(opt.state & QStyle::State_Sunken)
+                           && !(opt.activeSubControls & QStyle::SC_ToolButtonMenu)
+                           && d->mDrawActionZoneRect.isValid() && d->mDrawMenuZoneRect.isValid();
+
+    if (!wantSplit) {
+        // 整颗按钮一个状态：普通 / 选中 / 按下 / 菜单弹出
+        style()->drawPrimitive(panelElement, &baseOpt, &p, this);
+        return;
+    }
+
+    // 悬停时同一份整按钮面板分两次裁剪绘制：悬停区带 hover 状态，另一个区按基础状态。
+    // 两个裁剪区域互不重叠，外框由两份绘制拼成但位置完全重合、颜色一致，
+    // 所以视觉上仍是“一颗按钮一条外框”，内部只有背景色变化，没有边框线。
+    QStyleOption actionOpt = baseOpt;
+    QStyleOption menuOpt   = baseOpt;
+    actionOpt.rect         = opt.rect;
+    menuOpt.rect           = opt.rect;
+    if (d->mMouseOnSubControl) {
+        // 鼠标在菜单区：动作区恢复基础状态，菜单区高亮
+        actionOpt.state &= ~QStyle::State_MouseOver;
     } else {
-        style()->drawPrimitive(QStyle::PE_PanelButtonBevel, &tool, &p, this);
+        // 鼠标在动作区（图标区）：菜单区恢复基础状态，动作区高亮
+        menuOpt.state &= ~QStyle::State_MouseOver;
     }
-    // 针对MenuButtonPopup的ribbon样式的特殊绘制
-    if ((opt.subControls & QStyle::SC_ToolButton) && (opt.features & QStyleOptionToolButton::MenuButtonPopup)) {
-        if (opt.state & QStyle::State_MouseOver) {                       // 鼠标在按钮上才进行绘制
-            if (!(opt.activeSubControls & QStyle::SC_ToolButtonMenu)) {  // 按钮的菜单弹出时不做处理
-                if (LargeButton == d_ptr->effectiveButtonType()) {                 // 大按钮模式
-                    if (d_ptr->mMouseOnSubControl) {                     // 此时鼠标在indecater那
-                        // 鼠标在文字区，把图标显示为正常（就是鼠标不放上去的状态）
-                        tool.rect = d_ptr->mDrawIconRect;
-                        tool.state |= (QStyle::State_Raised);  // 把图标区域显示为正常
-                        tool.state &= ~QStyle::State_MouseOver;
-                        if (autoRaise) {
-                            style()->drawPrimitive(QStyle::PE_PanelButtonTool, &tool, &p, this);
-                        } else {
-                            style()->drawPrimitive(QStyle::PE_PanelButtonBevel, &tool, &p, this);
-                        }
-                    } else {
-                        // 鼠标在图标区，把文字显示为正常
-                        if (!tool.state.testFlag(QStyle::State_Sunken)) {
-                            // State_Sunken说明此按钮正在按下，这时候，文本区域不需要绘制，只有在非按下状态才需要绘制
-                            tool.state |= (QStyle::State_Raised);  // 把图标区域显示为正常
-                            tool.state &= ~QStyle::State_MouseOver;
-                            // 文字和Indicator都显示正常
-                            tool.rect = d_ptr->mDrawTextRect.united(d_ptr->mDrawIndicatorArrowRect);
-                            if (autoRaise) {
-                                style()->drawPrimitive(QStyle::PE_PanelButtonTool, &tool, &p, this);
-                            } else {
-                                style()->drawPrimitive(QStyle::PE_PanelButtonBevel, &tool, &p, this);
-                            }
-                        }
-                    }
-                } else {                              // 小按钮模式
-                    if (d_ptr->mMouseOnSubControl) {  // 此时鼠标在indecater那
-                        // 鼠标在文字区，把图标和文字显示为正常
-                        tool.rect  = d_ptr->mDrawIconRect.united(d_ptr->mDrawTextRect);
-                        tool.state |= (QStyle::State_Raised);  // 把图标区域显示为正常
-                        tool.state &= ~QStyle::State_MouseOver;
-                        if (autoRaise) {
-                            style()->drawPrimitive(QStyle::PE_PanelButtonTool, &tool, &p, this);
-                        } else {
-                            style()->drawPrimitive(QStyle::PE_PanelButtonBevel, &tool, &p, this);
-                        }
-                    } else {
-                        // 鼠标在图标区，把文字显示为正常
-                        tool.state |= (QStyle::State_Raised);  // 把图标区域显示为正常
-                        tool.state &= ~QStyle::State_MouseOver;
-                        // 文字和Indicator都显示正常
-                        tool.rect = d_ptr->mDrawIndicatorArrowRect;
-                        if (autoRaise) {
-                            style()->drawPrimitive(QStyle::PE_PanelButtonTool, &tool, &p, this);
-                        } else {
-                            style()->drawPrimitive(QStyle::PE_PanelButtonBevel, &tool, &p, this);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    // 绘制Focus
-    //     if (opt.state & QStyle::State_HasFocus) {
-    //         QStyleOptionFocusRect fr;
-    //         fr.QStyleOption::operator=(opt);
-    //         fr.rect.adjust(d_ptr->mSpacing, d_ptr->mSpacing, -d_ptr->mSpacing, -d_ptr->mSpacing);
-    //         style()->drawPrimitive(QStyle::PE_FrameFocusRect, &fr, &p, this);
-    //     }
+
+    p.save();
+    p.setClipRect(d->mDrawActionZoneRect);
+    style()->drawPrimitive(panelElement, &actionOpt, &p, this);
+    p.restore();
+
+    p.save();
+    p.setClipRect(d->mDrawMenuZoneRect);
+    style()->drawPrimitive(panelElement, &menuOpt, &p, this);
+    p.restore();
 }
 
 /**
