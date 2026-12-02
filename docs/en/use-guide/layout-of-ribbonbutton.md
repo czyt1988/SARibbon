@@ -5,11 +5,11 @@
 - ✅ **Three button sizes**: Large(32×32)/Medium/Small(20×20), icon size auto-adapts to button mode
 - ✅ **Single-row horizontal layout**: v2.8.0 adds enableIconRightText property, icon-left text-right horizontal arrangement
 - ✅ **Binary search line-break**: Long text auto-wraps with up to 10 iterations for optimal width
-- ✅ **MenuButtonPopup vertical split**: Ribbon-specific button mode, top half executes default action, bottom pops menu
+- ✅ **MenuButtonPopup vertical zones**: Ribbon-specific button mode, top half executes default action, bottom pops menu; still painted as one button with a single outer border
 
 ---
 
-The Ribbon UI cannot be implemented with a simple `QTabBar + QToolButton` combination mainly because ribbon buttons are rendered in a special way. They differ significantly from classic menu buttons. The difference is obvious when a **menu is present**, especially in `MenuPopup` mode: classic toolbars split the button **horizontally** (icon | arrow), while **Ribbon splits it vertically** (icon on top, text + arrow at the bottom).
+The Ribbon UI cannot be implemented with a simple `QTabBar + QToolButton` combination mainly because ribbon buttons are rendered in a special way. They differ significantly from classic menu buttons. The difference is obvious when a **menu is present**, especially in `MenuPopup` mode: classic toolbars split the button **horizontally** (icon | arrow), while **Ribbon splits it vertically** (icon on top, text + arrow at the bottom). Note that the hit-zone split is not a painting split: `SARibbonToolButton` is always painted as one button — only the hovered zone is highlighted while the other keeps its base state, so the outer frame, rounded corners and checked border are painted exactly once instead of one frame per part.
 
 ![ribbon-toolbutton](../../assets/pic/ribbon-toolbutton.gif)
 
