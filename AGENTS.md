@@ -83,6 +83,8 @@ docs/en/python-guide/     ← Python绑定文档（英文）
 
 发布流程：`dev`/`dev-2.0` 上完成版本号、`changlog.md`、`.github/release-notes/vX.Y.Z.md`（中英双语）、amalgamate 合并文件后打 tag（轻量标签，沿用 `v` 前缀），再合并进 `master` 并推送；GitHub Release 发布后 `release-amalgamated` 与 `sync-gitee` 两个工作流会自动挂附件、同步 Gitee。
 
+Python 绑定的 wheel 版本不由仓库里的 `pyproject.toml` 决定：`publish-python-bindings` 工作流在构建前用 `tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"` 按 release tag 改写四个打包配置的 `[project] version`，发布前还要校验每个 wheel 的版本与 tag 一致。所以**不需要手工改 pyproject 的版本号**；本地要出包时按同一脚本写入（`--from-tag` 取当前 tag，`--check` 只校验不写）。
+
 宏基座在 `src/core/SARibbonCoreGlobal.h`（PIMPL 宏族与 `SA_RIBBON_CORE_EXPORT`），`src/widgets/SARibbonGlobal.h` 为兼容转发头（`SARibbonAlignment`/`SARibbonTheme`/`SARibbonMainWindowStyleFlag` 枚举仍在其中，待下沉 core）。
 
 ## 构建
