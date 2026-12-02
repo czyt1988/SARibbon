@@ -18,7 +18,7 @@
  *          The absolute-coordinate and screenshot goldens live in
  *          tst_barRegionGolden.cpp and only run on the Qt6 lane.
  *
- *          Pre-refactor the layout still lives in SARibbonBarLayout, which
+ *          Pre-refactor the layout still lives in the removed 2.x bar layout, which
  *          walks widgets with `QWidget::geometry().right()` as the next x, so
  *          adjacent controls share their last pixel. The non-overlap check
  *          therefore allows at most 1px of adjacency overlap for now; S3

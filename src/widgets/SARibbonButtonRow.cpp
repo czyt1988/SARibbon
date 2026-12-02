@@ -1,5 +1,6 @@
 #include "SARibbonButtonRow.h"
 #include "SARibbonToolButton.h"
+#include "SARibbonElementManager.h"
 #include <QAction>
 #include <QActionEvent>
 #include <QApplication>
@@ -67,7 +68,7 @@ public:
             }
             return w;
         }
-        SARibbonToolButton* button = new SARibbonToolButton(q_ptr);
+        SARibbonToolButton* button = RibbonSubElementFactory->createRibbonToolButton(q_ptr);
         button->setButtonType(SARibbonToolButton::SmallButton);
         button->setFocusPolicy(Qt::NoFocus);
         button->setDefaultAction(action);

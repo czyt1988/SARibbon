@@ -22,7 +22,6 @@
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonCustomizeData.h"
 #include "SARibbonToolButton.h"
-#include "SARibbonCtrlContainer.h"
 #include "colorWidgets/SAColorGridWidget.h"
 #include "colorWidgets/SAColorPaletteGridWidget.h"
 #include "SARibbonSystemButtonBar.h"
@@ -40,6 +39,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFontComboBox>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -2811,22 +2811,28 @@ void MainWindow::createContextCategoryPage1(SARibbonCategory* categoryPage)
     connect(mActionHideAction2, &QAction::triggered, this, &MainWindow::onHideAction2Triggered);
     connect(mActionHideAction4, &QAction::triggered, this, &MainWindow::onHideAction4Triggered);
 
-    SARibbonPanel* panelWidget            = categoryPage->addPanel(("widget"));
-    QSpinBox* spinBoxWidget               = new QSpinBox(this);
-    SARibbonCtrlContainer* ctrlContainer1 = new SARibbonCtrlContainer(panelWidget);
-    ctrlContainer1->setContainerWidget(spinBoxWidget);
-    ctrlContainer1->setText(tr("spinbox:"));
-    ctrlContainer1->setEnableShowIcon(false);
-    ctrlContainer1->setMaximumHeight(fontMetrics().lineSpacing() * 1.5);
-    panelWidget->addMediumWidget(ctrlContainer1);
+    SARibbonPanel* panelWidget = categoryPage->addPanel(("widget"));
+    // S6: SARibbonCtrlContainer was deleted (zero uses inside the library). The
+    // example now shows the plain-QWidget replacement: a row layout with a label.
+    QWidget* spinContainer = new QWidget(panelWidget);
+    QHBoxLayout* spinLayout = new QHBoxLayout(spinContainer);
+    spinLayout->setContentsMargins(2, 0, 2, 0);
+    spinLayout->setSpacing(4);
+    spinLayout->addWidget(new QLabel(tr("spinbox:"), spinContainer));
+    QSpinBox* spinBoxWidget = new QSpinBox(spinContainer);
+    spinLayout->addWidget(spinBoxWidget);
+    spinContainer->setMaximumHeight(fontMetrics().lineSpacing() * 1.5);
+    panelWidget->addMediumWidget(spinContainer);
 
-    QLineEdit* lineEditWidget             = new QLineEdit(this);
-    SARibbonCtrlContainer* ctrlContainer2 = new SARibbonCtrlContainer(panelWidget);
-    ctrlContainer2->setContainerWidget(lineEditWidget);
-    ctrlContainer2->setText(tr("linedit:"));
-    ctrlContainer2->setEnableShowIcon(false);
-    ctrlContainer2->setMaximumHeight(fontMetrics().lineSpacing() * 1.5);
-    panelWidget->addMediumWidget(ctrlContainer2);
+    QWidget* lineEditContainer = new QWidget(panelWidget);
+    QHBoxLayout* lineEditLayout = new QHBoxLayout(lineEditContainer);
+    lineEditLayout->setContentsMargins(2, 0, 2, 0);
+    lineEditLayout->setSpacing(4);
+    lineEditLayout->addWidget(new QLabel(tr("linedit:"), lineEditContainer));
+    QLineEdit* lineEditWidget = new QLineEdit(lineEditContainer);
+    lineEditLayout->addWidget(lineEditWidget);
+    lineEditContainer->setMaximumHeight(fontMetrics().lineSpacing() * 1.5);
+    panelWidget->addMediumWidget(lineEditContainer);
 }
 
 /**

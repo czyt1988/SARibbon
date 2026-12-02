@@ -23,6 +23,7 @@
 #include "../../src/core/SARibbonPanelLayoutEngine.cpp"
 #include "../../src/core/SARibbonCategoryLayoutEngine.cpp"
 #include "../../src/core/SARibbonBarGeometryEngine.cpp"
+#include "../../src/core/SARibbonBarRegion.cpp"
 #include "../../src/core/SARibbonToolButtonLayout.cpp"
 
 
@@ -57,13 +58,11 @@
 #include "../../src/widgets/SARibbonSystemButtonBar.cpp"
 #include "../../src/widgets/SARibbonToolButton.cpp"
 #include "../../src/widgets/SARibbonColorToolButton.cpp"
-#include "../../src/widgets/SARibbonLineWidgetContainer.cpp"
 #include "../../src/widgets/SARibbonActionsManager.cpp"
 #include "../../src/widgets/SARibbonButtonRow.cpp"
 #include "../../src/widgets/SARibbonAccessoryBar.cpp"
 #include "../../src/widgets/SARibbonStackedWidget.cpp"
 #include "../../src/widgets/SARibbonSeparatorWidget.cpp"
-#include "../../src/widgets/SARibbonCtrlContainer.cpp"
 #include "../../src/widgets/SARibbonQuickAccessBar.cpp"
 #include "../../src/widgets/SARibbonTabBar.cpp"
 #include "../../src/widgets/SARibbonMenu.cpp"
@@ -89,9 +88,9 @@
 #include "../../src/widgets/SARibbonCustomizeDialog.cpp"
 #include "../../src/widgets/SARibbonMainWindow.cpp"
 #include "../../src/widgets/SARibbonWidget.cpp"
+#include "../../src/widgets/SARibbonWindowControl.cpp"
 #include "../../src/widgets/SARibbonApplicationWidget.cpp"
 #ifdef _MSC_VER
 #pragma warning (pop)
 #pragma pop_macro ("_CRT_SECURE_NO_WARNINGS")
 #endif
-

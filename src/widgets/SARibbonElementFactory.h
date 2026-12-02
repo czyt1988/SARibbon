@@ -24,6 +24,9 @@ class SARibbonStackedWidget;
 class SARibbonQuickAccessBar;
 class SARibbonPanelOptionButton;
 class SARibbonSystemButtonBar;
+class SARibbonSystemToolButton;
+class SARibbonApplicationWidget;
+class SARibbonMainWindow;
 class SARibbonTitleIconWidget;
 class SARibbonPanelLabel;
 /**
@@ -77,6 +80,10 @@ public:
     virtual SARibbonAccessoryBar* createAccessoryBar(QWidget* parent);
     // Create SARibbonSystemButtonBar
     virtual SARibbonSystemButtonBar* createWindowButtonGroup(QWidget* parent);
+    // Create SARibbonSystemToolButton
+    virtual SARibbonSystemToolButton* createRibbonSystemToolButton(QWidget* parent);
+    // Create SARibbonApplicationWidget
+    virtual SARibbonApplicationWidget* createRibbonApplicationWidget(SARibbonMainWindow* parent);
     // Create SARibbonPanelOptionButton
     virtual SARibbonPanelOptionButton* createRibbonPanelOptionButton(SARibbonPanel* panel);
     // Create SARibbonTitleIconWidget

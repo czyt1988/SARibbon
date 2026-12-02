@@ -1,4 +1,4 @@
-﻿// core headers (real sub-directory paths; the flattened <SARibbonCore/X.h>
+// core headers (real sub-directory paths; the flattened <SARibbonCore/X.h>
 // form exists only in the build-tree sync dir / install tree)
 #include "../../src/core/SARibbonCoreGlobal.h"
 #include "../../src/core/SARibbonQt5Compat.hpp"
@@ -15,4 +15,5 @@
 #include "../../src/core/SARibbonPanelLayoutEngine.h"
 #include "../../src/core/SARibbonCategoryLayoutEngine.h"
 #include "../../src/core/SARibbonBarGeometryEngine.h"
+#include "../../src/core/SARibbonBarRegion.h"
 #include "../../src/core/SARibbonToolButtonLayout.h"

@@ -3,6 +3,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QDebug>
+#include <QHash>
 #include <QHoverEvent>
 #include <QLinearGradient>
 #include <QPainter>
@@ -123,6 +124,7 @@ public:
     };                                                                ///< explicit tab bar width policy
     bool mTabBarScalePolicyExplicit { false };                      ///< true after setTabBarScalePolicy()
     bool mDoingBarLayout { false };                                ///< re-entrancy guard for doBarLayout()
+    bool mForceCategoryStyle { false };                            ///< setRibbonStyle pushes the style to all categories exactly once
     QList< QPointer< SARibbonButtonRow > > mUserRows[ 4 ];         ///< user rows per region, visual order
 public:
     PrivateData(SARibbonBar* par) : q_ptr(par)
@@ -801,14 +803,25 @@ int SARibbonBar::PrivateData::calcCategoryInsertTabIndex(SARibbonCategory* categ
     }
     // 遍历stacked widget中在此category之前的所有widget
     // 找到最后一个当前可见（有tab）的category，插入位置为其tab索引+1
+    // O(stack + tabs): build the category -> tab index map once instead of
+    // calling tabIndexForCategory (O(tabs)) inside the stack loop.
+    QHash< const SARibbonCategory*, int > tabIndexByCategory;
+    const int tabCount = mRibbonTabBar->count();
+    tabIndexByCategory.reserve(tabCount);
+    for (int i = 0; i < tabCount; ++i) {
+        if (const SARibbonCategory* c = categoryFromTab(i)) {
+            tabIndexByCategory.insert(c, i);
+        }
+    }
     int insertPos = 0;
     for (int i = 0; i < stackIndex; ++i) {
         SARibbonCategory* c = qobject_cast< SARibbonCategory* >(mStackedContainerWidget->widget(i));
-        if (c) {
-            int tabIdx = tabIndexForCategory(c);
-            if (tabIdx >= 0) {
-                insertPos = tabIdx + 1;
-            }
+        if (!c) {
+            continue;
+        }
+        const auto it = tabIndexByCategory.constFind(c);
+        if (it != tabIndexByCategory.constEnd()) {
+            insertPos = it.value() + 1;
         }
     }
     return insertPos;
@@ -2927,6 +2940,7 @@ void SARibbonBar::setRibbonStyle(SARibbonBar::RibbonStyles v)
         ;
 #endif
     // 批量更新：所有 setter 仅设值不遍历，endUpdate 执行单次遍历 + relayout
+    d_ptr->mForceCategoryStyle = true;
     beginUpdate();
     // 执行判断——SingleRow需优先判断，因其不含ThreeRow/TwoRow位标记
     if (isSingleRowStyle(v)) {
@@ -2949,20 +2963,6 @@ void SARibbonBar::setRibbonStyle(SARibbonBar::RibbonStyles v)
         setEnableIconRightText(false);
     }
     endUpdate();  // 此处执行单次遍历 + 单次 relayout
-
-    // 批量下发的 setter 只有在属性「发生变化」时才排入 pending：如果 bar 的值早已等于目标值
-    // （典型场景：样式在 category 创建之前就设置过，插件随后才添加上下文标签），批量里什么都没做，
-    // 这些 category 会一直沿用默认值（3 行 + 文字换行）。这里再完整下发一次，保证普通标签与
-    // 上下文标签都遵守当前样式。
-    const QList< SARibbonCategory* > allCategories = findChildren< SARibbonCategory* >();
-    if (!allCategories.isEmpty()) {
-        for (SARibbonCategory* category : allCategories) {
-            applyRibbonStyleToCategory(category);
-            category->updateItemGeometry();
-        }
-        d_ptr->resetSize();
-        d_ptr->relayout();
-    }
 
     Q_EMIT ribbonStyleChanged(d_ptr->mRibbonStyle);
 }
@@ -3037,17 +3037,27 @@ void SARibbonBar::endUpdate()
     const bool hasShowPanelTitle  = d->mPendingShowPanelTitleChange;
     const bool hasPanelLayoutMode = d->mPendingPanelLayoutModeChange;
     const bool hasIconRightText   = d->mPendingIconRightTextChange;
+    // setRibbonStyle sets this flag: the style must reach every category even when
+    // the bar's property values already matched the target (the batch setters then
+    // enqueue nothing). This keeps the whole style switch to ONE category pass.
+    const bool forceCategoryStyle = d->mForceCategoryStyle;
 
     // Reset pending flags unconditionally
     d->mPendingWordWrapChange        = false;
     d->mPendingShowPanelTitleChange  = false;
     d->mPendingPanelLayoutModeChange = false;
     d->mPendingIconRightTextChange   = false;
+    d->mForceCategoryStyle           = false;
 
     // Single iteration applying all pending property changes
-    if (hasWordWrap || hasShowPanelTitle || hasPanelLayoutMode || hasIconRightText) {
-        iterateCategory([ this, hasWordWrap, hasShowPanelTitle, hasPanelLayoutMode, hasIconRightText ](
+    if (forceCategoryStyle || hasWordWrap || hasShowPanelTitle || hasPanelLayoutMode || hasIconRightText) {
+        iterateCategory([ this, forceCategoryStyle, hasWordWrap, hasShowPanelTitle, hasPanelLayoutMode, hasIconRightText ](
                             SARibbonCategory* c) -> bool {
+            if (forceCategoryStyle) {
+                applyRibbonStyleToCategory(c);
+                c->updateItemGeometry();
+                return true;
+            }
             if (hasWordWrap) {
                 c->setEnableWordWrap(isEnableWordWrap());
             }
@@ -3376,6 +3386,10 @@ void SARibbonBar::setTabOnTitle(bool on)
         return;
     }
     d->mTabsOnTitle = on;
+    // Inside a batch (setRibbonStyle) endUpdate performs the single layout pass.
+    if (d->mUpdateDepth > 0) {
+        return;
+    }
     d->resetSize();
     d->doBarLayout();
 }

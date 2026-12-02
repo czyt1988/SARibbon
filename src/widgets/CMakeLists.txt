@@ -40,6 +40,7 @@ SET(SARIBBON_HEADER_FILES
     SARibbonCustomizeWidget.h
     SARibbonMainWindow.h
     SARibbonWidget.h
+    SARibbonWindowControl.h
     SARibbonSystemButtonBar.h
     SARibbonApplicationButton.h
     SARibbonTabBar.h
@@ -65,8 +66,6 @@ SET(SARIBBON_HEADER_FILES
     SARibbonAccessoryBar.h
     SARibbonStackedWidget.h
     SARibbonQuickAccessBar.h
-    SARibbonCtrlContainer.h
-    SARibbonLineWidgetContainer.h
     SARibbonColorToolButton.h
     SARibbonApplicationWidget.h
     SARibbonTitleIconWidget.h
@@ -85,6 +84,7 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonCustomizeWidget.cpp
     SARibbonMainWindow.cpp
     SARibbonWidget.cpp
+    SARibbonWindowControl.cpp
     SARibbonSystemButtonBar.cpp
     SARibbonApplicationButton.cpp
     SARibbonTabBar.cpp
@@ -109,8 +109,6 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonAccessoryBar.cpp
     SARibbonStackedWidget.cpp
     SARibbonQuickAccessBar.cpp
-    SARibbonCtrlContainer.cpp
-    SARibbonLineWidgetContainer.cpp
     SARibbonColorToolButton.cpp
     SARibbonApplicationWidget.cpp
     SARibbonTitleIconWidget.cpp

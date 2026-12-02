@@ -6,7 +6,7 @@
 #include "SARibbonUtil.h"
 #include "SARibbonTabBar.h"
 
-class SARibbonBarLayoutRTLTest : public QObject
+class SARibbonBarRegionRTLTest : public QObject
 {
     Q_OBJECT
 
@@ -15,7 +15,7 @@ private slots:
     void testRTLLayoutMirroring();
 };
 
-void SARibbonBarLayoutRTLTest::testBarLayoutDirectionChange()
+void SARibbonBarRegionRTLTest::testBarLayoutDirectionChange()
 {
     SARibbonBar ribbonBar;
     ribbonBar.resize(800, 200);
@@ -64,7 +64,7 @@ void SARibbonBarLayoutRTLTest::testBarLayoutDirectionChange()
     QApplication::processEvents();
 }
 
-void SARibbonBarLayoutRTLTest::testRTLLayoutMirroring()
+void SARibbonBarRegionRTLTest::testRTLLayoutMirroring()
 {
     SARibbonBar ribbonBar;
     ribbonBar.resize(1000, 200);
@@ -91,6 +91,6 @@ void SARibbonBarLayoutRTLTest::testRTLLayoutMirroring()
     QApplication::setLayoutDirection(Qt::LeftToRight);
 }
 
-QTEST_MAIN(SARibbonBarLayoutRTLTest)
+QTEST_MAIN(SARibbonBarRegionRTLTest)
 
-#include "SARibbonBarLayoutRTLTest.moc"
+#include "SARibbonBarRegionRTLTest.moc"

@@ -13,6 +13,7 @@
 #include "SARibbonBar.h"
 #include "SARibbonButtonRow.h"
 #include "SARibbonElementManager.h"
+#include "SARibbonWindowControl.h"
 #include "SARibbonUtil.h"
 
 // 为了避免使用此框架的app设置了全局的qpushbutton 的 qss样式影响此按钮，定义了一个类
@@ -52,7 +53,7 @@ public:
                 buttonMinimize->deleteLater();
                 buttonMinimize = nullptr;
             }
-            buttonMinimize = new SARibbonSystemToolButton(par);
+            buttonMinimize = RibbonSubElementFactory->createRibbonSystemToolButton(par);
             buttonMinimize->setObjectName(QStringLiteral("SAMinimizeWindowButton"));
             buttonMinimize->setFocusPolicy(Qt::NoFocus);  // 避免铺抓到
             buttonMinimize->show();
@@ -77,7 +78,7 @@ public:
                 buttonMaximize->deleteLater();
                 buttonMaximize = nullptr;
             }
-            buttonMaximize = new SARibbonSystemToolButton(par);
+            buttonMaximize = RibbonSubElementFactory->createRibbonSystemToolButton(par);
             buttonMaximize->setObjectName(QStringLiteral("SAMaximizeWindowButton"));
             buttonMaximize->setCheckable(true);
             buttonMaximize->setFocusPolicy(Qt::NoFocus);  // 避免铺抓到
@@ -104,7 +105,7 @@ public:
                 buttonClose->deleteLater();
                 buttonClose = nullptr;
             }
-            buttonClose = new SARibbonSystemToolButton(par);
+            buttonClose = RibbonSubElementFactory->createRibbonSystemToolButton(par);
             buttonClose->setObjectName(QStringLiteral("SACloseWindowButton"));
             buttonClose->setFocusPolicy(Qt::NoFocus);  // 避免铺抓到
             // buttonClose->setFlat(true);
@@ -1094,9 +1095,7 @@ void SARibbonSystemButtonBar::changeEvent(QEvent* e)
  */
 void SARibbonSystemButtonBar::closeWindow()
 {
-    if (parentWidget()) {
-        parentWidget()->close();
-    }
+    SA::WindowControl::close(window());
 }
 
 /**
@@ -1110,9 +1109,7 @@ void SARibbonSystemButtonBar::closeWindow()
  */
 void SARibbonSystemButtonBar::minimizeWindow()
 {
-    if (parentWidget()) {
-        parentWidget()->showMinimized();
-    }
+    SA::WindowControl::minimize(window());
 }
 
 /**
@@ -1126,13 +1123,5 @@ void SARibbonSystemButtonBar::minimizeWindow()
  */
 void SARibbonSystemButtonBar::maximizeWindow()
 {
-    QWidget* par = parentWidget();
-
-    if (par) {
-        if (par->isMaximized()) {
-            par->showNormal();
-        } else {
-            par->showMaximized();
-        }
-    }
+    SA::WindowControl::toggleMaximize(window());
 }

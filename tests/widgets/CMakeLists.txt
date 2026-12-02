@@ -50,7 +50,7 @@ endfunction()
 # Add all tests
 add_saribbon_test(SARibbonUtilTest SARibbonUtilTest.cpp)
 add_saribbon_test(SARibbonAlignmentTest SARibbonAlignmentTest.cpp)
-add_saribbon_test(SARibbonBarLayoutRTLTest SARibbonBarLayoutRTLTest.cpp)
+add_saribbon_test(SARibbonBarRegionRTLTest SARibbonBarRegionRTLTest.cpp)
 add_saribbon_test(SARibbonCategoryLayoutRTLTest SARibbonCategoryLayoutRTLTest.cpp)
 add_saribbon_test(SARibbonPanelLayoutRTLTest SARibbonPanelLayoutRTLTest.cpp)
 add_saribbon_test(SARibbonLayoutDirectionChangeTest SARibbonLayoutDirectionChangeTest.cpp)
