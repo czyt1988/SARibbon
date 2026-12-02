@@ -11,7 +11,7 @@ class QAction;
 class QAbstractButton;
 class SARibbonElementFactory;
 class SARibbonTabBar;
-class SARibbonButtonGroupWidget;
+class SARibbonAccessoryBar;
 class SARibbonQuickAccessBar;
 class SARibbonStackedWidget;
 class SARibbonTitleIconWidget;
@@ -374,11 +374,8 @@ public:
     // Get main bar height in minimum mode
     int minimumModeMainBarHeight() const;
 
-    // Get active right button group
-    SARibbonButtonGroupWidget* activeRightButtonGroup();
-
-    // Get right button group
-    SARibbonButtonGroupWidget* rightButtonGroup();
+    // Get the accessory button row at the tab row trailing end
+    SARibbonAccessoryBar* accessoryBar();
 
     // Get active quick access bar
     SARibbonQuickAccessBar* activeQuickAccessBar();

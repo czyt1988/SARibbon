@@ -54,7 +54,7 @@ QStringList ThemeCoverageTest::keySelectors() const
              "SARibbonCategory",
              "SARibbonPanel",
              "SARibbonApplicationButton",
-             "SARibbonButtonGroupWidget" };
+             "SARibbonButtonRow" };
 }
 
 // WCAG 2.0 relative luminance

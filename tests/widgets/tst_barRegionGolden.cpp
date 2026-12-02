@@ -6,7 +6,7 @@
 #include <QTextStream>
 #include <memory>
 #include "SARibbonBar.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonCategory.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonTabBar.h"
@@ -61,7 +61,7 @@ std::unique_ptr< SARibbonBar > buildBar(const GoldenCase& c)
     bar->addCategoryPage(QStringLiteral("View"));
     bar->quickAccessBar()->addAction(new QAction(QStringLiteral("Save"), bar.get()));
     bar->quickAccessBar()->addAction(new QAction(QStringLiteral("Undo"), bar.get()));
-    bar->rightButtonGroup()->addAction(new QAction(QStringLiteral("Help"), bar.get()));
+    bar->accessoryBar()->addAction(new QAction(QStringLiteral("Help"), bar.get()));
     bar->setRibbonStyle(c.style);
     bar->resize(1000, 320);
     bar->show();
@@ -96,7 +96,7 @@ QString dumpBar(SARibbonBar* bar)
     appendWidget(s, QStringLiteral("applicationButton"), bar->applicationButton(), bar);
     appendWidget(s, QStringLiteral("quickAccessBar"), bar->quickAccessBar(), bar);
     appendWidget(s, QStringLiteral("tabBar"), bar->ribbonTabBar(), bar);
-    appendWidget(s, QStringLiteral("rightButtonGroup"), bar->rightButtonGroup(), bar);
+    appendWidget(s, QStringLiteral("accessoryBar"), bar->accessoryBar(), bar);
     s << "titleBarHeight=" << bar->titleBarHeight() << " tabBarHeight=" << bar->tabBarHeight()
       << " categoryHeight=" << bar->categoryHeight() << "\n";
     s << "minimumSizeHint=" << bar->minimumSizeHint().width() << "x" << bar->minimumSizeHint().height() << "\n";

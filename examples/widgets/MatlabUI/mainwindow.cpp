@@ -1,10 +1,11 @@
-﻿#include "mainwindow.h"
+#include "mainwindow.h"
 #if !SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
 #include "SAFramelessHelper.h"
 #endif
 #include "SARibbonApplicationButton.h"
 #include "SARibbonBar.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
+#include "SARibbonButtonRow.h"
 #include "SARibbonCategory.h"
 #include <QCheckBox>
 #include "SARibbonColorToolButton.h"
@@ -101,13 +102,13 @@ MainWindow::MainWindow(QWidget* par)
     createContextCategory();
 
     //! cn:
-    //! 创建RightButtonGroup,RightButtonGroup类似一个在右上角的工具栏，给用户放置一些快捷图标，例如关于、帮助等图标，
-    //! RightButtonGroup在SARibbonBar创建时就会构建一个默认的SARibbonButtonGroupWidget，可以通过SARibbonBar::rightButtonGroup函数获取
+    //! 创建AccessoryBar,AccessoryBar类似一个在右上角的工具栏，给用户放置一些快捷图标，例如关于、帮助等图标，
+    //! AccessoryBar在SARibbonBar创建时就会构建一个默认的SARibbonButtonRow，可以通过SARibbonBar::AccessoryBar函数获取
     //! en:
-    //! Create a RightButtonGroup, which is similar to a toolbar in the upper right corner,
-    //! providing users with shortcut icons such as About, Help, etc. RightButtonGroup will build a default SARibbonButtonGroupWidget when creating SARibbonBar,
-    //! which can be obtained through the SARibbonBar::rightButtonGroup function
-    createRightButtonGroup();
+    //! Create a AccessoryBar, which is similar to a toolbar in the upper right corner,
+    //! providing users with shortcut icons such as About, Help, etc. AccessoryBar will build a default SARibbonButtonRow when creating SARibbonBar,
+    //! which can be obtained through the SARibbonBar::AccessoryBar function
+    createaccessoryBar();
 
     //! cn:
     //! 这里演示了如何在系统窗口最小化最大化关闭按钮旁边添加其他按钮
@@ -544,18 +545,18 @@ void MainWindow::createContextCategory()
 }
 
 /**
- * @brief 创建RightButtonGroup
+ * @brief 创建AccessoryBar
  *
- * RightButtonGroup实在ribbonbar右边的工具栏，可以放置一些快捷图标
+ * AccessoryBar实在ribbonbar右边的工具栏，可以放置一些快捷图标
  * @param rightBar
  */
-void MainWindow::createRightButtonGroup()
+void MainWindow::createaccessoryBar()
 {
     SARibbonBar* ribbon = ribbonBar();
     if (!ribbon) {
         return;
     }
-    SARibbonButtonGroupWidget* rightBar = ribbon->rightButtonGroup();
+    auto* rightBar = ribbon->accessoryBar();
     QAction* actionHelp                 = createAction(tr("help"), ":/icon/icon/help.svg");
     mActionVisibleAll                   = createAction(tr("Visible"), ":/icon/icon/visible-true.svg");
     mActionVisibleAll->setCheckable(true);

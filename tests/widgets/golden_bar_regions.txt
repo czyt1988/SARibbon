@@ -5,9 +5,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
 applicationButton=0,26,40,26
-quickAccessBar=23,1,169,23
-tabBar=39,25,872,26
-rightButtonGroup=911,26,88,26
+quickAccessBar=23,1,148,23
+tabBar=39,25,886,26
+accessoryBar=925,26,74,26
 titleBarHeight=25 tabBarHeight=26 categoryHeight=82
 minimumSizeHint=0x0
 tabRects=0,0,88,26;88,0,88,26;176,0,88,26
@@ -18,12 +18,12 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
 applicationButton=982,26,40,26
-quickAccessBar=808,1,169,23
-tabBar=89,25,893,26
-rightButtonGroup=1,26,88,26
+quickAccessBar=829,1,148,23
+tabBar=75,25,907,26
+accessoryBar=1,26,74,26
 titleBarHeight=25 tabBarHeight=26 categoryHeight=82
 minimumSizeHint=0x0
-tabRects=805,0,88,26;717,0,88,26;629,0,88,26
+tabRects=819,0,88,26;731,0,88,26;643,0,88,26
 === case: loose-two-ltr
 bar=1000x110
 style=33 rtl=0 tabOnTitle=0
@@ -31,9 +31,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
 applicationButton=0,26,40,26
-quickAccessBar=23,1,169,23
-tabBar=39,25,872,26
-rightButtonGroup=911,26,88,26
+quickAccessBar=23,1,148,23
+tabBar=39,25,886,26
+accessoryBar=925,26,74,26
 titleBarHeight=25 tabBarHeight=26 categoryHeight=59
 minimumSizeHint=0x0
 tabRects=0,0,88,26;88,0,88,26;176,0,88,26
@@ -44,12 +44,12 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
 applicationButton=982,26,40,26
-quickAccessBar=808,1,169,23
-tabBar=89,25,893,26
-rightButtonGroup=1,26,88,26
+quickAccessBar=829,1,148,23
+tabBar=75,25,907,26
+accessoryBar=1,26,74,26
 titleBarHeight=25 tabBarHeight=26 categoryHeight=59
 minimumSizeHint=0x0
-tabRects=805,0,88,26;717,0,88,26;629,0,88,26
+tabRects=819,0,88,26;731,0,88,26;643,0,88,26
 === case: loose-single-ltr
 bar=1000x79
 style=65 rtl=0 tabOnTitle=0
@@ -57,9 +57,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
 applicationButton=0,26,40,26
-quickAccessBar=23,1,169,23
-tabBar=39,25,872,26
-rightButtonGroup=911,26,88,26
+quickAccessBar=23,1,148,23
+tabBar=39,25,886,26
+accessoryBar=925,26,74,26
 titleBarHeight=25 tabBarHeight=26 categoryHeight=28
 minimumSizeHint=0x0
 tabRects=0,0,88,26;88,0,88,26;176,0,88,26
@@ -70,12 +70,12 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
 applicationButton=982,26,40,26
-quickAccessBar=808,1,169,23
-tabBar=89,25,893,26
-rightButtonGroup=1,26,88,26
+quickAccessBar=829,1,148,23
+tabBar=75,25,907,26
+accessoryBar=1,26,74,26
 titleBarHeight=25 tabBarHeight=26 categoryHeight=28
 minimumSizeHint=0x0
-tabRects=805,0,88,26;717,0,88,26;629,0,88,26
+tabRects=819,0,88,26;731,0,88,26;643,0,88,26
 === case: compact-three-ltr
 bar=1000x107
 style=18 rtl=0 tabOnTitle=1
@@ -83,9 +83,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
 applicationButton=22,1,40,23
-quickAccessBar=743,1,169,23
+quickAccessBar=778,1,148,23
 tabBar=61,0,270,23
-rightButtonGroup=912,1,88,23
+accessoryBar=926,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=82
 minimumSizeHint=0x0
 tabRects=0,0,88,23;88,0,88,23;176,0,88,23
@@ -96,9 +96,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
 applicationButton=961,1,40,23
-quickAccessBar=88,1,169,23
+quickAccessBar=74,1,148,23
 tabBar=691,0,270,23
-rightButtonGroup=0,1,88,23
+accessoryBar=0,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=82
 minimumSizeHint=0x0
 tabRects=182,0,88,23;94,0,88,23;6,0,88,23
@@ -109,9 +109,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
 applicationButton=22,1,40,23
-quickAccessBar=743,1,169,23
+quickAccessBar=778,1,148,23
 tabBar=61,0,270,23
-rightButtonGroup=912,1,88,23
+accessoryBar=926,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=59
 minimumSizeHint=0x0
 tabRects=0,0,88,23;88,0,88,23;176,0,88,23
@@ -122,9 +122,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
 applicationButton=961,1,40,23
-quickAccessBar=88,1,169,23
+quickAccessBar=74,1,148,23
 tabBar=691,0,270,23
-rightButtonGroup=0,1,88,23
+accessoryBar=0,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=59
 minimumSizeHint=0x0
 tabRects=182,0,88,23;94,0,88,23;6,0,88,23
@@ -135,9 +135,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
 applicationButton=22,1,40,23
-quickAccessBar=743,1,169,23
+quickAccessBar=778,1,148,23
 tabBar=61,0,270,23
-rightButtonGroup=912,1,88,23
+accessoryBar=926,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=28
 minimumSizeHint=0x0
 tabRects=0,0,88,23;88,0,88,23;176,0,88,23
@@ -148,9 +148,9 @@ margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
 applicationButton=961,1,40,23
-quickAccessBar=88,1,169,23
+quickAccessBar=74,1,148,23
 tabBar=691,0,270,23
-rightButtonGroup=0,1,88,23
+accessoryBar=0,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=28
 minimumSizeHint=0x0
 tabRects=182,0,88,23;94,0,88,23;6,0,88,23

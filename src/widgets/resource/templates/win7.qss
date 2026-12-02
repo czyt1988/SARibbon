@@ -16,51 +16,51 @@ SARibbonBar {
     border: solid {{accent}};
 }
 
-/* SARibbonButtonGroupWidget下按钮设置*/
-SARibbonButtonGroupWidget > QToolButton {
+/* SARibbonButtonRow下按钮设置*/
+SARibbonButtonRow > QToolButton {
     color: {{text-color}};
 }
 /* hover 状态 */
-SARibbonButtonGroupWidget > QToolButton:hover {
+SARibbonButtonRow > QToolButton:hover {
     background-color: {{hover-bg}};
 }
-SARibbonButtonGroupWidget > QToolButton:pressed {
+SARibbonButtonRow > QToolButton:pressed {
     background-color: {{hover-bg}};
     border: 1px solid {{hover-border}};
 }
-SARibbonButtonGroupWidget > QToolButton:checked {
+SARibbonButtonRow > QToolButton:checked {
     background-color: {{hover-bg}};
     border: 1px solid {{hover-border}};
 }
 /*MenuButtonPopup*/
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:hover {
+SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:hover {
     background-color: {{menu-btn-hover}};
 }
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:pressed {
+SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:pressed {
     background-color: {{hover-border}};
 }
 /* focus 状态 */
-SARibbonButtonGroupWidget > QToolButton:focus {
+SARibbonButtonRow > QToolButton:focus {
     border: 1px solid {{hover-border}};
     background-color: {{hover-bg}};
 }
 /* checked:hover 状态 */
-SARibbonButtonGroupWidget > QToolButton:checked:hover {
+SARibbonButtonRow > QToolButton:checked:hover {
     background-color: {{hover-bg}};
     border: 1px solid {{hover-border}};
 }
 /* MenuButtonPopup checked 状态 */
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:checked {
+SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:checked {
     background-color: {{hover-bg}};
     border: 1px solid {{hover-border}};
 }
 /* menu-indicator 隐藏 */
-SARibbonButtonGroupWidget > QToolButton::menu-indicator {
+SARibbonButtonRow > QToolButton::menu-indicator {
     width: 0px;
 }
 
-/* SARibbonPanel下的SARibbonButtonGroupWidget */
-SARibbonPanel > SARibbonButtonGroupWidget {
+/* SARibbonPanel下的SARibbonButtonRow */
+SARibbonPanel > SARibbonButtonRow {
     border: 1px solid {{border-color}};
 }
 

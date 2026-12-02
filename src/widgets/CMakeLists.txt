@@ -62,7 +62,8 @@ SET(SARIBBON_HEADER_FILES
     SARibbonGalleryItem.h
     SARibbonElementFactory.h
     SARibbonElementManager.h
-    SARibbonButtonGroupWidget.h
+    SARibbonButtonRow.h
+    SARibbonAccessoryBar.h
     SARibbonStackedWidget.h
     SARibbonQuickAccessBar.h
     SARibbonCtrlContainer.h
@@ -106,7 +107,8 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonGalleryItem.cpp
     SARibbonElementFactory.cpp
     SARibbonElementManager.cpp
-    SARibbonButtonGroupWidget.cpp
+    SARibbonButtonRow.cpp
+    SARibbonAccessoryBar.cpp
     SARibbonStackedWidget.cpp
     SARibbonQuickAccessBar.cpp
     SARibbonCtrlContainer.cpp

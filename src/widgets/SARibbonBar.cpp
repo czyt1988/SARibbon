@@ -14,7 +14,7 @@
 #include <QDateTime>
 #include <algorithm>
 #include "SARibbonUtil.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonElementManager.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonStackedWidget.h"
@@ -70,7 +70,7 @@ public:
     QPointer< QAbstractButton > mApplicationButton;
     QPointer< SARibbonTabBar > mRibbonTabBar;
     QPointer< SARibbonStackedWidget > mStackedContainerWidget;
-    QPointer< SARibbonButtonGroupWidget > mRightButtonGroup;  ///< 在tab bar右边的按钮群
+    QPointer< SARibbonAccessoryBar > mAccessoryBar;  ///< 在tab bar右边的按钮群
     QPointer< SARibbonQuickAccessBar > mQuickAccessBar;       ///< 快速响应栏
     QPointer< SARibbonTitleIconWidget > mTitleIconWidget;     ///< 标题栏图标
 
@@ -120,7 +120,7 @@ public:
     // 创建QuickAccessBar
     SARibbonQuickAccessBar* createQuickAccessBar();
     // 创建右边工具栏
-    SARibbonButtonGroupWidget* createRightButton();
+    SARibbonAccessoryBar* createAccessoryBar();
     // 创建标题栏图标
     SARibbonTitleIconWidget* createTitleIconWidget();
     // 创建一个默认的ApplicationButton
@@ -181,7 +181,7 @@ void SARibbonBar::PrivateData::init()
     // 快速工具栏
     createQuickAccessBar();
     // 右侧工具栏
-    createRightButton();
+    createAccessoryBar();
     // 创建图标窗口
     createTitleIconWidget();
     setNormalMode();
@@ -200,12 +200,12 @@ SARibbonQuickAccessBar* SARibbonBar::PrivateData::createQuickAccessBar()
     return mQuickAccessBar.data();
 }
 
-SARibbonButtonGroupWidget* SARibbonBar::PrivateData::createRightButton()
+SARibbonAccessoryBar* SARibbonBar::PrivateData::createAccessoryBar()
 {
-    mRightButtonGroup = RibbonSubElementFactory->createButtonGroupWidget(q_ptr);
-    mRightButtonGroup->setObjectName(QStringLiteral("objSARibbonRightButtonGroup"));
-    mRightButtonGroup->setIconSize(QSize(22, 22));
-    return mRightButtonGroup.data();
+    mAccessoryBar = RibbonSubElementFactory->createAccessoryBar(q_ptr);
+    mAccessoryBar->setObjectName(QStringLiteral("objSARibbonAccessoryBar"));
+    mAccessoryBar->setIconSize(QSize(22, 22));
+    return mAccessoryBar.data();
 }
 
 SARibbonTitleIconWidget* SARibbonBar::PrivateData::createTitleIconWidget()
@@ -1591,7 +1591,7 @@ void SARibbonBar::showMinimumModeButton(bool isShow)
 {
     SA_D(d);
     if (isShow && !(d->mMinimumCategoryButtonAction)) {
-        activeRightButtonGroup();
+        accessoryBar();
 
         d->mMinimumCategoryButtonAction = new QAction(this);
         d->mMinimumCategoryButtonAction->setIcon(style()->standardIcon(
@@ -1601,8 +1601,8 @@ void SARibbonBar::showMinimumModeButton(bool isShow)
             d->mMinimumCategoryButtonAction->setIcon(style()->standardIcon(
                 isMinimumMode() ? QStyle::SP_TitleBarUnshadeButton : QStyle::SP_TitleBarShadeButton, nullptr));
         });
-        if (d->mRightButtonGroup) {
-            d->mRightButtonGroup->addAction(d->mMinimumCategoryButtonAction);
+        if (d->mAccessoryBar) {
+            d->mAccessoryBar->addAction(d->mMinimumCategoryButtonAction);
         }
     }
 
@@ -2203,39 +2203,23 @@ QRect SARibbonBar::getWindowTitleRect() const
 
 /**
  * \if ENGLISH
- * @brief Activate the button group on the right side of the tabbar
- * @return Returns the pointer to the right button group
+ * @brief Get the accessory button row at the tab row trailing end, creating it on first use
+ * @return Accessory button row pointer
  * \endif
  *
  * \if CHINESE
- * @brief 激活tabbar右边的按钮群
- * @return 返回右边的按钮群指针
+ * @brief 获取标签行右端的附加按钮排，首次调用时创建
+ * @return 附加按钮排指针
  * \endif
  */
-SARibbonButtonGroupWidget* SARibbonBar::activeRightButtonGroup()
+SARibbonAccessoryBar* SARibbonBar::accessoryBar()
 {
     SA_D(d);
-    if (!(d->mRightButtonGroup)) {
-        d->createRightButton();
+    if (!(d->mAccessoryBar)) {
+        d->createAccessoryBar();
     }
-    d->mRightButtonGroup->show();
-    return d->mRightButtonGroup.data();
-}
-
-/**
- * \if ENGLISH
- * @brief Get the right button group pointer
- * @return Returns nullptr if not created
- * \endif
- *
- * \if CHINESE
- * @brief 返回右边的按钮群指针
- * @return 如果没有创建，返回nullptr
- * \endif
- */
-SARibbonButtonGroupWidget* SARibbonBar::rightButtonGroup()
-{
-    return d_ptr->mRightButtonGroup.data();
+    d->mAccessoryBar->show();
+    return d->mAccessoryBar.data();
 }
 
 /**
@@ -3983,8 +3967,8 @@ void SARibbonBar::paintEvent(QPaintEvent* e)
     if (d_ptr->mStackedContainerWidget) {
         SARIBBONBAR_HELP_DRAW_RECT(p, d_ptr->mStackedContainerWidget->geometry());
     }
-    if (d_ptr->mRightButtonGroup) {
-        SARIBBONBAR_HELP_DRAW_RECT(p, d_ptr->mRightButtonGroup->geometry());
+    if (d_ptr->mAccessoryBar) {
+        SARIBBONBAR_HELP_DRAW_RECT(p, d_ptr->mAccessoryBar->geometry());
     }
 #endif
 }

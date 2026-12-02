@@ -18,47 +18,47 @@ SARibbonBar{
 }
 
 
-/*SARibbonButtonGroupWidget,SARibbonSystemButtonBar和RightButtonGroup都是使用此控件，pannel里面的按钮组也是使用此控件*/
-SARibbonButtonGroupWidget{
+/*SARibbonButtonRow,SARibbonSystemButtonBar和AccessoryBar都是使用此控件，pannel里面的按钮组也是使用此控件*/
+SARibbonButtonRow{
   background-color: transparent;
 }
 
-/* SARibbonButtonGroupWidget下按钮设置*/
-SARibbonButtonGroupWidget > QToolButton {
+/* SARibbonButtonRow下按钮设置*/
+SARibbonButtonRow > QToolButton {
     border: none;
     color: {{text-color}};
     background-color: transparent;
     padding: 0 2px;
 }
-/* SARibbonButtonGroupWidget下ToolButton按钮 hover.pressed.checked 状态 */
-SARibbonButtonGroupWidget > QToolButton:hover {
+/* SARibbonButtonRow下ToolButton按钮 hover.pressed.checked 状态 */
+SARibbonButtonRow > QToolButton:hover {
     background-color: {{accent-hover}};
 }
-SARibbonButtonGroupWidget > QToolButton:pressed{
+SARibbonButtonRow > QToolButton:pressed{
     background-color: {{accent-pressed}};
 }
-SARibbonButtonGroupWidget > QToolButton:checked {
+SARibbonButtonRow > QToolButton:checked {
     background-color: {{content-pressed-bg}};
 }
-/* SARibbonButtonGroupWidget下ToolButton按钮 菜单状态 */
+/* SARibbonButtonRow下ToolButton按钮 菜单状态 */
 /*MenuButtonPopup*/
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"]{
+SARibbonButtonRow > QToolButton[popupMode="1"]{
     padding-right: 12px;
 }
 /* hover 状态 - MenuButtonPopup 模式的菜单按钮部分 */
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:hover {
+SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:hover {
     background-color: {{accent-pressed}}; /* 比主按钮hover状态更亮的颜色 */
 }
 /* pressed 状态 - MenuButtonPopup 模式的菜单按钮部分 */
-SARibbonButtonGroupWidget > QToolButton[popupMode="1"]::menu-button:pressed {
+SARibbonButtonRow > QToolButton[popupMode="1"]::menu-button:pressed {
     background-color: {{accent-pressed}}; 
 }
 /* 直接弹出菜单模式，偏移8px，让下拉按钮能看到 */
-SARibbonButtonGroupWidget > QToolButton[popupMode="2"] {
+SARibbonButtonRow > QToolButton[popupMode="2"] {
     padding-right: 8px;
 }
 /* 无菜单的按钮保持小边距 */
-SARibbonButtonGroupWidget > QToolButton[popupMode="0"]{
+SARibbonButtonRow > QToolButton[popupMode="0"]{
     padding: 0 2px;
 }
 
@@ -104,7 +104,7 @@ SARibbonPanel {
   color: {{ribbon-text}};
 }
 
-SARibbonPanel > SARibbonButtonGroupWidget {
+SARibbonPanel > SARibbonButtonRow {
   border: 1px solid {{border-color}};
 }
 

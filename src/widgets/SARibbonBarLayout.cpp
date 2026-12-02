@@ -8,7 +8,7 @@
 #include "SARibbonTabBar.h"
 #include "SARibbonStackedWidget.h"
 #include "SARibbonQuickAccessBar.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonApplicationButton.h"
 #include "SARibbonCategory.h"
 #include "SARibbonElementManager.h"
@@ -119,17 +119,17 @@ public:
     /**
      * \if ENGLISH
      * @brief Get the right button group
-     * @return The SARibbonButtonGroupWidget instance
+     * @return The SARibbonAccessoryBar instance
      * \endif
      * 
      * \if CHINESE
      * @brief 获取右侧按钮组
-     * @return SARibbonButtonGroupWidget 实例
+     * @return SARibbonAccessoryBar 实例
      * \endif
      */
-    SARibbonButtonGroupWidget* rightButtonGroup() const
+    SARibbonAccessoryBar* accessoryBar() const
     {
-        return ribbonBar->rightButtonGroup();
+        return ribbonBar->accessoryBar();
     }
 
     /**
@@ -1041,9 +1041,9 @@ SARibbonQuickAccessBar* SARibbonBarLayout::quickAccessBar() const
  * @return 右侧按钮组
  * \endif
  */
-SARibbonButtonGroupWidget* SARibbonBarLayout::rightButtonGroup() const
+SARibbonAccessoryBar* SARibbonBarLayout::accessoryBar() const
 {
-    return d_ptr->rightButtonGroup();
+    return d_ptr->accessoryBar();
 }
 
 /**
@@ -1213,7 +1213,7 @@ void SARibbonBarLayout::resizeInLooseStyle()
     QAbstractButton* appBtn                  = applicationButton();
     SARibbonQuickAccessBar* qb               = quickAccessBar();
     SARibbonTitleIconWidget* titleIcon       = titleIconWidget();
-    SARibbonButtonGroupWidget* rightBtnGroup = rightButtonGroup();
+    SARibbonAccessoryBar* rightBtnGroup = accessoryBar();
 
     if (SA::saIsRTL()) {
         // RTL mode: widgets are mirrored — start from right edge, retreat leftward
@@ -1293,11 +1293,11 @@ void SARibbonBarLayout::resizeInLooseStyle()
             }
         }
 
-        // 6. rightButtonGroup positioned at left side in RTL (swapped with QuickAccessBar)
+        // 6. accessoryBar positioned at left side in RTL (swapped with QuickAccessBar)
         if (rightBtnGroup && rightBtnGroup->isVisibleTo(ribbon)) {
             QSize rightBtnGroupSize = rightBtnGroup->sizeHint();
             endX += 1;  // 先偏移1px
-            d_ptr->rightButtonGroup()->setGeometry(endX, y + 1, rightBtnGroupSize.width(), tabBarControlHeight);
+            d_ptr->accessoryBar()->setGeometry(endX, y + 1, rightBtnGroupSize.width(), tabBarControlHeight);
             endX += rightBtnGroupSize.width();
             barMinWidth += rightBtnGroupSize.width();
         }
@@ -1422,20 +1422,20 @@ void SARibbonBarLayout::resizeInLooseStyle()
             }
         }
 
-        // 6. tabBar右边的附加按钮组rightButtonGroup，这里一般会附加一些类似登录等按钮组
+        // 6. tabBar右边的附加按钮排 accessoryBar，这里一般会附加一些类似登录等按钮组
         if (rightBtnGroup && rightBtnGroup->isVisibleTo(ribbon)) {
             QSize rightBtnGroupSize = rightBtnGroup->sizeHint();
-            //! 这里不用SA::scaleSizeByHeight缩减rightButtonGroup的比例：
+            //! 这里不用SA::scaleSizeByHeight缩减accessoryBar的比例：
             //! rightBtnGroupSize       = SA::scaleSizeByHeight(rightBtnGroupSize, tabBarControlHeight);
             //! 针对工具栏类型的窗口，宽度高度都不进行比例缩减
             endX -= 1;  // 先偏移1px
             endX -= rightBtnGroupSize.width();
-            d_ptr->rightButtonGroup()->setGeometry(endX, y + 1, rightBtnGroupSize.width(), tabBarControlHeight);
+            d_ptr->accessoryBar()->setGeometry(endX, y + 1, rightBtnGroupSize.width(), tabBarControlHeight);
             // 累加到最小宽度中
             barMinWidth += rightBtnGroupSize.width();
         }
 
-        // 7. 布局tabbar，此时已经确定了applicationButton的位置，以及最右边rightButtonGroup的位置，剩下的区域都给tabbar
+        // 7. 布局tabbar，此时已经确定了applicationButton的位置，以及最右边accessoryBar的位置，剩下的区域都给tabbar
         int tabBarWidth = endX - x;
         // 这里极度压缩有可能导致负数因此不能小于0
         if (tabBarWidth < 10) {
@@ -1505,7 +1505,7 @@ void SARibbonBarLayout::resizeInCompactStyle()
     QAbstractButton* appBtn                  = applicationButton();
     SARibbonQuickAccessBar* qb               = quickAccessBar();
     SARibbonTitleIconWidget* titleIcon       = titleIconWidget();
-    SARibbonButtonGroupWidget* rightBtnGroup = rightButtonGroup();
+    SARibbonAccessoryBar* rightBtnGroup = accessoryBar();
 
     if (SA::saIsRTL()) {
         // RTL mode in compact style: start from right edge, retreat leftward
@@ -1560,15 +1560,15 @@ void SARibbonBarLayout::resizeInCompactStyle()
             }
         }
 
-        // 5. rightButtonGroup positioned at left side in RTL (swapped with QuickAccessBar)
+        // 5. accessoryBar positioned at left side in RTL (swapped with QuickAccessBar)
         if (rightBtnGroup && rightBtnGroup->isVisibleTo(ribbon)) {
             QSize rightBtnGroupSize = rightBtnGroup->sizeHint();
-            d_ptr->rightButtonGroup()->setGeometry(endX, y + 1, rightBtnGroupSize.width(), titleBarControlHeight);
+            d_ptr->accessoryBar()->setGeometry(endX, y + 1, rightBtnGroupSize.width(), titleBarControlHeight);
             endX += rightBtnGroupSize.width();
             barMinWidth += rightBtnGroupSize.width();
         }
 
-        // 6. quickAccessBar positioned at left side in RTL (swapped with rightButtonGroup)
+        // 6. quickAccessBar positioned at left side in RTL (swapped with accessoryBar)
         if (qb && qb->isVisibleTo(ribbon)) {
             QSize quickAccessBarSize = qb->sizeHint();
             qb->setGeometry(endX, y + 1, quickAccessBarSize.width(), titleBarControlHeight);
@@ -1668,12 +1668,12 @@ void SARibbonBarLayout::resizeInCompactStyle()
             }
         }
 
-        // 5. 布局右边按钮组rightButtonGroup
+        // 5. 布局右边按钮组accessoryBar
         if (rightBtnGroup && rightBtnGroup->isVisibleTo(ribbon)) {
             QSize rightBtnGroupSize = rightBtnGroup->sizeHint();
             // rightBtnGroupSize       = SA::scaleSizeByHeight(rightBtnGroupSize, titleBarControlHeight);
             endX -= rightBtnGroupSize.width();
-            d_ptr->rightButtonGroup()->setGeometry(endX, y + 1, rightBtnGroupSize.width(), titleBarControlHeight);
+            d_ptr->accessoryBar()->setGeometry(endX, y + 1, rightBtnGroupSize.width(), titleBarControlHeight);
             // 累加到最小宽度中
             barMinWidth += rightBtnGroupSize.width();
         }

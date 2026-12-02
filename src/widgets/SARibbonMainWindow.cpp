@@ -23,12 +23,12 @@
 #include "SARibbonTitleIconWidget.h"
 #if SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
 #include <QWKWidgets/widgetwindowagent.h>
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonStackedWidget.h"
 #else
 #include "SAFramelessHelper.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonTabBar.h"
 #endif
@@ -327,7 +327,7 @@ void SARibbonMainWindow::setRibbonBar(SARibbonBar* ribbon)
         // 以下这些窗口，需要允许点击
         helper->setHitTestVisible(sysBar);                         // IMPORTANT!
         helper->setHitTestVisible(ribbon->ribbonTabBar());         // IMPORTANT!
-        helper->setHitTestVisible(ribbon->rightButtonGroup());     // IMPORTANT!
+        helper->setHitTestVisible(ribbon->accessoryBar());     // IMPORTANT!
         helper->setHitTestVisible(ribbon->applicationButton());    // IMPORTANT!
         helper->setHitTestVisible(ribbon->quickAccessBar());       // IMPORTANT!
         helper->setHitTestVisible(ribbon->ribbonStackedWidget());  // IMPORTANT!
@@ -995,7 +995,7 @@ bool SARibbonMainWindow::nativeEvent(const QByteArray& eventType, void* message,
             const QWidget* candidates[] = {
                 qobject_cast< QWidget* >(d_ptr->mWindowButtonGroup),
                 rb ? qobject_cast< QWidget* >(rb->quickAccessBar()) : nullptr,
-                rb ? qobject_cast< QWidget* >(rb->rightButtonGroup()) : nullptr,
+                rb ? qobject_cast< QWidget* >(rb->accessoryBar()) : nullptr,
                 rb ? qobject_cast< QWidget* >(rb->applicationButton()) : nullptr,
                 rb ? qobject_cast< QWidget* >(rb->titleIconWidget()) : nullptr,
                 rb ? qobject_cast< QWidget* >(rb->ribbonTabBar()) : nullptr

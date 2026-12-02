@@ -11,7 +11,8 @@
 #include "SARibbonMainWindow.h"
 #include "SARibbonWidget.h"
 #include "SARibbonBar.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonButtonRow.h"
+#include "SARibbonElementManager.h"
 #include "SARibbonUtil.h"
 
 // 为了避免使用此框架的app设置了全局的qpushbutton 的 qss样式影响此按钮，定义了一个类
@@ -32,12 +33,12 @@ public:
     int mWindowButtonWidth { 35 };
     int mTitleBarHeight { 28 };
     Qt::WindowFlags mFlags { Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint };
-    SARibbonButtonGroupWidget* mButtonGroup;
+    SARibbonButtonRow* mButtonGroup;
 
 public:
     PrivateData(SARibbonSystemButtonBar* p) : q_ptr(p)
     {
-        mButtonGroup = new SARibbonButtonGroupWidget(p);
+        mButtonGroup = RibbonSubElementFactory->createButtonRow(p);
         mButtonGroup->setObjectName("SASystemButtonGroup");
     }
 

@@ -104,6 +104,23 @@ bar 宽 1000），紧凑样式下还会与标题图标重叠（`compact-three-rt
 
 **实际差异**（S3 回填）：待实测。
 
+## G. S2 按钮排替换 `QToolBar`：基线替换（不是缺陷修复）
+
+**变化本身**：`SARibbonQuickAccessBar` / `SARibbonAccessoryBar` 的基类从 `QToolBar` 换成
+`SARibbonButtonRow`，内部按钮从 QToolBar 生成的普通 `QToolButton`（sizeHint 80x19）
+换成 `SARibbonToolButton(SmallButton)`（sizeHint 74x30）。这是计划 5.4 明确要求的实现替换，
+不是几何缺陷，但会改变控件宽度，因此 S2 提交时**重新录制**了绝对坐标与截图基线，
+并把本清单作为 S2 → S3 的比较基准。
+
+**实测（Windows Qt6，SimSun 9，bar 宽 1000）**：
+
+| case | 控件 | S0 值 | S2 值 | 说明 |
+|---|---|---|---|---|
+| 全部 | `quickAccessBar` 宽 | 169 | 148 | 两个文本 action 的按钮和 |
+| 全部 | `accessoryBar` 宽 | 88 | 74 | 一个文本 action 的按钮 |
+| 全部 | `tabBar` 宽 | 随上两项反向外扩 | | 行内剩余带宽 |
+| 截图 | 4 张 | S0 录制 | S2 重录 | 按钮字形/内边距按 SARibbonToolButton 渲染 |
+
 ## S3 实测差异汇总（回填区）
 
 | case | 控件 | S0 值 | S3 值 | 归属缺陷 | 原因 |

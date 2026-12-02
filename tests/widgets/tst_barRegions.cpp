@@ -4,7 +4,7 @@
 #include <QWidget>
 #include <memory>
 #include "SARibbonBar.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
 #include "SARibbonCategory.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonTabBar.h"
@@ -80,7 +80,7 @@ void populateBar(SARibbonBar& bar)
     bar.quickAccessBar()->addAction(qa1);
     bar.quickAccessBar()->addAction(qa2);
     QAction* r1 = new QAction(QStringLiteral("Help"), &bar);
-    bar.rightButtonGroup()->addAction(r1);
+    bar.accessoryBar()->addAction(r1);
 }
 
 std::unique_ptr< SARibbonBar > makeBar(const BarCase& c, const QSize& size = QSize(1000, 320))
@@ -109,7 +109,7 @@ QList< NamedWidget > visibleRegionWidgets(SARibbonBar* bar)
         { QStringLiteral("applicationButton"), bar->applicationButton() },
         { QStringLiteral("quickAccessBar"), bar->quickAccessBar() },
         { QStringLiteral("tabBar"), bar->ribbonTabBar() },
-        { QStringLiteral("rightButtonGroup"), bar->rightButtonGroup() },
+        { QStringLiteral("accessoryBar"), bar->accessoryBar() },
     };
     QList< NamedWidget > out;
     for (const NamedWidget& nw : all) {
@@ -182,17 +182,17 @@ void TestBarRegions::testLeadingAndTrailingEdges()
     for (const BarCase& c : allCases()) {
         std::unique_ptr< SARibbonBar > bar = makeBar(c);
         const QMargins border = bar->contentsMargins();
-        QWidget* rightGroup   = bar->rightButtonGroup();
-        QVERIFY(rightGroup && rightGroup->isVisibleTo(bar.get()));
+        QWidget* accessoryGroup   = bar->accessoryBar();
+        QVERIFY(accessoryGroup && accessoryGroup->isVisibleTo(bar.get()));
         const int lastX  = bar->width() - 1 - border.right();
         const int firstX = border.left();
         // Defect A (whitelist): loose style leaves a 1px gap before the trailing
         // group; compact style puts it flush against the border.
         const int gap = SARibbonBar::isLooseStyle(c.style) ? 1 : 0;
         if (c.direction == Qt::LeftToRight) {
-            QCOMPARE(rightGroup->geometry().right(), lastX - gap);
+            QCOMPARE(accessoryGroup->geometry().right(), lastX - gap);
         } else {
-            QCOMPARE(rightGroup->geometry().left(), firstX + gap);
+            QCOMPARE(accessoryGroup->geometry().left(), firstX + gap);
         }
     }
 }
@@ -258,17 +258,17 @@ void TestBarRegions::testTabBarBetweenApplicationButtonAndTrailingGroup()
         std::unique_ptr< SARibbonBar > bar = makeBar(c);
         QWidget* tabBar     = bar->ribbonTabBar();
         QWidget* appBtn     = bar->applicationButton();
-        QWidget* rightGroup = bar->rightButtonGroup();
+        QWidget* accessoryGroup = bar->accessoryBar();
         QVERIFY(tabBar);
         if (c.direction == Qt::LeftToRight) {
             QVERIFY2(tabBar->geometry().left() >= appBtn->geometry().right(),
                      qPrintable(QStringLiteral("%1: tabbar [%2] left of app button [%3]")
                                     .arg(caseName(c), rectToString(tabBar->geometry()), rectToString(appBtn->geometry()))));
-            QVERIFY2(rightGroup->geometry().left() >= tabBar->geometry().right()
-                         || !rightGroup->isVisibleTo(bar.get()),
+            QVERIFY2(accessoryGroup->geometry().left() >= tabBar->geometry().right()
+                         || !accessoryGroup->isVisibleTo(bar.get()),
                      qPrintable(QStringLiteral("%1: right group [%2] left of tabbar [%3]")
                                     .arg(caseName(c),
-                                         rectToString(rightGroup->geometry()),
+                                         rectToString(accessoryGroup->geometry()),
                                          rectToString(tabBar->geometry()))));
         } else {
             QVERIFY2(tabBar->geometry().right() <= appBtn->geometry().left(),

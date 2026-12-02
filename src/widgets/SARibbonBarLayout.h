@@ -9,7 +9,7 @@
 class SARibbonTabBar;
 class SARibbonStackedWidget;
 class SARibbonQuickAccessBar;
-class SARibbonButtonGroupWidget;
+class SARibbonAccessoryBar;
 class SARibbonContextCategory;
 
 /**
@@ -137,7 +137,7 @@ public:
 	// Get quick access bar
 	SARibbonQuickAccessBar* quickAccessBar() const;
 	// Get right button group
-	SARibbonButtonGroupWidget* rightButtonGroup() const;
+	SARibbonAccessoryBar* accessoryBar() const;
 	// Get application button
 	QAbstractButton* applicationButton() const;
 	// Get title icon widget

@@ -11,7 +11,8 @@
 #include "SARibbonThemePalette.h"
 #include "SARibbonUtil.h"
 #include "SARibbonToolButton.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonAccessoryBar.h"
+#include "SARibbonButtonRow.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonMenu.h"
 #include "SARibbonContextCategory.h"
@@ -173,7 +174,7 @@ MainWindow::MainWindow(QWidget* parent)
     createCategoryPreview(catPreview);
 
     createQuickAccessBar();
-    createRightButtonGroup();
+    createaccessoryBar();
 
     statusBar()->showMessage(tr("Note: Some color tokens only apply to specific templates (e.g. Win7 gradients, Office 2013 specific colors)."));
 
@@ -370,9 +371,9 @@ void MainWindow::createCategoryPreview(SARibbonCategory* category)
     ctrlPanel->addLargeAction(actContext);
 }
 
-void MainWindow::createRightButtonGroup()
+void MainWindow::createaccessoryBar()
 {
-    SARibbonButtonGroupWidget* rightBar = ribbonBar()->rightButtonGroup();
+    auto* rightBar = ribbonBar()->accessoryBar();
     QAction* actHelp = new QAction(createSimpleIcon("?", QColor(0x22, 0x54, 0x97)), tr("Help"), this);
     connect(actHelp, &QAction::triggered, this, &MainWindow::onShowHelp);
     rightBar->addAction(actHelp);
