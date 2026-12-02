@@ -20,7 +20,10 @@
 #include "SARibbonStackedWidget.h"
 #include "SARibbonTabBar.h"
 #include "SARibbonApplicationButton.h"
-#include "SARibbonBarLayout.h"
+#include <SARibbonCore/SARibbonBarGeometryEngine.h>
+#include <SARibbonCore/SARibbonBarRegion.h>
+#include <SARibbonCore/SARibbonMetrics.h>
+#include "SARibbonButtonRow.h"
 #include "SARibbonTitleIconWidget.h"
 #include "SARibbonMainWindow.h"
 #include "SARibbonQt5Compat.hpp"
@@ -108,6 +111,19 @@ public:
     bool mPendingPanelLayoutModeChange { false };                ///< 待刷新的 panelLayoutMode 变更
     bool mPendingIconRightTextChange { false };                  ///< 待刷新的 iconRightText 变更
     QTimer mRelayoutTimer;                                      ///< 延迟合并 relayout 请求的定时器
+
+    // ---- region model (plan 08 S3) ----
+    SARibbon::Core::SARibbonMetrics metrics;                        ///< measured row heights (moved from the deleted layout class)
+    QRect mTitleRect;                                              ///< window title free area, filled by layoutTitleRect()
+    bool mTabsOnTitle { false };                                   ///< compact: tab row merged into the title row
+    bool mApplicationButtonVerticalExpansion { false };            ///< application button spans both rows
+    QSize mSystemButtonSize { 0, 0 };                              ///< system buttons width reservation (S4 moves them into the table)
+    SARibbon::Core::SARibbonBarTabBarScalePolicy mTabBarScalePolicy {
+        SARibbon::Core::SARibbonBarTabBarScalePolicy::Fill
+    };                                                                ///< explicit tab bar width policy
+    bool mTabBarScalePolicyExplicit { false };                      ///< true after setTabBarScalePolicy()
+    bool mDoingBarLayout { false };                                ///< re-entrancy guard for doBarLayout()
+    QList< QPointer< SARibbonButtonRow > > mUserRows[ 4 ];         ///< user rows per region, visual order
 public:
     PrivateData(SARibbonBar* par) : q_ptr(par)
     {
@@ -153,12 +169,426 @@ public:
     // 重新布局
     void relayout();
 
+    // ---- region model (plan 08 S3) ----
+    // Re-estimate row metrics and fix the bar height (former layout resetSize)
+    void resetSize();
+    // Feed style/font inputs into SARibbonMetrics (former layout estimateSizeHint)
+    void estimateSizeHint();
+    // The single geometry authority: build the region input, call core solve(), apply rects
+    void doBarLayout();
+    // Position the stacked container below the tab bar (former layout method)
+    void layoutStackedContainerWidget();
+    // Recompute the window title free area (former layout method)
+    void layoutTitleRect();
+    // Ask the categories to re-layout inside the stacked container
+    void layoutCategory();
+    // Minimum width of the tab bar including its margins
+    int calcMinTabBarWidth() const;
+    // Effective tab bar width policy (explicit setter wins)
+    SARibbon::Core::SARibbonBarTabBarScalePolicy effectiveTabBarScalePolicy() const;
+    // Row heights (former layout getters)
+    int titleBarHeight() const;
+    int tabBarHeight() const;
+    int categoryHeight() const;
+    int panelTitleHeight() const;
+    // Main bar heights (former layout methods)
+    int minimumModeMainBarHeight() const;
+    int normalModeMainBarHeight() const;
+    // Region user rows and their accessors
+    QList< SARibbonButtonRow* > userRows(SARibbon::Core::SARibbonBarRegion region) const;
+    void addUserRow(SARibbonButtonRow* row, SARibbon::Core::SARibbonBarRegion region);
+    bool removeUserRow(SARibbonButtonRow* row);
+
     // 把stacked widget的当前页同步到tabbar的当前索引
     void syncCurrentCategory();
 
     // 初始化新的父对象
     void initNewParent(QWidget* par);
 };
+
+void SARibbonBar::PrivateData::estimateSizeHint()
+{
+    QStyle* style = q_ptr->style();
+    metrics.setStylePixelMetrics(style->pixelMetric(QStyle::PM_TabBarBaseHeight),
+                                 style->pixelMetric(QStyle::PM_TabBarTabHSpace),
+                                 style->pixelMetric(QStyle::PM_TabBarTabOverlap),
+                                 style->pixelMetric(QStyle::PM_TitleBarHeight));
+    metrics.setFontMetrics(q_ptr->fontMetrics());
+    metrics.estimateSizeHint(q_ptr->isThreeRowStyle(), q_ptr->isSingleRowStyle());
+}
+
+void SARibbonBar::PrivateData::resetSize()
+{
+    estimateSizeHint();
+    int mainBarHeight = SARibbon::Core::SARibbonMetrics::calcMainBarHeight(metrics.getActualTabBarHeight(),
+                                                                          metrics.getActualTitleBarHeight(),
+                                                                          metrics.getActualCategoryHeight(),
+                                                                          mTabsOnTitle,
+                                                                          q_ptr->currentRibbonState()
+                                                                              == SARibbonBar::MinimumRibbonMode);
+    if (q_ptr->maximumHeight() < mainBarHeight) {
+        q_ptr->setMaximumHeight(QWIDGETSIZE_MAX);
+    }
+    const int oldHeight = q_ptr->height();
+    q_ptr->setFixedHeight(mainBarHeight);
+    metrics.minHeight = mainBarHeight;
+    if (oldHeight == mainBarHeight) {
+        // Height did not change: no resizeEvent will fire, so lay out explicitly.
+        doBarLayout();
+    }
+}
+
+void SARibbonBar::PrivateData::layoutTitleRect()
+{
+    SARibbon::Core::SARibbonBarGeometryEngine::TitleRectInput input;
+    input.isRTL               = SA::saIsRTL();
+    input.isCompactStyle      = q_ptr->isCompactStyle();
+    input.ribbonWidth         = q_ptr->width();
+    input.border              = q_ptr->contentsMargins();
+    input.validTitleBarHeight = metrics.getActualTitleBarHeight();
+    input.tabBarGeometry      = mRibbonTabBar ? mRibbonTabBar->geometry() : QRect();
+    input.hasQuickAccessBar   = (mQuickAccessBar && mQuickAccessBar->isVisibleTo(q_ptr));
+    if (input.hasQuickAccessBar) {
+        input.quickAccessBarGeometry = mQuickAccessBar->geometry();
+    }
+    input.systemButtonSize = mSystemButtonSize;
+    const QList< int > visibleContextIndex = q_ptr->currentVisibleContextCategoryTabIndexs();
+    input.hasContextTabs                   = !visibleContextIndex.empty();
+    if (input.hasContextTabs && mRibbonTabBar) {
+        input.contextFirstTabRect = mRibbonTabBar->tabRect(visibleContextIndex.first());
+        input.contextLastTabRect  = mRibbonTabBar->tabRect(visibleContextIndex.last());
+    }
+    mTitleRect = SARibbon::Core::SARibbonBarGeometryEngine::layoutTitleRect(input);
+}
+
+void SARibbonBar::PrivateData::layoutStackedContainerWidget()
+{
+    if (!mStackedContainerWidget || !mRibbonTabBar) {
+        return;
+    }
+    const QMargins border = q_ptr->contentsMargins();
+    const QRect tabGeometry = mRibbonTabBar->geometry();
+    int x = border.left();
+    int y = tabGeometry.bottom() + 1;
+    int w = q_ptr->width() - border.left() - border.right();
+    int h = metrics.getActualCategoryHeight();
+    if (mStackedContainerWidget->isPopupMode()) {
+        const QPoint absPosition = q_ptr->mapToGlobal(QPoint(x, y));
+        x                        = absPosition.x();
+        y                        = absPosition.y();
+    }
+    mStackedContainerWidget->setNormalGeometry(QRect(x, y, w, h));
+}
+
+void SARibbonBar::PrivateData::layoutCategory()
+{
+    if (mStackedContainerWidget) {
+        mStackedContainerWidget->layoutRequestInnerWidgets();
+    }
+}
+
+int SARibbonBar::PrivateData::calcMinTabBarWidth() const
+{
+    if (!mRibbonTabBar) {
+        return 0;
+    }
+    const QMargins mg = mRibbonTabBar->tabMargin();
+    return mRibbonTabBar->sizeHint().width() + mg.left() + mg.right();
+}
+
+SARibbon::Core::SARibbonBarTabBarScalePolicy SARibbonBar::PrivateData::effectiveTabBarScalePolicy() const
+{
+    if (mTabBarScalePolicyExplicit) {
+        return mTabBarScalePolicy;
+    }
+    // Pre-refactor behavior: the loose style fills the row when left aligned and
+    // shrinks to content otherwise; the compact style always shrinks (otherwise
+    // the tab bar would cover the title text).
+    if (q_ptr->isCompactStyle()) {
+        return SARibbon::Core::SARibbonBarTabBarScalePolicy::FitContent;
+    }
+    return (mRibbonAlignment == SARibbonAlignment::AlignLeft)
+               ? SARibbon::Core::SARibbonBarTabBarScalePolicy::Fill
+               : SARibbon::Core::SARibbonBarTabBarScalePolicy::FitContent;
+}
+
+int SARibbonBar::PrivateData::titleBarHeight() const
+{
+    return metrics.getActualTitleBarHeight();
+}
+
+int SARibbonBar::PrivateData::tabBarHeight() const
+{
+    return metrics.getActualTabBarHeight();
+}
+
+int SARibbonBar::PrivateData::categoryHeight() const
+{
+    return metrics.getActualCategoryHeight();
+}
+
+int SARibbonBar::PrivateData::panelTitleHeight() const
+{
+    return metrics.panelTitleHeight;
+}
+
+int SARibbonBar::PrivateData::minimumModeMainBarHeight() const
+{
+    return SARibbon::Core::SARibbonMetrics::calcMainBarHeight(metrics.getActualTabBarHeight(),
+                                                              metrics.getActualTitleBarHeight(),
+                                                              metrics.getActualCategoryHeight(),
+                                                              mTabsOnTitle,
+                                                              true);
+}
+
+int SARibbonBar::PrivateData::normalModeMainBarHeight() const
+{
+    return SARibbon::Core::SARibbonMetrics::calcMainBarHeight(metrics.getActualTabBarHeight(),
+                                                              metrics.getActualTitleBarHeight(),
+                                                              metrics.getActualCategoryHeight(),
+                                                              mTabsOnTitle,
+                                                              false);
+}
+
+QList< SARibbonButtonRow* > SARibbonBar::PrivateData::userRows(SARibbon::Core::SARibbonBarRegion region) const
+{
+    QList< SARibbonButtonRow* > rows;
+    const int index = int(region);
+    if (index < 0 || index >= 4) {
+        return rows;
+    }
+    for (const QPointer< SARibbonButtonRow >& row : mUserRows[ index ]) {
+        if (row) {
+            rows.append(row.data());
+        }
+    }
+    return rows;
+}
+
+void SARibbonBar::PrivateData::addUserRow(SARibbonButtonRow* row, SARibbon::Core::SARibbonBarRegion region)
+{
+    const int index = int(region);
+    if (!row || index < 0 || index >= 4) {
+        return;
+    }
+    for (const QPointer< SARibbonButtonRow >& existing : mUserRows[ index ]) {
+        if (existing == row) {
+            return;
+        }
+    }
+    if (row->parentWidget() != q_ptr) {
+        row->setParent(q_ptr);
+    }
+    mUserRows[ index ].append(row);
+    row->show();
+    doBarLayout();
+}
+
+bool SARibbonBar::PrivateData::removeUserRow(SARibbonButtonRow* row)
+{
+    if (!row) {
+        return false;
+    }
+    bool removed = false;
+    for (int region = 0; region < 4; ++region) {
+        for (int i = mUserRows[ region ].size() - 1; i >= 0; --i) {
+            if (mUserRows[ region ].at(i) == row) {
+                mUserRows[ region ].removeAt(i);
+                removed = true;
+            }
+        }
+    }
+    if (removed) {
+        doBarLayout();
+    }
+    return removed;
+}
+
+void SARibbonBar::PrivateData::doBarLayout()
+{
+    if (mDoingBarLayout || !mRibbonTabBar || q_ptr->width() <= 0) {
+        return;
+    }
+    mDoingBarLayout = true;
+
+    // ---- 1. Build the region table: fixed roles plus the user rows ----
+    enum Role
+    {
+        RoleCorner = 0,
+        RoleTitleIcon,
+        RoleApplicationButton,
+        RoleButtonRow,
+        RoleSystemReserve
+    };
+    struct Entry
+    {
+        QWidget* widget { nullptr };
+        int role { RoleButtonRow };
+        int rowSpan { 1 };
+        int fixedWidth { -1 };
+    };
+    QVector< Entry > built[ 4 ];  // index = SARibbonBarRegion enum value
+    auto push = [&](SARibbon::Core::SARibbonBarRegion region, QWidget* w, int role, int rowSpan = 1) {
+        if (!w || !w->isVisibleTo(q_ptr)) {
+            return;
+        }
+        Entry entry;
+        entry.widget  = w;
+        entry.role    = role;
+        entry.rowSpan = rowSpan;
+        built[ int(region) ].append(entry);
+    };
+    auto pushUserRows = [&](SARibbon::Core::SARibbonBarRegion region) {
+        for (SARibbonButtonRow* row : userRows(region)) {
+            if (row && row->isVisibleTo(q_ptr)) {
+                Entry entry;
+                entry.widget = row;
+                entry.role   = RoleButtonRow;
+                built[ int(region) ].append(entry);
+            }
+        }
+    };
+
+    using Region = SARibbon::Core::SARibbonBarRegion;
+    const bool compact  = q_ptr->isCompactStyle();
+    const bool merged   = mTabsOnTitle;
+    const bool vertical = mApplicationButtonVerticalExpansion;
+
+    push(Region::TitleRowLeading, q_ptr->cornerWidget(Qt::TopLeftCorner), RoleCorner);
+    if (!vertical) {
+        push(Region::TitleRowLeading, mTitleIconWidget.data(), RoleTitleIcon);
+    }
+    if (compact || vertical) {
+        push(Region::TitleRowLeading, mApplicationButton.data(), RoleApplicationButton, vertical ? 2 : 1);
+    }
+    if (!compact) {
+        push(Region::TitleRowLeading, mQuickAccessBar.data(), RoleButtonRow);
+    }
+    pushUserRows(Region::TitleRowLeading);
+
+    if (!compact && !vertical) {
+        push(Region::TabRowLeading, mApplicationButton.data(), RoleApplicationButton);
+    }
+    pushUserRows(Region::TabRowLeading);
+
+    if (compact) {
+        push(Region::TabRowTrailing, mQuickAccessBar.data(), RoleButtonRow);
+    }
+    pushUserRows(Region::TabRowTrailing);
+    push(Region::TabRowTrailing, mAccessoryBar.data(), RoleButtonRow);
+    push(Region::TabRowTrailing, q_ptr->cornerWidget(Qt::TopRightCorner), RoleCorner);
+
+    pushUserRows(Region::TitleRowTrailing);
+    if (compact && q_ptr->isUseRibbonFrame() && mSystemButtonSize.width() > 0) {
+        // S3 keeps the pre-S4 reservation contract: the system button bar is still
+        // owned/positioned by SARibbonMainWindow; only its width is reserved here.
+        Entry reserve;
+        reserve.role       = RoleSystemReserve;
+        reserve.fixedWidth = mSystemButtonSize.width();
+        built[ int(Region::TitleRowTrailing) ].append(reserve);
+    }
+
+    // ---- 2. Build the core solver input ----
+    const int titleH = qMax(metrics.getActualTitleBarHeight(), 0);
+    const int tabH   = qMax(metrics.getActualTabBarHeight(), 0);
+    const int inset  = 1;
+    const int spacing = 2;
+    auto targetHeight = [&](int regionIndex, int rowSpan) {
+        if (merged) {
+            return qMax(titleH - 2 * inset, 0);
+        }
+        if (rowSpan >= 2) {
+            return qMax(titleH + tabH - 2 * inset, 0);
+        }
+        if (regionIndex == int(Region::TabRowLeading) || regionIndex == int(Region::TabRowTrailing)) {
+            return qMax(tabH - 2 * inset, 0);
+        }
+        return qMax(titleH - 2 * inset, 0);
+    };
+
+    SARibbon::Core::SARibbonBarRegionLayoutEngine::Input input;
+    input.barRect        = q_ptr->rect();
+    input.border         = q_ptr->contentsMargins();
+    input.tabsOnTitleRow = merged;
+    input.rightToLeft    = SA::saIsRTL();
+    input.titleRowHeight = titleH;
+    input.tabRowHeight   = tabH;
+    input.spacing        = spacing;
+    input.verticalInset  = inset;
+    input.tabBarVisible  = !mRibbonTabBar->isHidden();
+    input.tabBarMinimumWidth = calcMinTabBarWidth();
+    input.tabBarScale        = effectiveTabBarScalePolicy();
+    switch (mRibbonAlignment) {
+    case SARibbonAlignment::AlignRight:
+        input.tabBarAlignment = Qt::AlignRight;
+        break;
+    case SARibbonAlignment::AlignCenter:
+        input.tabBarAlignment = Qt::AlignHCenter;
+        break;
+    default:
+        input.tabBarAlignment = Qt::AlignLeft;
+        break;
+    }
+
+    QVector< QWidget* > regionWidgets[ 4 ];
+    for (int region = 0; region < 4; ++region) {
+        for (const Entry& entry : built[ region ]) {
+            SARibbon::Core::SARibbonBarRegionLayoutEngine::Item item;
+            const int height = targetHeight(region, entry.rowSpan);
+            if (entry.widget) {
+                const QSize hint = entry.widget->sizeHint();
+                QSize size;
+                switch (entry.role) {
+                case RoleApplicationButton:
+                    size = SA::scaleSizeByHeight(hint, height, 1.5);
+                    break;
+                case RoleTitleIcon:
+                    size = hint;
+                    size.scale(height, height, Qt::KeepAspectRatio);
+                    break;
+                case RoleCorner:
+                    size = SA::scaleSizeByHeight(hint, height);
+                    break;
+                default:
+                    // Toolbar-like rows: width is the sizeHint, height comes from the row.
+                    size = QSize(hint.width(), height);
+                    break;
+                }
+                // Defect E: QWidget::setGeometry clamps to minimumWidth/minimumHeight,
+                // so the solver must use the sizes the widget will actually get.
+                size.setWidth(qMax(size.width(), entry.widget->minimumWidth()));
+                item.size = size;
+            } else {
+                item.size = QSize(qMax(entry.fixedWidth, 0), height);
+            }
+            item.rowSpan = entry.rowSpan;
+            input.items[ region ].append(item);
+            regionWidgets[ region ].append(entry.widget);
+        }
+    }
+
+    // ---- 3. One solve() call, then one loop that applies the rectangles ----
+    const SARibbon::Core::SARibbonBarRegionLayoutEngine::Output output =
+        SARibbon::Core::SARibbonBarRegionLayoutEngine::solve(input);
+    for (int region = 0; region < 4; ++region) {
+        const int count = qMin(regionWidgets[ region ].size(), output.itemRects[ region ].size());
+        for (int i = 0; i < count; ++i) {
+            QWidget* widget = regionWidgets[ region ].at(i);
+            if (widget) {
+                widget->setGeometry(output.itemRects[ region ].at(i));
+            }
+        }
+    }
+    if (input.tabBarVisible) {
+        mRibbonTabBar->setGeometry(output.tabBarRect);
+    }
+    metrics.minWidth = output.minimumWidth;
+
+    layoutTitleRect();
+    layoutStackedContainerWidget();
+
+    mDoingBarLayout = false;
+}
 
 void SARibbonBar::PrivateData::init()
 {
@@ -186,8 +616,6 @@ void SARibbonBar::PrivateData::init()
     createTitleIconWidget();
     setNormalMode();
 
-    SARibbonBarLayout* lay = new SARibbonBarLayout(q_ptr);
-    q_ptr->setLayout(lay);
     q_ptr->setRibbonStyle(RibbonStyleLooseThreeRow);
     q_ptr->ensurePolished();
 }
@@ -260,10 +688,8 @@ void SARibbonBar::PrivateData::setMinimumMode()
     mStackedContainerWidget->clearFocus();
     mRibbonTabBar->setFocus();
     mStackedContainerWidget->hide();
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(q_ptr->layout())) {
-        lay->resetSize();
-        lay->layoutStackedContainerWidget();
-    }
+    resetSize();
+    layoutStackedContainerWidget();
 }
 
 /**
@@ -275,10 +701,8 @@ void SARibbonBar::PrivateData::setNormalMode()
     mStackedContainerWidget->setNormalMode();
     mStackedContainerWidget->setFocus();
     mStackedContainerWidget->show();
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(q_ptr->layout())) {
-        lay->resetSize();
-        lay->layoutStackedContainerWidget();
-    }
+    resetSize();
+    layoutStackedContainerWidget();
 }
 
 /**
@@ -415,13 +839,10 @@ QRect SARibbonBar::PrivateData::calcContextCategoryTitleRect(const _SAContextCat
 
 void SARibbonBar::PrivateData::relayout()
 {
-    if (auto lay = q_ptr->layout()) {
-        lay->invalidate();
-        lay->activate();
+    doBarLayout();
 #if SARIBBONBAR_DEBUG_PRINT
-        qDebug() << "SARibbonBar relayout";
+    qDebug() << "SARibbonBar relayout";
 #endif
-    }
 }
 
 /**
@@ -1704,10 +2125,7 @@ SARibbonBar::RibbonMode SARibbonBar::currentRibbonState() const
  */
 int SARibbonBar::tabBarHeight() const
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        return lay->tabBarHeight();
-    }
-    return -1;
+    return d_ptr->tabBarHeight();
 }
 
 /**
@@ -1736,15 +2154,14 @@ int SARibbonBar::tabBarHeight() const
  */
 void SARibbonBar::setTabBarHeight(int h, bool resizeByNow)
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        int oldHeight = lay->tabBarHeight();
-        if (oldHeight == h) {
-            return;
-        }
-        lay->setTabBarHeight(h);
-        if (resizeByNow) {
-            lay->resetSize();
-        }
+    SA_D(d);
+    const int oldHeight = d->tabBarHeight();
+    if (oldHeight == h) {
+        return;
+    }
+    d->metrics.setTabBarHeight(h);
+    if (resizeByNow) {
+        d->resetSize();
     }
 }
 
@@ -1763,10 +2180,7 @@ void SARibbonBar::setTabBarHeight(int h, bool resizeByNow)
  */
 int SARibbonBar::titleBarHeight() const
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        return lay->titleBarHeight();
-    }
-    return -1;
+    return d_ptr->titleBarHeight();
 }
 
 /**
@@ -1788,17 +2202,17 @@ int SARibbonBar::titleBarHeight() const
  */
 void SARibbonBar::setTitleBarHeight(int h, bool resizeByNow)
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        int oldHeight = lay->titleBarHeight();
-        if (oldHeight == h) {
-            return;
-        }
-        lay->setTitleBarHeight(h);
-        if (resizeByNow) {
-            lay->resetSize();
-        }
-        Q_EMIT titleBarHeightChanged(oldHeight, h);
+    SA_D(d);
+    const int oldHeight = d->titleBarHeight();
+    if (oldHeight == h) {
+        return;
     }
+    d->metrics.setTitleBarHeight(h);
+    if (resizeByNow) {
+        d->resetSize();
+        d->doBarLayout();
+    }
+    Q_EMIT titleBarHeightChanged(oldHeight, h);
 }
 
 /**
@@ -1832,15 +2246,14 @@ int SARibbonBar::categoryHeight() const
  */
 void SARibbonBar::setCategoryHeight(int h, bool resizeByNow)
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        int oldHeight = lay->categoryHeight();
-        if (oldHeight == h) {
-            return;
-        }
-        lay->setCategoryHeight(h);
-        if (resizeByNow) {
-            lay->resetSize();
-        }
+    SA_D(d);
+    const int oldHeight = d->categoryHeight();
+    if (oldHeight == h) {
+        return;
+    }
+    d->metrics.setCategoryHeight(h);
+    if (resizeByNow) {
+        d->resetSize();
     }
 }
 
@@ -1875,8 +2288,8 @@ void SARibbonBar::onWindowTitleChanged(const QString& title)
  */
 void SARibbonBar::onWindowIconChanged(const QIcon& i)
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        lay->setWindowIcon(i);
+    if (d_ptr->mTitleIconWidget) {
+        d_ptr->mTitleIconWidget->setIcon(i);
     }
 }
 
@@ -1945,9 +2358,7 @@ void SARibbonBar::onCurrentRibbonTabChanged(int index)
                 QHoverEvent ehl(QEvent::HoverLeave, QPointF(pos), QPointF(pos));
 #endif
                 QApplication::sendEvent(d_ptr->mRibbonTabBar, &ehl);
-                if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-                    lay->layoutStackedContainerWidget();
-                }
+                d_ptr->layoutStackedContainerWidget();
                 d_ptr->mStackedContainerWidget->setFocus();
                 // exec之前先发射信息号，否则会被exec阻塞
                 d_ptr->mStackedContainerWidget->show();
@@ -1999,9 +2410,7 @@ void SARibbonBar::onCurrentRibbonTabClicked(int index)
 #endif
                 QApplication::sendEvent(d_ptr->mRibbonTabBar, &ehl);
                 // 弹出前都调整一下位置，避免移动后位置异常
-                if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-                    lay->layoutStackedContainerWidget();
-                }
+                d_ptr->layoutStackedContainerWidget();
                 d_ptr->mStackedContainerWidget->exec();
             }
         }
@@ -2143,10 +2552,7 @@ void SARibbonBar::synchronousCategoryData(bool autoUpdate)
     });
     if (autoUpdate) {
         d_ptr->relayout();
-        if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-            // 对category发送布局请求
-            lay->layoutCategory();
-        }
+        d_ptr->layoutCategory();
     }
 }
 
@@ -2195,10 +2601,7 @@ QString SARibbonBar::toDisplayTitleText(const QString& title) const
  */
 QRect SARibbonBar::getWindowTitleRect() const
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        return lay->titleRect();
-    }
-    return QRect();
+    return d_ptr->mTitleRect;
 }
 
 /**
@@ -2220,6 +2623,150 @@ SARibbonAccessoryBar* SARibbonBar::accessoryBar()
     }
     d->mAccessoryBar->show();
     return d->mAccessoryBar.data();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Create a button row and attach it to the region's user segment
+ * @param region Target region
+ * @return The created button row
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 新建一根按钮排并挂到区域的用户段
+ * @param region 目标区域
+ * @return 新建的按钮排
+ * \endif
+ */
+SARibbonButtonRow* SARibbonBar::addButtonRow(SARibbon::Core::SARibbonBarRegion region)
+{
+    SARibbonButtonRow* row = RibbonSubElementFactory->createButtonRow(this);
+    addButtonRow(row, region);
+    return row;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Attach an existing button row to the region's user segment
+ * @param row Button row to attach
+ * @param region Target region
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把已有按钮排挂到区域的用户段
+ * @param row 要挂载的按钮排
+ * @param region 目标区域
+ * \endif
+ */
+void SARibbonBar::addButtonRow(SARibbonButtonRow* row, SARibbon::Core::SARibbonBarRegion region)
+{
+    d_ptr->addUserRow(row, region);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Detach a button row from the bar (the row is not deleted)
+ * @param row Button row to detach
+ * @return True when the row was attached
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 从 bar 上摘下一根按钮排（不删除该排）
+ * @param row 要摘下的按钮排
+ * @return 曾经挂载返回 true
+ * \endif
+ */
+bool SARibbonBar::removeButtonRow(SARibbonButtonRow* row)
+{
+    return d_ptr->removeUserRow(row);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Get the user button rows of a region in visual order
+ * @param region Target region
+ * @return Attached user rows
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 按视觉顺序返回区域的用户按钮排
+ * @param region 目标区域
+ * @return 已挂载的用户按钮排
+ * \endif
+ */
+QList< SARibbonButtonRow* > SARibbonBar::buttonRows(SARibbon::Core::SARibbonBarRegion region) const
+{
+    return d_ptr->userRows(region);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Get the tab bar width policy
+ * @return Explicit policy or the style-derived default
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取标签栏宽度策略
+ * @return 显式设置值，或按样式推导的默认值
+ * \endif
+ */
+SARibbon::Core::SARibbonBarTabBarScalePolicy SARibbonBar::tabBarScalePolicy() const
+{
+    return d_ptr->effectiveTabBarScalePolicy();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set the tab bar width policy
+ * @param policy Fill or FitContent
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置标签栏宽度策略
+ * @param policy Fill 或 FitContent
+ * \endif
+ */
+void SARibbonBar::setTabBarScalePolicy(SARibbon::Core::SARibbonBarTabBarScalePolicy policy)
+{
+    SA_D(d);
+    d->mTabBarScalePolicy         = policy;
+    d->mTabBarScalePolicyExplicit = true;
+    d->doBarLayout();
+}
+
+QSize SARibbonBar::sizeHint() const
+{
+    int width = d_ptr->metrics.minWidth;
+    if (d_ptr->metrics.maxMinWidth > 0) {
+        width = qMin(width, d_ptr->metrics.maxMinWidth);
+    }
+    return QSize(width, d_ptr->metrics.minHeight);
+}
+
+QSize SARibbonBar::minimumSizeHint() const
+{
+    return QSize(d_ptr->metrics.minWidth, d_ptr->metrics.minHeight);
+}
+
+void SARibbonBar::resizeEvent(QResizeEvent* e)
+{
+    // Deliberately do not call QMenuBar::resizeEvent(): QMenuBar repositions its
+    // corner widgets there, which fights the region table (plan 08 S3, defect F).
+    QWidget::resizeEvent(e);
+    d_ptr->doBarLayout();
+}
+
+bool SARibbonBar::event(QEvent* e)
+{
+    // Corner widgets are added through the non-virtual QMenuBar::setCornerWidget(),
+    // so the only notification we get is a child event. Coalesce those into one
+    // deferred relayout instead of laying out on every ChildAdded.
+    if (e->type() == QEvent::ChildAdded || e->type() == QEvent::ChildRemoved) {
+        if (width() > 0) {
+            d_ptr->mRelayoutTimer.start(0);
+        }
+    }
+    return QMenuBar::event(e);
 }
 
 /**
@@ -2381,9 +2928,7 @@ void SARibbonBar::setRibbonStyle(SARibbonBar::RibbonStyles v)
             applyRibbonStyleToCategory(category);
             category->updateItemGeometry();
         }
-        if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-            lay->resetSize();
-        }
+        d_ptr->resetSize();
         d_ptr->relayout();
     }
 
@@ -2494,10 +3039,8 @@ void SARibbonBar::endUpdate()
     }
 
     // Single relayout + item geometry update
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        lay->resetSize();
-    }
-    // resetSize may not trigger doLayout if the height didn't change (e.g. setTabOnTitle
+    d_ptr->resetSize();
+    // resetSize may not trigger doBarLayout if the height didn't change (e.g. setTabOnTitle
     // already called resetSize during the batch). Force a relayout so that items are
     // repositioned based on the updated category properties.
     d_ptr->relayout();
@@ -2725,9 +3268,8 @@ QColor SARibbonBar::tabBarBaseLineColor() const
  */
 void SARibbonBar::updateRibbonGeometry()
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        lay->resetSize();
-    }
+    SA_D(d);
+    d->resetSize();
     iterateCategory([](SARibbonCategory* c) -> bool {
         c->updateItemGeometry();
         return true;
@@ -2773,9 +3315,7 @@ void SARibbonBar::setPanelLayoutMode(SARibbonPanel::PanelLayoutMode m)
         return;
     }
     // 设置布局时，让布局重新计算高度
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        lay->resetSize();
-    }
+    d_ptr->resetSize();
     iterateCategory([ m ](SARibbonCategory* c) -> bool {
         c->setPanelLayoutMode(m);
         return true;
@@ -2799,9 +3339,13 @@ void SARibbonBar::setPanelLayoutMode(SARibbonPanel::PanelLayoutMode m)
  */
 void SARibbonBar::setTabOnTitle(bool on)
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        lay->setTabOnTitle(on);
+    SA_D(d);
+    if (d->mTabsOnTitle == on) {
+        return;
     }
+    d->mTabsOnTitle = on;
+    d->resetSize();
+    d->doBarLayout();
 }
 
 /**
@@ -2817,10 +3361,7 @@ void SARibbonBar::setTabOnTitle(bool on)
  */
 bool SARibbonBar::isTabOnTitle() const
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        return lay->isTabOnTitle();
-    }
-    return false;
+    return d_ptr->mTabsOnTitle;
 }
 
 /**
@@ -3026,10 +3567,7 @@ qreal SARibbonBar::largeButtonMinimumWidthRatio() const
  */
 int SARibbonBar::panelTitleHeight() const
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        return lay->panelTitleHeight();
-    }
-    return -1;
+    return d_ptr->panelTitleHeight();
 }
 
 /**
@@ -3045,9 +3583,7 @@ int SARibbonBar::panelTitleHeight() const
  */
 void SARibbonBar::setPanelTitleHeight(int h)
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        lay->setPanelTitleHeight(h);
-    }
+    d_ptr->metrics.panelTitleHeight = h;
     iterateCategory([ h ](SARibbonCategory* c) -> bool {
         c->setPanelTitleHeight(h);
         return true;
@@ -3619,10 +4155,15 @@ void SARibbonBar::setCornerWidgetVisible(bool on, Qt::Corner c)
  */
 void SARibbonBar::setApplicationButtonVerticalExpansion(bool on)
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        lay->setApplicationButtonVerticalExpansion(on);
-        lay->invalidate();
+    SA_D(d);
+    if (d->mApplicationButtonVerticalExpansion == on) {
+        return;
     }
+    d->mApplicationButtonVerticalExpansion = on;
+    if (on && d->mTitleIconWidget) {
+        d->mTitleIconWidget->setVisible(false);
+    }
+    d->doBarLayout();
 }
 
 /**
@@ -3642,10 +4183,7 @@ void SARibbonBar::setApplicationButtonVerticalExpansion(bool on)
  */
 bool SARibbonBar::isApplicationButtonVerticalExpansion() const
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        return lay->isApplicationButtonVerticalExpansion();
-    }
-    return false;
+    return d_ptr->mApplicationButtonVerticalExpansion;
 }
 
 /**
@@ -3797,10 +4335,7 @@ int SARibbonBar::calcMinTabBarWidth() const
  */
 int SARibbonBar::normalModeMainBarHeight() const
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        return lay->normalModeMainBarHeight();
-    }
-    return -1;
+    return d_ptr->normalModeMainBarHeight();
 }
 
 /**
@@ -3816,10 +4351,7 @@ int SARibbonBar::normalModeMainBarHeight() const
  */
 int SARibbonBar::minimumModeMainBarHeight() const
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        return lay->minimumModeMainBarHeight();
-    }
-    return -1;
+    return d_ptr->minimumModeMainBarHeight();
 }
 
 /**
@@ -3861,9 +4393,9 @@ void SARibbonBar::updateCategoryTitleToTabName()
  */
 void SARibbonBar::setSystemButtonGroupSize(const QSize& s)
 {
-    if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-        lay->setSystemButtonSize(s);
-    }
+    SA_D(d);
+    d->mSystemButtonSize = s;
+    d->doBarLayout();
 }
 
 /**
@@ -4158,9 +4690,7 @@ void SARibbonBar::moveEvent(QMoveEvent* e)
     if (d_ptr->mStackedContainerWidget) {
         if (d_ptr->mStackedContainerWidget->isPopupMode()) {
             // 弹出模式时，窗口发生了移动，同步调整StackedContainerWidget的位置
-            if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-                lay->layoutStackedContainerWidget();
-            }
+            d_ptr->layoutStackedContainerWidget();
         }
     }
     QMenuBar::moveEvent(e);
@@ -4188,13 +4718,11 @@ void SARibbonBar::changeEvent(QEvent* e)
         // 不再使用 findChildren + setFont 全量遍历（会破坏 Qt 字体继承机制）
         QMenuBar::changeEvent(e);
         // 字体改变总体布局调整
-        if (SARibbonBarLayout* lay = qobject_cast< SARibbonBarLayout* >(layout())) {
-            lay->resetSize();
-            // 字体变化可能只改变行高而不改变取整后的总高度，此时也必须让布局重新执行，
-            // 否则category/panel会保留旧字体的几何（panel可能高于可见区，导致大按钮按
-            // 旧高度判断换行而溢出，尤其出现在225%等非整数DPI缩放的主流流程中）
-            lay->invalidate();
-        }
+        d_ptr->resetSize();
+        // 字体变化可能只改变行高而不改变取整后的总高度，此时也必须让布局重新执行，
+        // 否则 category/panel 会保留旧字体的几何（panel 可能高于可见区，导致大按钮按
+        // 旧高度判断换行而溢出，尤其出现在 225% 等非整数 DPI 缩放的主流流程中）
+        d_ptr->doBarLayout();
         // category/panel的布局同样需要重排，确保panel几何与新字号一致
         iterateCategory([](SARibbonCategory* c) -> bool {
             if (QLayout* cly = c->layout()) {

@@ -4,12 +4,12 @@ style=17 rtl=0 tabOnTitle=0
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
-applicationButton=0,26,40,26
-quickAccessBar=23,1,148,23
-tabBar=39,25,886,26
-accessoryBar=925,26,74,26
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,882,26
+accessoryBar=926,26,74,24
 titleBarHeight=25 tabBarHeight=26 categoryHeight=82
-minimumSizeHint=0x0
+minimumSizeHint=563x133
 tabRects=0,0,88,26;88,0,88,26;176,0,88,26
 === case: loose-three-rtl
 bar=1000x133
@@ -17,25 +17,25 @@ style=17 rtl=1 tabOnTitle=0
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
-applicationButton=982,26,40,26
-quickAccessBar=829,1,148,23
-tabBar=75,25,907,26
-accessoryBar=1,26,74,26
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=76,25,882,26
+accessoryBar=0,26,74,24
 titleBarHeight=25 tabBarHeight=26 categoryHeight=82
-minimumSizeHint=0x0
-tabRects=819,0,88,26;731,0,88,26;643,0,88,26
+minimumSizeHint=563x133
+tabRects=794,0,88,26;706,0,88,26;618,0,88,26
 === case: loose-two-ltr
 bar=1000x110
 style=33 rtl=0 tabOnTitle=0
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
-applicationButton=0,26,40,26
-quickAccessBar=23,1,148,23
-tabBar=39,25,886,26
-accessoryBar=925,26,74,26
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,882,26
+accessoryBar=926,26,74,24
 titleBarHeight=25 tabBarHeight=26 categoryHeight=59
-minimumSizeHint=0x0
+minimumSizeHint=563x110
 tabRects=0,0,88,26;88,0,88,26;176,0,88,26
 === case: loose-two-rtl
 bar=1000x110
@@ -43,25 +43,25 @@ style=33 rtl=1 tabOnTitle=0
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
-applicationButton=982,26,40,26
-quickAccessBar=829,1,148,23
-tabBar=75,25,907,26
-accessoryBar=1,26,74,26
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=76,25,882,26
+accessoryBar=0,26,74,24
 titleBarHeight=25 tabBarHeight=26 categoryHeight=59
-minimumSizeHint=0x0
-tabRects=819,0,88,26;731,0,88,26;643,0,88,26
+minimumSizeHint=563x110
+tabRects=794,0,88,26;706,0,88,26;618,0,88,26
 === case: loose-single-ltr
 bar=1000x79
 style=65 rtl=0 tabOnTitle=0
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
-applicationButton=0,26,40,26
-quickAccessBar=23,1,148,23
-tabBar=39,25,886,26
-accessoryBar=925,26,74,26
+applicationButton=0,26,40,24
+quickAccessBar=25,1,148,23
+tabBar=42,25,882,26
+accessoryBar=926,26,74,24
 titleBarHeight=25 tabBarHeight=26 categoryHeight=28
-minimumSizeHint=0x0
+minimumSizeHint=563x79
 tabRects=0,0,88,26;88,0,88,26;176,0,88,26
 === case: loose-single-rtl
 bar=1000x79
@@ -69,25 +69,25 @@ style=65 rtl=1 tabOnTitle=0
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
-applicationButton=982,26,40,26
-quickAccessBar=829,1,148,23
-tabBar=75,25,907,26
-accessoryBar=1,26,74,26
+applicationButton=960,26,40,24
+quickAccessBar=827,1,148,23
+tabBar=76,25,882,26
+accessoryBar=0,26,74,24
 titleBarHeight=25 tabBarHeight=26 categoryHeight=28
-minimumSizeHint=0x0
-tabRects=819,0,88,26;731,0,88,26;643,0,88,26
+minimumSizeHint=563x79
+tabRects=794,0,88,26;706,0,88,26;618,0,88,26
 === case: compact-three-ltr
 bar=1000x107
 style=18 rtl=0 tabOnTitle=1
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
-applicationButton=22,1,40,23
-quickAccessBar=778,1,148,23
-tabBar=61,0,270,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,270,23
 accessoryBar=926,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=82
-minimumSizeHint=0x0
+minimumSizeHint=563x107
 tabRects=0,0,88,23;88,0,88,23;176,0,88,23
 === case: compact-three-rtl
 bar=1000x107
@@ -95,12 +95,12 @@ style=18 rtl=1 tabOnTitle=1
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
-applicationButton=961,1,40,23
-quickAccessBar=74,1,148,23
-tabBar=691,0,270,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=663,1,270,23
 accessoryBar=0,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=82
-minimumSizeHint=0x0
+minimumSizeHint=563x107
 tabRects=182,0,88,23;94,0,88,23;6,0,88,23
 === case: compact-two-ltr
 bar=1000x84
@@ -108,12 +108,12 @@ style=34 rtl=0 tabOnTitle=1
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
-applicationButton=22,1,40,23
-quickAccessBar=778,1,148,23
-tabBar=61,0,270,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,270,23
 accessoryBar=926,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=59
-minimumSizeHint=0x0
+minimumSizeHint=563x84
 tabRects=0,0,88,23;88,0,88,23;176,0,88,23
 === case: compact-two-rtl
 bar=1000x84
@@ -121,12 +121,12 @@ style=34 rtl=1 tabOnTitle=1
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
-applicationButton=961,1,40,23
-quickAccessBar=74,1,148,23
-tabBar=691,0,270,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=663,1,270,23
 accessoryBar=0,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=59
-minimumSizeHint=0x0
+minimumSizeHint=563x84
 tabRects=182,0,88,23;94,0,88,23;6,0,88,23
 === case: compact-single-ltr
 bar=1000x53
@@ -134,12 +134,12 @@ style=66 rtl=0 tabOnTitle=1
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=0,1,23,23
-applicationButton=22,1,40,23
-quickAccessBar=778,1,148,23
-tabBar=61,0,270,23
+applicationButton=25,1,40,23
+quickAccessBar=776,1,148,23
+tabBar=67,1,270,23
 accessoryBar=926,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=28
-minimumSizeHint=0x0
+minimumSizeHint=563x53
 tabRects=0,0,88,23;88,0,88,23;176,0,88,23
 === case: compact-single-rtl
 bar=1000x53
@@ -147,10 +147,10 @@ style=66 rtl=1 tabOnTitle=1
 margins=0,0,0,0
 applicationButtonHint=24x23
 titleIcon=977,1,23,23
-applicationButton=961,1,40,23
-quickAccessBar=74,1,148,23
-tabBar=691,0,270,23
+applicationButton=935,1,40,23
+quickAccessBar=76,1,148,23
+tabBar=663,1,270,23
 accessoryBar=0,1,74,23
 titleBarHeight=25 tabBarHeight=26 categoryHeight=28
-minimumSizeHint=0x0
+minimumSizeHint=563x53
 tabRects=182,0,88,23;94,0,88,23;6,0,88,23

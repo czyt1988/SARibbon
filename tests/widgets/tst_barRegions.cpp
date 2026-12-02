@@ -5,6 +5,7 @@
 #include <memory>
 #include "SARibbonBar.h"
 #include "SARibbonAccessoryBar.h"
+#include "SARibbonButtonRow.h"
 #include "SARibbonCategory.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonTabBar.h"
@@ -138,6 +139,10 @@ private Q_SLOTS:
     void testQuickAccessBarOrder();
     void testMinimumWidthHint();
     void testTitleIconHiddenWhenApplicationButtonExpands();
+    void testCornerWidgetRegions();
+    void testAddRemoveButtonRow();
+    void testTabBarScalePolicy();
+    void testCompactVerticalExpansion();
 };
 
 void TestBarRegions::testNoRegionOverlap()
@@ -147,24 +152,11 @@ void TestBarRegions::testNoRegionOverlap()
         const QList< NamedWidget > widgets = visibleRegionWidgets(bar.get());
         for (int i = 0; i < widgets.size(); ++i) {
             for (int j = i + 1; j < widgets.size(); ++j) {
-                // Defect E (whitelist): the RTL application button asks for the
-                // scaled sizeHint width but QToolButton::minimumWidth(40) clamps
-                // the real width, so the button sticks out and may overlap its
-                // neighbours. S3 accounts the real width; until then skip pairs
-                // that involve it on the RTL lane.
-                const bool involvesAppBtn = widgets.at(i).tag == QLatin1String("applicationButton")
-                                         || widgets.at(j).tag == QLatin1String("applicationButton");
-                const bool rtl = c.direction == Qt::RightToLeft;
-                if (involvesAppBtn && rtl) {
-                    continue;
-                }
                 const QRect a = widgets.at(i).widget->geometry();
                 const QRect b = widgets.at(j).widget->geometry();
                 const QRect inter = a.intersected(b);
-                // 1px adjacency is the pre-refactor `geometry().right()` artifact.
                 const int overlapArea = inter.isEmpty() ? 0 : inter.width() * inter.height();
-                const bool tolerable = inter.isEmpty() || (inter.width() <= 1 && inter.height() > 0);
-                QVERIFY2(tolerable,
+                QVERIFY2(inter.isEmpty(),
                          qPrintable(QStringLiteral("%1: %2 [%3] overlaps %4 [%5] by %6px")
                                         .arg(caseName(c),
                                              widgets.at(i).tag,
@@ -186,13 +178,12 @@ void TestBarRegions::testLeadingAndTrailingEdges()
         QVERIFY(accessoryGroup && accessoryGroup->isVisibleTo(bar.get()));
         const int lastX  = bar->width() - 1 - border.right();
         const int firstX = border.left();
-        // Defect A (whitelist): loose style leaves a 1px gap before the trailing
-        // group; compact style puts it flush against the border.
-        const int gap = SARibbonBar::isLooseStyle(c.style) ? 1 : 0;
+        // S3 target: both styles put the trailing group flush against the border
+        // (the loose style's 1px offset was defect A and is gone).
         if (c.direction == Qt::LeftToRight) {
-            QCOMPARE(accessoryGroup->geometry().right(), lastX - gap);
+            QCOMPARE(accessoryGroup->geometry().right(), lastX);
         } else {
-            QCOMPARE(accessoryGroup->geometry().left(), firstX + gap);
+            QCOMPARE(accessoryGroup->geometry().left(), firstX);
         }
     }
 }
@@ -202,7 +193,6 @@ void TestBarRegions::testRowBands()
     for (const BarCase& c : allCases()) {
         std::unique_ptr< SARibbonBar > bar = makeBar(c);
         const QMargins border = bar->contentsMargins();
-        const int firstX      = border.left();
         const int titleTop    = border.top();
         const int titleBottom = titleTop + bar->titleBarHeight() - 1;
         const bool loose      = SARibbonBar::isLooseStyle(c.style);
@@ -210,19 +200,9 @@ void TestBarRegions::testRowBands()
 
         for (const NamedWidget& nw : visibleRegionWidgets(bar.get())) {
             const QRect g = nw.widget->geometry();
-            const bool appBtnRtlOverflow = nw.tag == QLatin1String("applicationButton")
-                                        && c.direction == Qt::RightToLeft;
-            if (!appBtnRtlOverflow) {
-                QVERIFY2(barRect.contains(g),
-                         qPrintable(QStringLiteral("%1: %2 [%3] outside bar %4")
-                                        .arg(caseName(c), nw.tag, rectToString(g), rectToString(barRect))));
-            } else {
-                // Defect E: RTL application button is placed by the scaled sizeHint
-                // while QToolButton::minimumWidth(40) widens it; allow its overflow.
-                QVERIFY2(g.left() >= firstX,
-                         qPrintable(QStringLiteral("%1: %2 [%3] starts before the bar")
-                                        .arg(caseName(c), nw.tag, rectToString(g))));
-            }
+            QVERIFY2(barRect.contains(g),
+                     qPrintable(QStringLiteral("%1: %2 [%3] outside bar %4")
+                                    .arg(caseName(c), nw.tag, rectToString(g), rectToString(barRect))));
             if (loose) {
                 // Loose style keeps title-row controls in the title band and tab-row
                 // controls below it.
@@ -308,17 +288,29 @@ void TestBarRegions::testMinimumWidthHint()
 {
     for (const BarCase& c : allCases()) {
         std::unique_ptr< SARibbonBar > bar = makeBar(c);
-        // Pre-refactor the bar has no own sizeHint(): the fake QLayout still owns
-        // the width contract (QMenuBar's minimumSizeHint returns -2/-1 here).
-        // S3 moves this contract onto SARibbonBar and the assertion switches to
-        // bar->minimumSizeHint().
-        QVERIFY(bar->layout());
-        const int minWidth = bar->layout()->minimumSize().width();
+        // S3 target: SARibbonBar itself owns the width contract (the deleted
+        // QLayout no longer exists) and every region entry is accounted for.
+        const int minWidth = bar->minimumSizeHint().width();
+        QVERIFY(bar->layout() == nullptr);
         QVERIFY2(minWidth >= bar->ribbonTabBar()->minimumSizeHint().width(),
-                 qPrintable(QStringLiteral("%1: layout minimum %2 < tabbar hint %3")
+                 qPrintable(QStringLiteral("%1: minimumSizeHint %2 < tabbar hint %3")
                                 .arg(caseName(c))
                                 .arg(minWidth)
                                 .arg(bar->ribbonTabBar()->minimumSizeHint().width())));
+        int regionWidths = 0;
+        const QList< QWidget* > regionWidgets = {
+            bar->applicationButton(), bar->quickAccessBar(), bar->accessoryBar(), bar->titleIconWidget()
+        };
+        for (QWidget* w : regionWidgets) {
+            if (w && w->isVisibleTo(bar.get())) {
+                regionWidths += w->width();
+            }
+        }
+        QVERIFY2(minWidth >= regionWidths,
+                 qPrintable(QStringLiteral("%1: minimumSizeHint %2 < visible region widths %3")
+                                .arg(caseName(c))
+                                .arg(minWidth)
+                                .arg(regionWidths)));
     }
 }
 
@@ -335,6 +327,112 @@ void TestBarRegions::testTitleIconHiddenWhenApplicationButtonExpands()
     QVERIFY(!bar->titleIconWidget()->isVisibleTo(bar.get()));
     QVERIFY(bar->applicationButton()->isVisibleTo(bar.get()));
     QVERIFY(bar->applicationButton()->height() > bar->titleBarHeight());
+}
+
+void TestBarRegions::testCornerWidgetRegions()
+{
+    for (const BarCase& c : allCases()) {
+        std::unique_ptr< SARibbonBar > bar = makeBar(c);
+        QWidget* cornerTL = new QWidget(bar.get());
+        cornerTL->setFixedSize(24, 24);
+        QWidget* cornerTR = new QWidget(bar.get());
+        cornerTR->setFixedSize(24, 24);
+        bar->setCornerWidget(cornerTL, Qt::TopLeftCorner);
+        bar->setCornerWidget(cornerTR, Qt::TopRightCorner);
+        cornerTL->show();
+        cornerTR->show();
+        QApplication::processEvents();
+
+        const QMargins border = bar->contentsMargins();
+        const int lastX       = bar->width() - 1 - border.right();
+        const int firstX      = border.left();
+        // The region table owns the corner widgets; QMenuBar must not move them.
+        if (c.direction == Qt::LeftToRight) {
+            QCOMPARE(cornerTL->geometry().left(), firstX);
+            QCOMPARE(cornerTR->geometry().right(), lastX);
+        } else {
+            QCOMPARE(cornerTL->geometry().right(), lastX);
+            QCOMPARE(cornerTR->geometry().left(), firstX);
+        }
+        QCOMPARE(cornerTL->geometry().top(), border.top() + 1);
+        if (SARibbonBar::isLooseStyle(c.style)) {
+            QCOMPARE(cornerTR->geometry().top(), border.top() + bar->titleBarHeight() + 1);
+        } else {
+            QCOMPARE(cornerTR->geometry().top(), border.top() + 1);
+        }
+        QWidget* titleIcon = bar->titleIconWidget();
+        if (titleIcon && titleIcon->isVisibleTo(bar.get())) {
+            if (c.direction == Qt::LeftToRight) {
+                QVERIFY(cornerTL->geometry().right() < titleIcon->geometry().left());
+            } else {
+                QVERIFY(cornerTL->geometry().left() > titleIcon->geometry().right());
+            }
+        }
+    }
+}
+
+void TestBarRegions::testAddRemoveButtonRow()
+{
+    using Region = SARibbon::Core::SARibbonBarRegion;
+    std::unique_ptr< SARibbonBar > bar = makeBar({ SARibbonBar::RibbonStyleLooseThreeRow, Qt::LeftToRight });
+    SARibbonButtonRow* trailing = bar->addButtonRow(Region::TabRowTrailing);
+    QVERIFY(trailing != nullptr);
+    trailing->addAction(new QAction(QStringLiteral("T1"), trailing));
+    SARibbonButtonRow* leading = bar->addButtonRow(Region::TitleRowLeading);
+    QVERIFY(leading != nullptr);
+    leading->addAction(new QAction(QStringLiteral("L1"), leading));
+    QApplication::processEvents();
+
+    QCOMPARE(bar->buttonRows(Region::TabRowTrailing), QList< SARibbonButtonRow* >({ trailing }));
+    QCOMPARE(bar->buttonRows(Region::TitleRowLeading), QList< SARibbonButtonRow* >({ leading }));
+    QVERIFY(trailing->isVisibleTo(bar.get()));
+    QVERIFY(leading->isVisibleTo(bar.get()));
+    // User rows sit in the user segment: title-leading after the quick access
+    // bar, tab-trailing before the accessory bar.
+    QVERIFY(leading->geometry().left() > bar->quickAccessBar()->geometry().right());
+    QVERIFY(trailing->geometry().right() < bar->accessoryBar()->geometry().left());
+
+    QVERIFY(bar->removeButtonRow(trailing));
+    QVERIFY(bar->buttonRows(Region::TabRowTrailing).isEmpty());
+    QVERIFY(bar->removeButtonRow(leading));
+    QVERIFY(bar->buttonRows(Region::TitleRowLeading).isEmpty());
+    QVERIFY(!bar->removeButtonRow(trailing));
+}
+
+void TestBarRegions::testTabBarScalePolicy()
+{
+    using Policy = SARibbon::Core::SARibbonBarTabBarScalePolicy;
+    const auto minimumTabBarWidth = [](SARibbonBar* bar) {
+        const QMargins margins = bar->ribbonTabBar()->tabMargin();
+        return bar->ribbonTabBar()->sizeHint().width() + margins.left() + margins.right();
+    };
+
+    std::unique_ptr< SARibbonBar > loose = makeBar({ SARibbonBar::RibbonStyleLooseThreeRow, Qt::LeftToRight });
+    QCOMPARE(loose->tabBarScalePolicy(), Policy::Fill);
+    loose->setTabBarScalePolicy(Policy::FitContent);
+    QCOMPARE(loose->tabBarScalePolicy(), Policy::FitContent);
+    QCOMPARE(loose->ribbonTabBar()->width(), minimumTabBarWidth(loose.get()));
+    loose->setTabBarScalePolicy(Policy::Fill);
+    QVERIFY(loose->ribbonTabBar()->width() > minimumTabBarWidth(loose.get()));
+
+    std::unique_ptr< SARibbonBar > compact = makeBar({ SARibbonBar::RibbonStyleCompactThreeRow, Qt::LeftToRight });
+    QCOMPARE(compact->tabBarScalePolicy(), Policy::FitContent);
+    QCOMPARE(compact->ribbonTabBar()->width(), minimumTabBarWidth(compact.get()));
+    compact->setTabBarScalePolicy(Policy::Fill);
+    QVERIFY(compact->ribbonTabBar()->width() > minimumTabBarWidth(compact.get()));
+}
+
+void TestBarRegions::testCompactVerticalExpansion()
+{
+    std::unique_ptr< SARibbonBar > bar = makeBar({ SARibbonBar::RibbonStyleCompactThreeRow, Qt::LeftToRight });
+    bar->setApplicationButtonVerticalExpansion(true);
+    QApplication::processEvents();
+    QVERIFY(!bar->titleIconWidget()->isVisibleTo(bar.get()));
+    QWidget* app = bar->applicationButton();
+    QVERIFY(app->isVisibleTo(bar.get()));
+    // Compact merges the rows, so the expanded button fills the single row.
+    QVERIFY(app->height() >= bar->titleBarHeight() - 2);
+    QVERIFY(app->geometry().right() < bar->ribbonTabBar()->geometry().left());
 }
 
 QTEST_MAIN(TestBarRegions)

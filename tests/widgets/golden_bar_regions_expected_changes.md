@@ -37,7 +37,17 @@ S0 基线刻意**不包含** `cornerWidget`：当前 `QMenuBar` 自己会移动 
 | 紧凑样式全部控件 | 相邻控件 1px 重叠（用 `geometry().right()` 当下一项 x） | 无重叠，相邻条目之间统一 `spacing` |
 | 紧凑样式控件高度 | 一律按 `titleBarControlHeight` 缩放标签栏/按钮组 | 由行高与 `verticalInset` 统一决定 |
 
-**实际差异**（S3 回填）：待实测。
+**实际差异**（S3 实测，Windows Qt6 / SimSun 9 / bar 宽 1000）：
+
+| case 组 | 控件 | S2 值 → S3 值 | 归属 |
+|---|---|---|---|
+| 全部 loose | `applicationButton` 高 | 26 → 24 | A（统一 `verticalInset=1`） |
+| 全部 | `quickAccessBar` x | 23 → 25（LTR）/ 829 → 827、74 → 76（RTL/紧凑） | A（统一 `spacing=2`） |
+| 全部 loose | `accessoryBar` 高 | 26 → 24 | A |
+| 全部 | `tabBar` x/宽 | LTR 39→42 / 886→882；RTL 75→76 / 907→882 | A（间距 + 全条目记账后带宽变化） |
+| compact 全部 | `tabBar` y | 0 → 1 | A（合并行内垂直居中） |
+| compact LTR | `applicationButton` x | 22 → 25 | A（标题图标后加统一间距） |
+| RTL 全部 | `applicationButton` x | 982 → 960（loose）/ 961 → 935（compact） | E（按真实最小宽度记账，不再越界/重叠） |
 
 ## B. `setApplicationButtonVerticalExpansion()` 在紧凑样式下静默失效
 
@@ -47,7 +57,9 @@ S0 基线刻意**不包含** `cornerWidget`：当前 `QMenuBar` 自己会移动 
 紧凑样式 + 纵向扩展时，应用按钮跨标题行 + 标签行（合并后即整行高度），
 标题图标隐藏，同排控件从其右侧继续摆放。
 
-**实际差异**（S3 回填）：待实测。
+**实际差异**（S3 实测）：紧凑样式 + 扩展时应用按钮高度 = 23（标题行 25 − 上下内缩 1×2），
+标题图标隐藏，`tabBar` 起点 = 应用按钮右边界 + `spacing`。
+`SARibbonBarRegionsTest::testCompactVerticalExpansion` 锁定该行为。
 
 ## C. 系统按钮宽度只在紧凑样式且 `isUseRibbonFrame()` 为真时预留
 
@@ -59,50 +71,56 @@ S0 基线刻意**不包含** `cornerWidget`：当前 `QMenuBar` 自己会移动 
 记录系统按钮条与标题行的相对位置。目标态：所有样式统一预留宽度，系统按钮条
 作为标题行右端区域的最后一个条目由区域表摆放。
 
-**实际差异**（S4 回填）：待实测。
+**实际差异**（S3）：S3 保持旧契约——只有紧凑样式 + `isUseRibbonFrame()` 时以合成条目
+预留 `mSystemButtonSize.width()`；真实控件仍由 `SARibbonMainWindow` 定位。S4 改为
+真实条目后回填。
 
 ## D. 最小宽度记账不对称（宽松样式低报）
 
 **缺陷**：宽松样式计算 `metrics.minWidth` 时漏记左侧角落控件/快速访问栏/标题图标，
 紧凑样式全部记账。重构后 `Output::minimumWidth` 对四个区域的每个条目记账。
 
-**受影响用例**：全部 12 个黄金 case 的 `minimumSizeHint=` 行。S0 当前记录的是
-`QMenuBar::minimumSizeHint()` 的 `-2x0`（布局类的 `MinimumSize()` 没有被 QWidget 采用）；
-S3 把宽度契约移到 `SARibbonBar` 后，该行会变成真实最小宽度。
+**受影响用例**：全部 12 个黄金 case 的 `minimumSizeHint=` 行。S0 记录的是
+`QMenuBar::minimumSizeHint()` 的 `0x0`；S3 之后该行由 `SARibbonBar::minimumSizeHint()`
+返回真实最小宽度。
 
-**目标值**：`minimumSizeHint().width() == 四区域全部可见条目宽度和 + spacing + 标签栏最小宽度 + 两侧 border`
-（`SARibbonBarRegionsTest::testMinimumWidthHint` 在 S3 切换到这个断言）。
-
-**实际差异**（S3 回填）：待实测。
+**实际差异**（S3 实测）：全部 case `0x0` → `563x<bar 高>`（563 = 两侧 border 0 +
+四区域全部可见条目 + `spacing` + 标签栏最小宽度；高度随样式 133/110/79/107/84/53）。
+`SARibbonBarRegionsTest::testMinimumWidthHint` 同时断言：
+`minimumSizeHint().width() ≥ 可见区域控件宽度和` 且 `≥ 标签栏最小宽度`。
 
 ## E. RTL 下应用按钮宽度被 `minimumWidth(40)` 钳制但布局只按缩放后的 `sizeHint` 记账
 
-**缺陷**：`SARibbonApplicationButton` 构造函数里 `setMinimumWidth(40)`；布局把
+**缺陷**：`SARibbonApplicationButton` 构造函数里 `setMinimumWidth(40)`；旧布局把
 `sizeHint` 缩放成 18px 宽后 `setGeometry()`，Qt 把宽度钳到 40，x 不修正，
-于是 RTL 下按钮越出 bar 右边界（实测 `loose-three-rtl` 应用按钮 `[982,26 40x26]`，
+于是 RTL 下按钮越出 bar 右边界（`loose-three-rtl` 应用按钮 `[982,26 40x26]`，
 bar 宽 1000），紧凑样式下还会与标题图标重叠（`compact-three-rtl`
 标题图标 `[977,1 23x23]`、应用按钮 `[961,1 40x23]`）。
 
 **受影响用例**：所有 `*-rtl` 的 `applicationButton=` 行；`compact-*-rtl` 还影响
 `titleIcon=` 行（重叠消除后两者位置都可能变）。
 
-**目标态**：区域引擎使用的条目尺寸 = 调用方给出的尺寸与控件 `minimumSize()` 的较大者，
-应用按钮完整落在 bar 内且不与标题图标重叠。
-
-**实际差异**（S3 回填）：待实测。
+**实际差异**（S3 实测）：
+- `loose-*-rtl`：应用按钮 x `982 → 960`，右边界 `1021 → 999`（贴右 border）；
+- `compact-*-rtl`：应用按钮 x `961 → 935`，右边界 `1000 → 974`，与标题图标
+  （`977..999`）不再重叠；
+- `SARibbonBarRegionsTest::testNoRegionOverlap` 已取消 RTL 例外，四区域零重叠。
 
 ## F. corner widget 由 `QMenuBar` 私自摆放
 
 **缺陷**：`SARibbonBar` 继承 `QMenuBar`，调用 `setCornerWidget()` 后 `QMenuBar`
-会在自己的布局流程里移动 corner widget。实测普通 `QMenuBar` 把 TopRightCorner
+会在自己的布局流程里移动 corner widget。S2 前实测普通 `QMenuBar` 把 TopRightCorner
 放到 `x = width`（越界 1px+），`SARibbonBar` 上实测 `cornerTR=[1000,26 24x24]`
-（bar 宽 1000），与 `SARibbonBarLayout` 写入的 `976,26` 互相踩踏。
+（bar 宽 1000），与旧布局写入的 `976,26` 互相踩踏。
 
-**受影响用例**：S0 全部用例**不含** corner widget（见上文）。S3 收编后新增
-`cornerWidget` 用例：标题行左端第一个条目、标签行右端最后一个条目，且
-`QMenuBar` 不再改写其几何。
+**受影响用例**：S0 黄金用例**不含** corner widget（见上文）。S3 收编后由
+`SARibbonBarRegionsTest::testCornerWidgetRegions` 覆盖：
 
-**实际差异**（S3 回填）：待实测。
+**实际差异**（S3 实测）：`cornerWidget(TopLeft)` 成为标题行左端第一个条目
+（LTR 左边界 = border.left，y = border.top + 1；RTL 贴右边界）；
+`cornerWidget(TopRight)` 成为标签行右端最后一个条目（LTR 右边界 = width−1−border.right；
+RTL 贴左边界）。`SARibbonBar::resizeEvent` 不再调用 `QMenuBar::resizeEvent`，
+`QEvent::ChildAdded/ChildRemoved` 触发一次合并后的延迟重排，corner 几何不再被改写。
 
 ## G. S2 按钮排替换 `QToolBar`：基线替换（不是缺陷修复）
 
