@@ -150,7 +150,7 @@ gallery->getPopupViewPort()->addWidget(custom, tr("custom widgets"));  // second
 
 ## Reordering Actions in Button Groups and the Quick Access Bar
 
-`SARibbonButtonGroupWidget` and `SARibbonQuickAccessBar` both inherit `QToolBar`; use the native Qt interfaces for insertion and reordering (no extra API needed):
+`SARibbonButtonRow` and `SARibbonQuickAccessBar` both inherit `QToolBar`; use the native Qt interfaces for insertion and reordering (no extra API needed):
 
 ```cpp
 SARibbonQuickAccessBar* quickBar = ribbonBar()->quickAccessBar();
@@ -165,4 +165,4 @@ quickBar->removeAction(action);
 quickBar->insertAction(targetAction, action);
 ```
 
-The ordering semantics of `insertAction(before, ...)` and the state preservation of custom-widget actions (`QWidgetAction`) across moves are locked by the regression test `tests/SARibbonButtonGroupWidgetTest.cpp`.
+The ordering semantics of `insertAction(before, ...)` and the state preservation of custom-widget actions (`QWidgetAction`) across moves are locked by the regression test `tests/SARibbonButtonRowTest.cpp`.

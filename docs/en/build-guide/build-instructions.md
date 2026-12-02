@@ -54,14 +54,14 @@ cmake -S . -B build -DSARIBBON_USE_FRAMELESS_LIB=ON
 QWindowKit is resolved in this order:
 
 1. A package specified by `-DQWindowKit_DIR`, or provided by vcpkg;
-2. The bundled source at `src/SARibbonBar/3rdparty/qwindowkit`, built directly as a subdirectory (recommended, no extra steps);
+2. The bundled source at `3rdparty/qwindowkit`, built directly as a subdirectory (recommended, no extra steps);
 3. A package previously installed under `bin_qt.../lib/cmake/QWindowKit`;
 4. The system installation path.
 
 Building from source requires CMake 3.19 or newer. The first configure also builds QWindowKit's qmsetup helper, so it takes a little longer; later configures reuse the cache.
 
 !!! note
-    If the repository was cloned without `--recursive` (or nested submodules are incomplete), CMake runs `git submodule update --init --recursive` automatically at configure time (disable with `-DSARIBBON_QWK_AUTO_INIT_SUBMODULE=OFF`). Users who downloaded a source ZIP have no git metadata and must either place the QWindowKit source at `src/SARibbonBar/3rdparty/qwindowkit` manually or point `-DQWindowKit_DIR` at a prebuilt package.
+    If the repository was cloned without `--recursive` (or nested submodules are incomplete), CMake runs `git submodule update --init --recursive` automatically at configure time (disable with `-DSARIBBON_QWK_AUTO_INIT_SUBMODULE=OFF`). Users who downloaded a source ZIP have no git metadata and must either place the QWindowKit source at `3rdparty/qwindowkit` manually or point `-DQWindowKit_DIR` at a prebuilt package.
 
 To build, upgrade or debug QWindowKit separately, see [Third-Party Library Build](./build-3rdparty.md).
 

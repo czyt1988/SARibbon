@@ -69,7 +69,7 @@ Keep the existing build folder and re-invoke CMake/ninja/make; the issue disappe
 
 If you enabled `SARIBBON_USE_FRAMELESS_LIB=ON` but get `Could not find a package configuration file provided by "QWindowKit"`, CMake could not obtain QWindowKit from any of these sources:
 
-1. **Bundled source (default, recommended)** — `src/SARibbonBar/3rdparty/qwindowkit` is built as a subdirectory, no separate install needed. When the source is missing, CMake runs `git submodule update --init --recursive` automatically; source ZIP downloads must provide the source manually.
+1. **Bundled source (default, recommended)** — `3rdparty/qwindowkit` is built as a subdirectory, no separate install needed. When the source is missing, CMake runs `git submodule update --init --recursive` automatically; source ZIP downloads must provide the source manually.
 2. **A package specified by `-DQWindowKit_DIR`** — takes priority when QWindowKit is already installed.
 3. **Local install directory / system path** — a previously built and installed QWindowKit.
 

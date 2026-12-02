@@ -2,24 +2,52 @@
 
 ## 禁止事项
 
-- **禁止读取或修改** `src/SARibbon.cpp` 和 `src/SARibbon.h` — 这是 amalgamate 工具生成的合并文件，所有源码改动应在 `src/SARibbonBar/` 下进行，运行`tools/Amalgamate.sh`脚本即可自动更新`src/SARibbon.cpp` 和 `src/SARibbon.h`，仅在合并入master分支之前或者打入tag之前运行，避免每次改动都要跟踪此文件的变化
+- **禁止读取或修改** `src/SARibbonCore.h/.cpp`、`src/SARibbonWidgets.h/.cpp`（旧名 `src/SARibbon.h/.cpp`）— 这是 amalgamate 工具生成的合并文件，不进仓库；所有源码改动应在 `src/core/`、`src/widgets/`、`src/qml/` 下进行，需要合并文件时运行 `tools/Amalgamate.sh` 重新生成
 - **禁止** `slots`/`signals`/`emit` → 用 `Q_SLOTS`/`Q_SIGNALS`/`Q_EMIT`
 - **禁止** 头文件 public 函数加双语 Doxygen → 仅用单行英文 `///`
 - **禁止** Q_PROPERTY 上加任何注释（分组注释如 `// == Ribbon properties ==` 可以）
 - **禁止** 类注释用 `@param`/`@class`/`@ingroup` → 仅 `@brief`/`@details`/`@note`/`@see`
 - **禁止** `as any`/`@ts-ignore` 类型的类型安全压制（本项目无 TypeScript，但精神一致：不压制编译错误）
 
+## 架构契约（3.0 迭代期间一切任务强制）
+
+任何任务（实现、修复、示例、测试、文档）开工前必须先读 [plans/3.0/00-architecture-contract.md](plans/3.0/00-architecture-contract.md)。契约规定了 QAction 统一命令模型（两前端共享的命令层）、命令/放置属性分离、模块版本边界（QML 模块 Qt5/Qt6 双车道、Qt6 为基准车道）等已定裁决，并登记了已否决方案。与契约冲突的方案不得开工；执行中发现契约与 Qt 现实冲突时停下提请评审，禁止局部变通。
+
+## Worktree 工作流（所有任务强制）
+
+多任务并行时互不干扰：任何改动都不在主工作树进行，一律在 `.worktree/` 下的独立 worktree 内完成。开始工作前必须执行以下四步：
+
+1. **拉取 worktree**：先确定源分支（任务结束必须合并回它），从它拉出任务分支：
+   ```bash
+   git worktree add .worktree/<任务名> -b <feature|fix>/<任务名> <源分支>
+   ```
+   此后改动、构建、提交只在 `.worktree/<任务名>` 内进行。worktree 共享主仓库 `.git` 对象库，拉取本身不需要网络。项目应把 `.worktree/` 加入 `.gitignore`，避免主工作树出现未跟踪目录。
+
+2. **submodule 离线复用**：含 submodule 的项目禁止直接 `git submodule update --init`——它会从远端重新克隆。改用主工作树已下载的 submodule 目录作本地克隆源（在**主工作树根目录**执行，`<sub>` 为 submodule 相对路径，如 `3rdparty/qwindowkit`）：
+   ```bash
+   ROOT="$(git rev-parse --show-toplevel)"
+   git -C .worktree/<任务名> -c protocol.file.allow=always \
+       -c "submodule.<sub>.url=$ROOT/<sub>" submodule update --init <sub>
+   ```
+   全程离线（本地硬链接克隆，不改动主仓库配置）；`protocol.file.allow=always` 必需，Git 2.38.1+ 默认禁止 submodule 走 file 传输；嵌套 submodule 逐层同样处理。若主工作树的 submodule 未下载（`git submodule status` 前缀为 `-`），或所需提交本地不存在导致命令失败，**立即停下来询问用户**，禁止自行联网克隆。
+
+3. **合并回源分支**：任务完成后，任务分支必须合并回当初拉取它的源分支——从哪个分支拉取，就合并回哪个分支，禁止合并到其他分支。源分支在主工作树时，切到源分支执行 `git merge <任务分支>`。
+
+4. **完成标准**：合并必须干净成功、无冲突并通过构建/测试验证后才算完成；冲突必须当场解决，不得把冲突、半合并或未验证状态留给用户。收尾：确认 worktree 内改动已全部提交并合并后，用 `git worktree remove --force .worktree/<任务名>` 清理现场（含 submodule 的 worktree 不加 `--force` 会被 git 拒绝删除），再删除任务分支。
+
 ## 项目结构
 
 ```
-src/SARibbonBar/          ← 所有源码（.h/.cpp），这是唯一应编辑的目录
-src/SARibbon.cpp/.h       ← ⛔ 合并文件，禁止触碰，调用 tools/Amalgamate.sh 自动生成
-src/SARibbonBar/colorWidgets/  ← SAColorWidgets 子模块（SAColorToolButton等）
-src/SARibbonBar/3rdparty/      ← 第三方代码
-src/SARibbonBar/i18n/          ← 翻译文件 (.ts/.qm)
-example/                  ← 示例程序（MainWindowExample是最主要的）
-tests/                    ← 单元测试（Qt Test框架，需 BUILD_TESTS=ON）
-tools/                    ← Amalgamate合并工具，以及Python绑定构建脚本
+src/core/                 ← SARibbonCore：宏/枚举/契约基座（布局引擎等共用算法），可编辑，永不 include QAction
+src/widgets/              ← SARibbonWidgets：全部控件源码（.h/.cpp），可编辑
+src/widgets/colorWidgets/ ← SAColorWidgets 子模块（SAColorToolButton等）
+src/widgets/i18n/         ← 翻译文件 (.ts/.qm)
+src/qml/                  ← SARibbonQml 模块（Qt5/Qt6 双车道、Qt6 为基准；QAction 命令模型，架构见 plans/3.0/00-architecture-contract.md；强制 QWindowKit 无边框：`windowAgent: RibbonWindowAgent{}` 一行启用）
+src/SARibbonCore.*        ← ⛔ amalgamate 生成的合并文件（另有 SARibbonWidgets.*），禁止触碰，调用 tools/Amalgamate.sh 自动生成
+3rdparty/                 ← 第三方代码（qwindowkit submodule 等）
+examples/widgets/         ← 示例程序（MainWindowExample是最主要的）
+tests/widgets/            ← 单元测试（Qt Test框架，需 SARIBBON_BUILD_TESTS=ON）
+tools/                    ← Amalgamate合并工具、core纯净性扫描、Python绑定构建脚本
 sip/                      ← PyQt5 SIP绑定定义文件（.sip）
 pyqt6/sip/                ← PyQt6 SIP绑定定义文件（独立维护）
 pyside6/                  ← PySide6绑定（Shiboken6）：CMakeLists.txt、typesystem XML、glue代码
@@ -27,22 +55,31 @@ pyexamples/               ← Python示例程序（pyqt5/pyqt6/pyside6三个子�
 pyproject.toml            ← PyQt5 PyPI打包配置
 pyproject-pyqt6.toml      ← PyQt6 PyPI打包配置
 pyside6/pyproject.toml    ← PySide6 PyPI打包配置
+plans/3.0/                ← 3.0 架构契约（00-architecture-contract.md，任务开工前必读）与执行计划 05–07
 docs/zh/dev-guide/        ← 开发规范文档（编码前必读）
 docs/zh/build-guide/      ← 构建指引
 docs/zh/python-guide/     ← Python绑定文档（中文）
 docs/en/python-guide/     ← Python绑定文档（英文）
 ```
 
-核心头文件 `src/SARibbonBar/SARibbonGlobal.h` 定义了：`SA_RIBBON_EXPORT`、`SA_RIBBON_DECLARE_PRIVATE`/`SA_RIBBON_DECLARE_PUBLIC`、`SA_RIBBON_IMPL_CONSTRUCT`、`SA_D`/`SA_DC`/`SA_Q`/`SA_QC`、`SARibbonAlignment`/`SARibbonTheme`/`SARibbonMainWindowStyleFlag` 枚举。
+3.0 开发在 `dev-3.0` 长期分支进行（版本号 3.0.0），合并进 master 前不与 `dev`（2.x 维护线）互推。
+
+两条线的同步规则：
+
+- `dev`（2.x）发布新版本后，把 `dev` 整体**合并**进 `dev-3.0`（不是 cherry-pick）。目录已重组（`src/SARibbonBar`→`src/core`+`src/widgets`，`example`→`examples/widgets`，`tests`→`tests/widgets`，submodule 上移 `3rdparty/`），合并时按新目录落位，冲突按「新架构优先、2.x 功能语义保留」解决；
+- 路径/选项类改名以本分支为准：`src/SARibbonBar/*` 一律落到 `src/widgets/*`，QWindowKit 固定在 `3rdparty/qwindowkit`；
+- 布局引擎相关 fix 在 `dev` 侧只改 `src/SARibbonBar/`，合并时必须手工落到 `src/core/` 的引擎实现，并重跑 `core_PanelLayoutGolden`（必要时 `SARIBBON_GOLDEN_REGEN=1` 刷新基线并在测试注释里写明原因）。
+
+宏基座在 `src/core/SARibbonCoreGlobal.h`（PIMPL 宏族与 `SA_RIBBON_CORE_EXPORT`），`src/widgets/SARibbonGlobal.h` 为兼容转发头（`SARibbonAlignment`/`SARibbonTheme`/`SARibbonMainWindowStyleFlag` 枚举仍在其中，待下沉 core）。
 
 ## 构建
 
-CMake 构建，最低 Qt 5.12，支持 Qt5 和 Qt6，C++ 标准由 CMakeLists 根据 Qt 版本和选项自动设定（最低 C++14）。完整构建指引见 [build.md](build.md)。
+CMake 构建，最低 Qt 5.12，支持 Qt5 和 Qt6（QML 模块为双车道：Qt6 基准 + Qt5 兼容车道，见架构契约 D5），C++ 标准由 CMakeLists 根据 Qt 版本和选项自动设定（最低 C++14）。完整构建指引见 [build.md](build.md)。
 
 ### 构建环境
 
-- **Windows**：CMake 3.15+，Visual Studio 2019（MSVC 14.29+）或 2022（MSVC 14.34+），Qt 6.7+ 或 Qt 5.12+
-- **Linux / WSL**：CMake 3.15+，GCC 9+（推荐 GCC 13+），Qt 6.x（apt）或 Qt 5.12+（手动安装）
+- **Windows**：CMake 3.21+，Visual Studio 2019（MSVC 14.29+）或 2022（MSVC 14.34+），Qt 6.7+ 或 Qt 5.12+
+- **Linux / WSL**：CMake 3.21+，GCC 9+（推荐 GCC 13+），Qt 6.x（apt）或 Qt 5.12+（手动安装）
 
 ### 快速构建（推荐使用 scripts/build.ps1 脚本）
 
@@ -58,7 +95,7 @@ Windows 下推荐使用 `scripts/build.ps1` 脚本，自动检测 Qt 路径和 M
 .\scripts\build.ps1 help                     # 查看所有选项
 ```
 
-脚本支持的全部参数：`-Examples`、`-Tests`、`-StaticLibs`、`-Frameless`、`-SnapLayout`（均接受 `ON`/`OFF`），以及 `-QtPath`、`-VSVersion`、`-Config`。详细构建指引见 [build.md](build.md)。
+脚本支持的全部参数：`-Examples`、`-Tests`、`-StaticLibs`、`-Frameless`、`-SnapLayout`、`-Qml`（均接受 `ON`/`OFF`），以及 `-QtPath`、`-VSVersion`、`-Config`。详细构建指引见 [build.md](build.md)。
 
 Linux/WSL 快速构建：
 
@@ -80,18 +117,19 @@ cmake --preset=vcpkg-msvc-x64-release
 cmake --build --preset=vcpkg-msvc-x64-release
 ```
 
-vcpkg 的 `frameless` feature 会自动启用 `SARIBBON_USE_FRAMELESS_LIB`。
+vcpkg 的 `frameless` feature 会自动启用 `SARIBBON_USE_FRAMELESS_LIB`；`qml` feature 会自动启用 `SARIBBON_BUILD_QML`（并连带依赖 `frameless`）。
 
-> `SARIBBON_USE_FRAMELESS_LIB=ON` 时无需单独编译安装 QWindowKit：顶层 CMake 会优先使用 `QWindowKit_DIR`/vcpkg 提供的包，否则直接把 `src/SARibbonBar/3rdparty/qwindowkit` 作为子目录构建。
+> `SARIBBON_USE_FRAMELESS_LIB=ON` 时无需单独编译安装 QWindowKit：顶层 CMake 会优先使用 `QWindowKit_DIR`/vcpkg 提供的包，否则直接把 `3rdparty/qwindowkit`（或 `SARIBBON_QWK_SOURCE_DIR` 指定的源码树）作为子目录构建；submodule 未初始化时默认自动执行 `git submodule update --init --recursive`。
 
 ### CMake 选项
 
 | 选项 | 默认值 | 说明 |
 |------|--------|------|
 | `SARIBBON_BUILD_STATIC_LIBS` | OFF | 静态库，ON 时自动定义 `SA_RIBBON_BAR_NO_EXPORT` |
-| `SARIBBON_USE_FRAMELESS_LIB` | OFF | 使用 QWindowKit 无边框方案，需 C++17；默认自动编译仓库内 QWindowKit 源码（需 CMake 3.19+），已安装的包可通过 `QWindowKit_DIR` 优先指定 |
+| `SARIBBON_USE_FRAMELESS_LIB` | OFF | 使用 QWindowKit 无边框方案，需 C++17 和 QWindowKit 库；默认自动编译仓库内 QWindowKit 源码（需 CMake 3.19+），已安装的包可通过 `QWindowKit_DIR` 优先指定 |
+| `SARIBBON_BUILD_QML` | OFF | 构建 SARibbonQml 模块；ON 时强制 `SARIBBON_USE_FRAMELESS_LIB=ON`（QML 模式无本地化无边框回退，必须引入 QWindowKit，其 Quick 组件需可用）。QWK 查找顺序：已安装包 → 3rdparty/qwindowkit 树内自动构建（submodule 初始化后无需单独编译，QWK 随顶层构建一起编译）；两者皆无时配置直接报错。**Qt5/Qt6 双车道（架构契约 D5：Qt6 为基准车道，Qt5 车道 PRIVATE 链 QtWidgets）** |
 | `SARIBBON_QWK_AUTO_INIT_SUBMODULE` | ON | QWindowKit 源码缺失时自动执行 `git submodule update --init --recursive` |
-| `SARIBBON_QWK_SOURCE_DIR` | `src/SARibbonBar/3rdparty/qwindowkit` | 无已安装包时使用的 QWindowKit 源码目录，留空则只查找已安装的包 |
+| `SARIBBON_QWK_SOURCE_DIR` | `3rdparty/qwindowkit` | 无已安装包时使用的 QWindowKit 源码目录，留空则只查找已安装的包 |
 | `SARIBBON_BUILD_EXAMPLES` | ON | 控制是否编译示例程序 |
 | `SARIBBON_ENABLE_SNAPLAYOUT` | OFF | 启用 Windows 11 Snap Layout（仅 frameless 模式有效） |
 | `SARIBBON_INSTALL_IN_CURRENT_DIR` | ON (Windows) | 安装到 `bin_qt{版本}_{编译器}_x{架构}/` |
@@ -166,7 +204,12 @@ PIMPL 注意：`d_ptr` 用 `std::unique_ptr`（非 QScopedPointer），PrivateDa
 
 | 文档 | 内容 |
 |------|------|
+| [3.0 架构契约](plans/3.0/00-architecture-contract.md) | QAction 统一命令模型、模块边界、已否决方案（**一切任务必读**） |
 | [coding-standards.md](docs/zh/dev-guide/coding-standards.md) | 命名规范、Doxygen注释、Git提交 |
 | [pimpl-dev-guide.md](docs/zh/dev-guide/pimpl-dev-guide.md) | PIMPL宏完整用法 |
 | [qt-integration.md](docs/zh/dev-guide/qt-integration.md) | Q_PROPERTY、信号槽、Qt宏 |
 | [build-SARibbon.md](docs/zh/build-guide/build-SARibbon.md) | CMake构建选项详解 |
+
+## 开发原则
+
+当前项目有三个模块：core、widgets 和 QML。这三个模块的依赖关系是，widgets 和 QML 都要依赖 core 模块。因此，如果某个功能 widgets 和 QML 都要用到，则要把这个功能提取到 core 模块里面去，形成一个共性功能，在开发过程中一定要时刻记住：在规划某个功能的时候，首先要想这个功能是否是共用的功能。如果是共用的功能，则把它提取到 core 内部去。唯一例外是 QAction 命令对象：它是 Qt 原生的共享类型，由两前端各自消费，永不 include 进 core（见架构契约 D5）

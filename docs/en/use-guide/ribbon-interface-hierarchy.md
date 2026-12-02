@@ -9,7 +9,7 @@ Understanding the SARibbon hierarchy is the foundation for building interfaces. 
 - ✅ **Four-layer nesting layout**: SARibbonBar manages Categories, Categories manage Panels, Panels manage ToolButtons and Widgets
 - ✅ **Contextual categories**: SARibbonContextCategory supports condition-based show/hide of specific tab groups (e.g., a "Picture Tools" tab appears when an image is selected)
 - ✅ **Gallery widget**: SARibbonGallery provides a grid-style option selector with popup group browsing
-- ✅ **Quick Access Bar & Right Button Group**: Built-in SARibbonQuickAccessBar and SARibbonButtonGroupWidget for one-click access to high-frequency operations
+- ✅ **Quick Access Bar & Right Button Group**: Built-in SARibbonQuickAccessBar and SARibbonButtonRow for one-click access to high-frequency operations
 - ✅ **Multi-level navigation lookup**: Locate components across layers by name, index, or ObjectName
 
 ## Hierarchy Diagram
@@ -55,7 +55,7 @@ Besides managing Categories, `SARibbonBar` also directly contains these auxiliar
 ```mermaid
 flowchart LR
     BAR["SARibbonBar"] --> QA["SARibbonQuickAccessBar<br/>quickAccessBar()"]
-    BAR --> RB["SARibbonButtonGroupWidget<br/>rightButtonGroup()"]
+    BAR --> RB["SARibbonButtonRow<br/>accessoryBar()"]
     BAR --> TAB["SARibbonTabBar<br/>ribbonTabBar()"]
     BAR --> APP["QAbstractButton<br/>applicationButton()"]
 
@@ -110,7 +110,7 @@ The table below lists each core component in the Ribbon hierarchy with its class
 | Tool button | `SARibbonToolButton` | Ribbon-specific button hosting a QAction | Auto-created by `panel->addLargeAction()` etc. |
 | Gallery | `SARibbonGallery` | Grid-style option selector | `panel->addGallery()` to add |
 | Quick Access Bar | `SARibbonQuickAccessBar` | Top high-frequency command toolbar | `quickAccessBar()` to obtain |
-| Right Button Group | `SARibbonButtonGroupWidget` | Top-right functional button group | `rightButtonGroup()` to obtain |
+| Right Button Group | `SARibbonButtonRow` | Top-right functional button group | `accessoryBar()` to obtain |
 | Application button | `QAbstractButton` | Top-left application menu entry | `applicationButton()` to obtain |
 
 ## Hierarchy Text Description
@@ -119,7 +119,7 @@ The table below lists each core component in the Ribbon hierarchy with its class
 
 SARibbon organizes its interface through a strict four-layer containment chain:
 
-1. **SARibbonBar** (layer 1) . The top-level manager, obtained via `ribbonBar()`. It replaces the traditional `QMenuBar` and serves as the container for everything else. Alongside the main Category chain, `SARibbonBar` also holds auxiliary components: `SARibbonQuickAccessBar`, `SARibbonButtonGroupWidget` (right button group), `SARibbonTabBar`, and the application menu button.
+1. **SARibbonBar** (layer 1) . The top-level manager, obtained via `ribbonBar()`. It replaces the traditional `QMenuBar` and serves as the container for everything else. Alongside the main Category chain, `SARibbonBar` also holds auxiliary components: `SARibbonQuickAccessBar`, `SARibbonButtonRow` (right button group), `SARibbonTabBar`, and the application menu button.
 
 2. **SARibbonCategory** (layer 2) . Each Category is a tab page visible to the user, corresponding to a functional scenario such as "Home", "Insert", or "Design". Categories are added to `SARibbonBar` with `addCategoryPage()` and displayed as tabs via `SARibbonTabBar`. Switching between active Categories is handled internally by `SARibbonStackedWidget`. A special variant, `SARibbonContextCategory`, manages a group of Categories that appear only under certain conditions (for instance, "Picture Tools" appears after selecting an image). Contextual categories are hidden by default and must be shown programmatically.
 
@@ -197,7 +197,7 @@ The header file declares the main window class. It must inherit `SARibbonMainWin
 #include "SARibbonCategory.h"
 #include "SARibbonPanel.h"
 #include "SARibbonGallery.h"
-#include "SARibbonButtonGroupWidget.h"
+#include "SARibbonButtonRow.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonContextCategory.h"
 #include <QAction>
@@ -263,7 +263,7 @@ void MainWindow::setupRibbon()
     quickBar->addAction(actUndo);
 
     // Step 7: Configure Right Button Group
-    SARibbonButtonGroupWidget* rightGroup = ribbon->rightButtonGroup();
+    SARibbonButtonRow* rightGroup = ribbon->accessoryBar();
     QAction* actHelp = new QAction(QIcon(":/icons/help.svg"), tr("Help"), this);
     rightGroup->addAction(actHelp);
 
@@ -299,7 +299,7 @@ The code above demonstrates the full workflow from obtaining `SARibbonBar` to cr
 | `showContextCategory(...)` / `hideContextCategory(...)` | `void` | Control contextual category visibility |
 | `setRibbonStyle(RibbonStyles v)` | `void` | Set Ribbon layout style |
 | `quickAccessBar()` | `SARibbonQuickAccessBar*` | Get Quick Access Bar |
-| `rightButtonGroup()` | `SARibbonButtonGroupWidget*` | Get Right Button Group |
+| `accessoryBar()` | `SARibbonButtonRow*` | Get Right Button Group |
 | `ribbonTabBar()` | `SARibbonTabBar*` | Get tab bar |
 | `applicationButton()` | `QAbstractButton*` | Get application button |
 
@@ -334,11 +334,11 @@ The code above demonstrates the full workflow from obtaining `SARibbonBar` to cr
 ## References
 
 - Complete example project: `example/MainWindowExample/mainwindow.cpp`
-- SARibbonBar class reference: `src/SARibbonBar/SARibbonBar.h`
-- SARibbonCategory class reference: `src/SARibbonBar/SARibbonCategory.h`
-- SARibbonPanel class reference: `src/SARibbonBar/SARibbonPanel.h`
-- SARibbonToolButton class reference: `src/SARibbonBar/SARibbonToolButton.h`
-- SARibbonContextCategory class reference: `src/SARibbonBar/SARibbonContextCategory.h`
-- SARibbonGallery class reference: `src/SARibbonBar/SARibbonGallery.h`
+- SARibbonBar class reference: `src/widgets/SARibbonBar.h`
+- SARibbonCategory class reference: `src/widgets/SARibbonCategory.h`
+- SARibbonPanel class reference: `src/widgets/SARibbonPanel.h`
+- SARibbonToolButton class reference: `src/widgets/SARibbonToolButton.h`
+- SARibbonContextCategory class reference: `src/widgets/SARibbonContextCategory.h`
+- SARibbonGallery class reference: `src/widgets/SARibbonGallery.h`
 - Ribbon interface layout guide: [layout-of-SARibbon.md](../use-guide/layout-of-SARibbon.md)
 - Ribbon button layout guide: [layout-of-ribbonbutton.md](../use-guide/layout-of-ribbonbutton.md)

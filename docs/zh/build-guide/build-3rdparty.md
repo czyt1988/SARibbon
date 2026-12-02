@@ -1,15 +1,29 @@
 # 第三方库编译
 
 - **QWindowKit原生窗口**：支持Windows贴边/Snap Layout和多屏幕移动
+- **一键树内构建**：submodule 初始化后，顶层 CMakeLists 打开即自动编译 QWK，无需分开安装
 - **多IDE支持**：Qt Creator、Visual Studio和命令行三种编译方式
 - **跨平台编译**：覆盖 Windows、Linux (Ubuntu/Debian) 和 macOS
 - **自动本地安装**：编译后自动安装到与SARibbon一致的版本隔离目录
+- **默认含Quick组件**：SARibbonQml（QML模式）所需，`QWK_BUILD_QUICK`默认`ON`
+
+!!! tip "推荐：树内自动构建（无需本文档）"
+    只要初始化过一次 submodule（`git submodule update --init --recursive 3rdparty/qwindowkit`），
+    之后直接打开 SARibbon 顶层 `CMakeLists.txt` 配置即可：当 `SARIBBON_USE_FRAMELESS_LIB=ON`
+    （QML 模式会自动开启）且本机未找到已安装的 QWindowKit 时，顶层构建自动把
+    `3rdparty/qwindowkit` 一起编译链接（Quick 组件自动开启、静态/动态跟随 SARibbon、
+    输出目录与 SARibbon 同一 bin）。首次 `install` 后 QWK 会落到同一版本隔离目录，
+    后续配置将直接使用已安装副本，树内构建自动退位。
+
+    本文其余内容适用于：无法使用 submodule（离线环境）、或想单独发布 QWK 的场景。
 
 !!! note "说明"
     从 v2.9.6 起，开启 `SARIBBON_USE_FRAMELESS_LIB=ON` 后，SARibbon 顶层工程会自动编译并安装仓库内的 QWindowKit，通常不需要按本文档单独构建。本文档仅用于需要单独编译、升级或调试 QWindowKit 的场景。
 
 !!! tip "提示"
     QWindowkit提供了更好的无边框方案，能适配操作系统原生的交互，能支持多屏幕多分辨率的移动。
+
+    `SARIBBON_BUILD_QML=ON`（QML模式）**必须**使用QWindowKit：其Quick组件（`QWKQuick`库）是SARibbonQml无边框方案的依赖。树内构建始终开启Quick组件；单独编译（本文流程）时`3rdparty/CMakeLists.txt`默认也是`QWK_BUILD_QUICK=ON`，若无需QML模块，可通过 `-DQWK_BUILD_QUICK=OFF` 跳过Quick组件以缩短编译时间。
 
 ## 选择编译方式
 
@@ -38,13 +52,13 @@ flowchart TD
 
 `QWindowkit`库仅提供CMake的编译方式，必须使用CMake进行编译。
 
-为简化操作，在`src/SARibbonBar/3rdparty`下提供了一个`CMakeLists.txt`文件，已对该库的必要配置进行了设置。你可以直接调用该文件进行编译。
+为简化操作，在`src/widgets/3rdparty`下提供了一个`CMakeLists.txt`文件，已对该库的必要配置进行了设置。你可以直接调用该文件进行编译。
 
 使用Qt Creator和Visual Studio进行构建和安装的方式基本相同。
 
 ### 使用Qt Creator构建和安装QWindowkit库
 
-1. 使用Qt Creator打开`src/SARibbonBar/3rdparty/CMakeLists.txt`文件。
+1. 使用Qt Creator打开`src/widgets/3rdparty/CMakeLists.txt`文件。
 
 ![build-cmake-qwk-qtc](../../assets/pic/build-cmake-qwk-qtc-01.png)
 
@@ -68,7 +82,7 @@ flowchart TD
 
 ### 使用visual studio构建和安装QWindowkit库
 
-1. 使用Visual Studio打开CMake项目，选择`src/SARibbonBar/3rdparty/CMakeLists.txt`文件。
+1. 使用Visual Studio打开CMake项目，选择`src/widgets/3rdparty/CMakeLists.txt`文件。
 
 ![build-cmake-vs](../../assets/pic/build-cmake-vs-01.png)
 
@@ -101,7 +115,7 @@ flowchart TD
 
 3. 找到Qt安装路径下`Qt5Config.cmake`所在的文件夹（例如：`C:\Qt\Qt5.14.2\5.14.2\msvc2017_64\lib\cmake\Qt5`）。
 
-4. 打开命令行，切换到`src/SARibbonBar/3rdparty`目录，执行以下命令：
+4. 打开命令行，切换到`src/widgets/3rdparty`目录，执行以下命令：
 
    ```shell
    "C:\Program Files (x86)\cmake3.27.9\bin\cmake.exe" -B build -S . -G "Visual Studio 15 2017" -A x64 -DQt5_DIR="C:\Qt\Qt5.14.2\5.14.2\msvc2017_64\lib\cmake\Qt5"
@@ -154,13 +168,13 @@ g++ --version      # 需要 GCC 9+
 
 ### 编译与安装
 
-切换到 SARibbon 的 `src/SARibbonBar/3rdparty` 目录，执行以下步骤：
+切换到 SARibbon 的 `src/widgets/3rdparty` 目录，执行以下步骤：
 
 1. 配置 CMake 项目（以 Qt6 为例，apt 安装的 Qt6 无需手动指定路径）：
 
 ```shell
 # 进入 3rdparty 目录
-cd src/SARibbonBar/3rdparty
+cd src/widgets/3rdparty
 
 # 使用 Ninja 生成器配置 — Release 模式
 cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -233,7 +247,7 @@ clang++ --version  # 需要 Apple Clang 12+（支持 C++17）
 1. 配置 CMake 项目：
 
 ```shell
-cd src/SARibbonBar/3rdparty
+cd src/widgets/3rdparty
 
 # Qt6 — Apple Silicon
 cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -312,6 +326,13 @@ QWindowKitTargets-release.cmake
 cmake -S . -B build -DSARIBBON_USE_FRAMELESS_LIB=ON
 
 # 如果 CMake 配置阶段未报 QWindowKit 相关错误，说明安装成功
+```
+
+QML 模式（`SARIBBON_BUILD_QML=ON`）的验证方式相同，且配置阶段会额外检查
+`QWindowKit::Quick` target 是否存在（即 Quick 组件是否已随本次安装一起构建）：
+
+```shell
+cmake -S . -B build -DSARIBBON_BUILD_QML=ON
 ```
 
 如果 CMake 仍然找不到 QWindowKit，手动指定路径：

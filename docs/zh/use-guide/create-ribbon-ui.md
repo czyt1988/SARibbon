@@ -3,7 +3,7 @@
 - **Category（分类页）**: Ribbon 界面的顶层标签页，通过 `addCategoryPage` 创建和管理
 - **Panel（面板）**: Category 下的功能分组容器，支持 Large/Medium/Small 三种按钮占位模式
 - **菜单按钮**: 支持 DelayedPopup、MenuButtonPopup、InstantPopup 三种弹出模式
-- **按钮组（ButtonGroup）**: 继承 QToolBar，将多个小按钮紧密排列，适合文本对齐等相近功能
+- **按钮排（ButtonRow）**：基于 `SARibbonButtonRow`（QWidget），提供与 `QToolBar` 类似的 API 子集，将多个小按钮紧密排列，适合文本对齐等相近功能
 - **Gallery（画廊）**: Ribbon 特有控件，以网格形式展示带图标的选项，如 Word 的样式选择器
 - **Context Category（上下文标签页）**: 按需显示/隐藏的特殊标签页，如选中图片时出现的"图片工具"
 - **Application Button**: 左上角主菜单按钮，支持自定义 QSS 样式和垂直扩展
@@ -40,7 +40,7 @@ flowchart LR
     C --> D{选择组件类型}
     B -->|上下文标签| J[addContextCategory + addCategoryPage]
     A --> K[配置 QuickAccessBar]
-    A --> L[配置 RightButtonGroup]
+    A --> L[配置 accessoryBar]
     A --> M[配置 ApplicationButton]
     J --> N[showContextCategory/hideContextCategory]
 ```
@@ -290,16 +290,18 @@ panelWidgetTest->addLargeWidget(calendarWidget);
 
 ## 使用按钮组 (Button Group)
 
-按钮组`SARibbonButtonGroupWidget` 可以将多个小按钮紧密排列在一起，和`QToolBar`类似，常用于一组相近功能的操作，如文本对齐
+按钮排 `SARibbonButtonRow` 可以将多个小按钮紧密排列在一起，接口与 `QToolBar` 类似，常用于一组相近功能的操作，如文本对齐
 
-`SARibbonButtonGroupWidget`继承`QToolBar`，在一个按钮组里的`action`,你不需要再组个aciton绑定信号，使用`QToolBar::actionTriggered`信号即可
+`SARibbonButtonRow` 基于 `QWidget`，提供与 `QToolBar` 类似的 API 子集；按钮排里的 `action` 不需要逐个绑定信号，使用 `SARibbonButtonRow::actionTriggered` 信号即可
+
+按钮排里的按钮默认按工具栏方式渲染：**仅显示图标**，命令没有图标时才显示文字（这是 2.x 中 `QToolBar` 容器的行为，QML 标题行容器采用同一默认）
 
 下面这段代码演示如何创建按钮组，以及如何绑定信号
 
 ```cpp
 // 按钮组2
-SARibbonButtonGroupWidget* btnGroup2 = new SARibbonButtonGroupWidget(panel1);
-btnGroup2->setObjectName("SARibbonButtonGroupWidget2");
+SARibbonButtonRow* btnGroup2 = new SARibbonButtonRow(panel1);
+btnGroup2->setObjectName("SARibbonButtonRow2");
 
 QAction* titleAlgnmentRight = createAction(tr("Align Right"), ":/icon/icon/Align-Right.svg");
 titleAlgnmentRight->setProperty("align", (int)Qt::AlignRight | Qt::AlignVCenter);
@@ -311,12 +313,19 @@ QAction* titleAlgnmentCenter = createAction(tr("Align Center"), ":/icon/icon/Ali
 titleAlgnmentCenter->setProperty("align", (int)Qt::AlignCenter);
 btnGroup2->addAction(titleAlgnmentCenter);
 panel1->addWidget(btnGroup2, SARibbonPanelItem::Medium);
-connect(btnGroup2, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
+connect(btnGroup2, &SARibbonButtonRow::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
 ```
 
 上面的代码生成了如下界面（具体例子可见example/MainWindowExample/mainWindow.cpp,createCategoryOther函数）
 
 ![button-group](../../assets/pic/button-group.png)
+
+如果某个条目需要图标加文字或其他排布，可在 `widgetForAction()` 返回的按钮上显式设置样式（显式设置优先于按钮排的默认值，不会被 action 变化覆盖）：
+
+```cpp
+// 只把“居中”这一项改成图标+文字，其余条目保持默认的仅图标
+btnGroup2->widgetForAction(titleAlgnmentCenter)->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+```
 
 ## 使用Gallery(画廊)
 
@@ -510,12 +519,8 @@ ribbonBar()->setApplicationButtonVerticalExpansion(true);
 ![set-application-btn-expand](../../assets/pic/set-application-btn-expand.png)
 
 !!! warning "注意"
-    `SARibbonBar::setApplicationButtonVerticalExpansion`函数会对`titleIconWidget`的可见性进行调整，如果设置`applicationButtonVerticalExpansion=true`，那么`titleIconWidget`会被隐藏，反之，`titleIconWidget`会被显示
-    但`SARibbonBar::setTitleIconVisible`函数不会对`applicationButtonVerticalExpansion`的状态有影响
-    因此，如果你动态调整`applicationButtonVerticalExpansion`的状态，如果你需要显示窗口图标，在设置`setApplicationButtonVerticalExpansion(false)`后，需要调用`setTitleIconVisible(true)`让窗口图标显示
-
-!!! warning "注意"
-    `ApplicationButtonVerticalExpansion`仅在宽松模式(`SARibbonBar::RibbonStyleLoose`)下有效
+    `SARibbonBar::setApplicationButtonVerticalExpansion` 会同时调整 `titleIconWidget` 的可见性：打开时隐藏标题图标，关闭时恢复调用前的可见性。若你在展开期间显式调用 `setTitleIconVisible(false)`，该选择会被记住，关闭扩展后不会自动重新显示。
+    3.0 起该开关同样作用于紧凑样式（标签行并入标题行时，应用按钮占满合并后的整行），不再仅限宽松模式。
 
 ## Application Widget
 
@@ -576,7 +581,7 @@ void MainWindow::createRibbonApplicationButton()
 
 ## Quick Access Bar（快速访问工具栏）
 
-快速访问工具栏位于窗口最顶部，用于放置最常用的操作，如保存、撤销、重做。快速访问工具栏对应的类为`SARibbonQuickAccessBar`,它继承自`QToolBar`，你可以和操作工具栏一样使用它
+快速访问工具栏位于窗口最顶部，用于放置最常用的操作，如保存、撤销、重做。快速访问工具栏对应的类为 `SARibbonQuickAccessBar`，它基于 `SARibbonButtonRow`，提供与 `QToolBar` 类似的 API 子集。栏内按钮默认仅显示图标（命令没有图标时显示文字），与 2.x 的 `QToolBar` 行为一致；需要某个条目显示图标+文字时，用 `quickAccessBar->widgetForAction(action)->setToolButtonStyle(Qt::ToolButtonTextBesideIcon)` 单独覆盖
 
 SARibbon默认会创建一个快速访问工具栏，你可以调用`SARibbonBar::quickAccessBar`函数获取快速访问工具栏的指针，然后对快速访问工具栏进行操作
 
@@ -623,19 +628,19 @@ void MainWindow::createQuickAccessBar()
 
 ![quick-access-bar](../../assets/pic/quick-access-bar.png)
 
-## Right Button Group（右侧按钮组）
+## Accessory Bar（附加按钮排）
 
-`Right Button Group`（右侧按钮组）是 Ribbon 界面右上角按钮组，通常用于“帮助”、“设置”、“关于”等操作。`Right Button Group`（右侧按钮组）对应的类为`SARibbonButtonGroupWidget`,它继承自`QToolBar`，你可以和操作工具栏一样使用它
+附加按钮排是 Ribbon 界面标签行右端的按钮排，通常用于“帮助”、“设置”、“关于”等操作。对应的类为 `SARibbonAccessoryBar`（基于 `SARibbonButtonRow`），栏内按钮默认仅显示图标（命令没有图标时显示文字）
 
-SARibbon默认会创建一个`Right Button Group`（右侧按钮组），你可以调用`SARibbonBar::rightButtonGroup`函数获取`Right Button Group`的指针，然后对它进行操作
+SARibbon默认不会创建附加按钮排，你可以调用 `SARibbonBar::accessoryBar` 获取（首次调用时创建），然后对它进行操作
 
 下面是`Right Button Group`的用法：
 
 ```cpp
-void MainWindow::createRightButtonGroup()
+void MainWindow::createaccessoryBar()
 {
     SARibbonBar* ribbon = ribbonBar();
-    SARibbonButtonGroupWidget* rightBar = ribbon->rightButtonGroup();
+    SARibbonButtonRow* rightBar = ribbon->accessoryBar();
     QAction* actionHelp                 = new QAction(QIcon(":/icon/icon/help.svg"),"help",this);
     QAction* actionVisible                   = new QAction(QIcon(":/icon/icon/visible-true.svg"),"Visible",this);
     rightBar->addAction(actionHelp);
@@ -649,7 +654,7 @@ void MainWindow::createRightButtonGroup()
 
 ## Window Button Bar（系统标题栏按钮旁的工具栏）
 
-`Window Button Bar`（系统标题栏按钮旁的工具栏）是 Ribbon 界面系统最大最小化合关闭按钮组，`Window Button Bar`对应的类名为`SARibbonSystemButtonBar`，它默认会创建好窗口需要的最大最小化及关闭按钮，它会自动处理窗口的状态调整系统按钮的显示，`SARibbonSystemButtonBar`内部有一个`SARibbonButtonGroupWidget`，提供了`addAction`、`addSeparator`、`addWidget`等函数，用于在最大最小化旁边添加按钮
+`Window Button Bar`（系统标题栏按钮旁的工具栏）是 Ribbon 界面系统最大最小化合关闭按钮组，`Window Button Bar`对应的类名为`SARibbonSystemButtonBar`，它默认会创建好窗口需要的最大最小化及关闭按钮，它会自动处理窗口的状态调整系统按钮的显示，`SARibbonSystemButtonBar`内部有一个`SARibbonButtonRow`，提供了`addAction`、`addSeparator`、`addWidget`等函数，用于在最大最小化旁边添加按钮
 
 你可以通过`SARibbonMainWindow`的`windowButtonBar`函数获取`SARibbonSystemButtonBar`指针
 

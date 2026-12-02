@@ -13,10 +13,10 @@ flowchart TD
     D -->|Menu button| F[addLargeAction + ToolButtonPopupMode]
     D -->|Widget| G[addSmallWidget/addLargeWidget]
     D -->|Gallery| H[addGallery + addCategoryActions]
-    D -->|Button group| I[Create SARibbonButtonGroupWidget + addWidget]
+    D -->|Button group| I[Create SARibbonButtonRow + addWidget]
     B -->|Context category| J[addContextCategory + addCategoryPage]
     A --> K[Configure QuickAccessBar]
-    A --> L[Configure RightButtonGroup]
+    A --> L[Configure accessoryBar]
     A --> M[Configure ApplicationButton]
     J --> N[showContextCategory/hideContextCategory]
 ```
@@ -231,16 +231,18 @@ The effect of the above code is as follows:
 
 ## Using Button Groups
 
-The button group `SARibbonButtonGroupWidget` can arrange multiple small buttons closely together, similar to `QToolBar`. It is often used for a group of similar functions, such as text alignment.
+The button group `SARibbonButtonRow` can arrange multiple small buttons closely together, similar to `QToolBar`. It is often used for a group of similar functions, such as text alignment.
 
-`SARibbonButtonGroupWidget` inherits from `QToolBar`. For actions in a button group, you don't need to bind signals to each action individually; you can use the `QToolBar::actionTriggered` signal.
+`SARibbonButtonRow` is a `QWidget` that provides a QToolBar-like API subset. You do not need to bind every action individually; connect `SARibbonButtonRow::actionTriggered` instead.
+
+Row buttons render toolbar-style by default: **icon only**, with the caption taking the slot only when the command carries no icon (the 2.x `QToolBar` containers behaved the same; the QML title-row container shares this default).
 
 The following code demonstrates how to create a button group and bind signals:
 
 ```cpp
 // Button group 2
-SARibbonButtonGroupWidget* btnGroup2 = new SARibbonButtonGroupWidget(panel1);
-btnGroup2->setObjectName("SARibbonButtonGroupWidget2");
+SARibbonButtonRow* btnGroup2 = new SARibbonButtonRow(panel1);
+btnGroup2->setObjectName("SARibbonButtonRow2");
 
 QAction* titleAlgnmentRight = createAction(tr("Align Right"), ":/icon/icon/Align-Right.svg");
 titleAlgnmentRight->setProperty("align", (int)Qt::AlignRight | Qt::AlignVCenter);
@@ -252,12 +254,19 @@ QAction* titleAlgnmentCenter = createAction(tr("Align Center"), ":/icon/icon/Ali
 titleAlgnmentCenter->setProperty("align", (int)Qt::AlignCenter);
 btnGroup2->addAction(titleAlgnmentCenter);
 panel1->addWidget(btnGroup2, SARibbonPanelItem::Medium);
-connect(btnGroup2, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
+connect(btnGroup2, &SARibbonButtonRow::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
 ```
 
 The above code generates the following interface (for specific examples, see example/MainWindowExample/mainWindow.cpp, createCategoryOther function):
 
 ![button-group](../../assets/pic/button-group.png)
+
+An entry that needs icon+text or another layout gets an explicit style on the button returned by `widgetForAction()` (an explicit style wins over the row default and is not overwritten by action changes):
+
+```cpp
+// only "Align Center" switches to icon+text, the other entries keep the icon-only default
+btnGroup2->widgetForAction(titleAlgnmentCenter)->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+```
 
 ## Using Gallery
 
@@ -450,12 +459,8 @@ The effect of the above code is as shown in the figure:
 ![set-application-btn-expand](../../assets/pic/set-application-btn-expand.png)
 
 !!! warning "Note"
-    The `SARibbonBar::setApplicationButtonVerticalExpansion` function adjusts the visibility of `titleIconWidget`. If `applicationButtonVerticalExpansion=true` is set, `titleIconWidget` will be hidden; conversely, `titleIconWidget` will be displayed.
-    However, the `SARibbonBar::setTitleIconVisible` function does not affect the state of `applicationButtonVerticalExpansion`.
-    Therefore, if you dynamically adjust the state of `applicationButtonVerticalExpansion` and need to display the window icon, after setting `setApplicationButtonVerticalExpansion(false)`, you must call `setTitleIconVisible(true)` to make the window icon visible.
-
-!!! warning "Note"
-    `ApplicationButtonVerticalExpansion` is only effective in loose mode (`SARibbonBar::RibbonStyleLoose`).
+    `SARibbonBar::setApplicationButtonVerticalExpansion` also adjusts `titleIconWidget` visibility: enabling hides the title icon, disabling restores the visibility it had before the call. If you explicitly call `setTitleIconVisible(false)` while expanded, that choice is remembered and the icon stays hidden afterwards.
+    Since 3.0 the switch also works in compact styles (when the tab row is merged into the title row, the application button fills the merged row).
 
 ## Application Widget
 
@@ -516,7 +521,7 @@ The effect of the above code is as follows:
 
 ## Quick Access Bar
 
-The Quick Access Toolbar is located at the top of the window and is used to place the most commonly used operations, such as save, undo, and redo. The class corresponding to the Quick Access Toolbar is `SARibbonQuickAccessBar`, which inherits from `QToolBar` and can be used like a toolbar.
+The Quick Access Toolbar is located at the top of the window and is used to place the most commonly used operations, such as save, undo, and redo. The class corresponding to the Quick Access Toolbar is `SARibbonQuickAccessBar`, which is based on `SARibbonButtonRow` and provides a QToolBar-like API subset. Its buttons are icon-only by default (a command without an icon shows its caption), matching the 2.x `QToolBar` behaviour; to show icon+text for a single entry, override it with `quickAccessBar->widgetForAction(action)->setToolButtonStyle(Qt::ToolButtonTextBesideIcon)`.
 
 SARibbon creates a Quick Access Toolbar by default. You can call the `SARibbonBar::quickAccessBar` function to obtain a pointer to the Quick Access Toolbar and then operate on it.
 
@@ -565,17 +570,17 @@ The above code creates a Quick Access Toolbar with the following effect:
 
 ## Right Button Group
 
-The `Right Button Group` is the button group in the upper right corner of the Ribbon interface, usually used for operations such as "Help", "Settings", and "About". The class corresponding to the `Right Button Group` is `SARibbonButtonGroupWidget`, which inherits from `QToolBar` and can be used like a toolbar.
+The Accessory Bar is the button row at the trailing end of the tab row, usually used for operations such as "Help", "Settings", and "About". The class is `SARibbonAccessoryBar` (based on `SARibbonButtonRow`); its buttons are icon-only by default (a command without an icon shows its caption).
 
-SARibbon creates a `Right Button Group` by default. You can call the `SARibbonBar::rightButtonGroup` function to obtain a pointer to the `Right Button Group` and then operate on it.
+SARibbon creates the accessory bar lazily. Call the `SARibbonBar::accessoryBar` function to obtain it (created on first use) and then operate on it.
 
 The following is an example of using the `Right Button Group`:
 
 ```cpp
-void MainWindow::createRightButtonGroup()
+void MainWindow::createaccessoryBar()
 {
     SARibbonBar* ribbon = ribbonBar();
-    SARibbonButtonGroupWidget* rightBar = ribbon->rightButtonGroup();
+    SARibbonButtonRow* rightBar = ribbon->accessoryBar();
     QAction* actionHelp                 = new QAction(QIcon(":/icon/icon/help.svg"),"help",this);
     QAction* actionVisible                   = new QAction(QIcon(":/icon/icon/visible-true.svg"),"Visible",this);
     rightBar->addAction(actionHelp);
@@ -589,7 +594,7 @@ The effect of the `Right Button Group` is as follows:
 
 ## Window Button Bar
 
-The `Window Button Bar` is the toolbar next to the system title bar buttons in the Ribbon interface. The class name corresponding to the `Window Button Bar` is `SARibbonSystemButtonBar`. It creates the necessary maximize, minimize, and close buttons for the window by default. It automatically adjusts the display of system buttons according to the window state. `SARibbonSystemButtonBar` has a `SARibbonButtonGroupWidget` inside, which provides functions such as `addAction`, `addSeparator`, and `addWidget` for adding buttons next to the maximize and minimize buttons.
+The `Window Button Bar` is the toolbar next to the system title bar buttons in the Ribbon interface. The class name corresponding to the `Window Button Bar` is `SARibbonSystemButtonBar`. It creates the necessary maximize, minimize, and close buttons for the window by default. It automatically adjusts the display of system buttons according to the window state. `SARibbonSystemButtonBar` has a `SARibbonButtonRow` inside, which provides functions such as `addAction`, `addSeparator`, and `addWidget` for adding buttons next to the maximize and minimize buttons.
 
 You can obtain the `SARibbonSystemButtonBar` pointer through the `windowButtonBar` function of `SARibbonMainWindow`.
 

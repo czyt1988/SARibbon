@@ -1,18 +1,48 @@
 # 版本更新记录(change log):
 
+## 2026-10-12 -> 未发布
+
+- 修复：`MenuButtonPopup` 分区绘制导致的边框拼接与 checked 状态下的内部边框（c599c28，与 2.10.0 为同一改动，实现细节见下方 2.10.0 段落）；
+- 修复：三处既有 CI 门禁红项（均与 2.9.9 合并无关，6290317 上已红）：
+  - Windows 测试：`SARibbonLargeButtonMinWidthTest` 在 offscreen（无字体）下假设「两个汉字比宽度下限窄」。回退字体的空格前进宽度达 12px，文字宽度 50px 恰好等于 0.75 比例的下限，两个比例量出同样的宽度——不是缓存未失效。改为按运行时字体度量推导 `max(内容宽度, 下限)`，并新增「改比例立即刷新 sizeHint」「`SARibbonBar` 公开入口下发到已有按钮」两条回归用例（缓存失效链路此前无直接覆盖）；
+  - Linux Qt6：`tools/check_core_purity.py` 的词汇层把注释中出现的 `QWidget` 判为依赖（`src/qml` 4 处文档注释），4 个矩阵任务全部卡在纯净性步骤。现在先剥离注释再判定代码，注释掉的 include 同样不再计入；真实代码/头文件违规仍会拦截；
+  - Linux Qt5：`cmake-linux-qt5.15.yml` 的步骤名 `QML logic tests (Qt5 lane: logic only — …)` 中冒号未加引号，YAML 自 423b8e8（2026-10-08）起解析失败，GitHub 退化为「run 名 = 文件路径、0 job」，该 Qt5 车道此后从未真正运行。加引号修复；
+- 新增：QML Gallery 的动态数据入口——`RibbonGalleryGroup::addItem(text, iconSource, toolTip, userData)`（创建并追加数据驱动的单元，负载经 `userData` 原样随 `triggered` 回传）、`RibbonGalleryGroup::clear()` 与 `RibbonGallery::addGroup(title)` / `clear()`（运行期建组/重建，与声明式 groups 同一条接线与度量路径）。声明式 `items`/`groups` 仍是静态文档场景的正道；动态 API 服务「用户数据、增删都要重建列表」的消费方，QML 侧不必再为它自绘一套 gallery 宿主；
+- 新增：`RibbonGalleryItem::userData`——消费侧负载（模型 id、键……），画廊不解释该值，`triggered(item, index)` 原样带回，动态画廊无需在 QML 里挂平行数组做映射；
+- 文档：RibbonBar 头注释补折叠态 category 预览的**嵌入契约**——预览越过 bar 底边绘制、bar 自身 z 只在兄弟之间生效：bar 作为窗口 contentItem 直接子项时开箱即用；bar 住在 Loader/布局深处时，消费方必须在 `minimumModeExpanded` 为真期间抬升宿主 Item 的 z，否则预览被下方内容盖住（表现为「折叠后点 tab 没反应」）。
+- 新增：`skills/` 目录随库发布可安装的 agent skill（`saribbon-qml`）——把 QML 模块的集成步骤、组合模型、动态 Gallery API、主题桥、折叠预览嵌入契约、Qt 5.15 兼容车道与测试手法整理成面向 AI 编码 agent 的使用说明，供使用 SARibbon 的项目自行安装（安装方式见 `skills/README.md`）；
+- 变更：把 `dev`（2.x 维护线）整体并入本分支，2.9.6–2.9.9 的功能与修复按新目录落位（详见下方 2.x 维护线段落）；
+
+## 2026-09-30 -> 3.0.0
+
+- 变更：目录重组为 src/core、src/widgets、src/qml 三模块（原 src/SARibbonBar），example → examples/widgets，tests → tests/widgets，qwindowkit submodule 上移顶层 3rdparty/；
+- 变更：CMake 现代化（floor 3.21、统一 `SARIBBON_*` 选项名、`SARIBBON_INSTALL` 安装守卫、`find_package(SARibbon COMPONENTS Core|Widgets)` 组件化，旧包名 SARibbonBar 兼容一个版本周期）；
+- 变更：最低要求 CMake 3.21 / Qt 5.15 / C++17；
+- 新增：SARibbonCore 纯算法库——主题数据层（ThemeData/ThemePalette/静态主题表）、度量收口（SARibbonMetrics）、布局契约接口、三个布局引擎（Panel 装箱/Category 含滚动标志收敛/Bar 标题区几何）、CustomizeData 纯数据记录，core 可脱离 Widgets 独立编译消费（两道纯净性门禁）；
+- 新增：布局黄金几何测试（引擎级 FakeItem + widgets 级基线录制），证明引擎化后行为与 2.9.5 逐字节一致；度量对照表逐项相等（docs/3.0/metrics-comparison.md）；
+- 变更：单文件发行改为 SARibbonCore.h/.cpp 与 SARibbonWidgets.h/.cpp 双产物，由 tools/Amalgamate.sh 生成（ASCII 化、非交互、失败即停），不再随仓库提交，Release 附件提供；
+- 变更：Python 绑定（PyQtSARibbon/PyQt6SARibbon/PySideSARibbon）适配三模块源码树（含 core 头镜像机制），包名与导入名不变，版本 3.0.0；
+- 新增：SARibbonQml 模块首版（`import SARibbon 3.0`）：RibbonTheme/RibbonMetrics 单例、RibbonBar/Category/Tab/Panel/ToolButton 结构宿主——C++ 宿主驱动与 widgets 完全相同的 core 布局引擎，QML 只做视觉（examples/qml/QmlMainWindowExample）；
+- 新增：跨前端一致性测试（tests/common 场景双端共享）与 QML 纯净性门禁（禁 QtWidgets/SARibbonWidgets 头）；
+
+---
+
+> 以下为 2.x 维护线（`dev` 分支）的发布记录。2.9.6–2.9.9 已并入本开发线，
+> 对应改动分别落在 `src/widgets/`、`src/core/` 与 `tests/widgets/` 下；
+> 2.9.5 及更早为本分支的起点基线，仅作历史追溯。
+
 ## 2026-12-02 -> 2.10.0
 
 - 修复：`MenuButtonPopup` 按钮上下两半的拼接缝与重复边框。`SARibbonToolButton::paintButton()` 此前对未悬停的那个分区再调用一次 `PE_PanelButtonTool` / `PE_PanelButtonBevel`，只传入该分区的子矩形，试图“擦除”悬停底色；而 `QStyleSheetStyle` 会把整份背景、边框和圆角都画进传入的 rect：悬停时上下/左右两块各自带一圈边框和圆角，接缝明显；`checked` 状态下两个分区各自绘制选中边框，鼠标移到任一分区时按钮内部会多出一圈边框；主题把常态背景设为 `transparent` 时无法靠重绘“擦除”悬停底色，文档此前被迫要求常态背景必须不透明。现在始终按一颗按钮绘制：`updateDrawRect()` 里缓存 `MenuButtonPopup` 的动作区与菜单区（大按钮＝上方图标区 / 下方整宽“文本+箭头”条带，小按钮＝“文本+图标”区 / 尾部整高箭头竖条，均按 RTL 镜像），悬停时把同一份整按钮尺寸的 `QStyleOption` 分别裁剪到两个区域绘制（悬停区带 `hover` 伪状态、另一区回到基础状态），外框与选中边框只绘制一份；按下、菜单弹出和键盘焦点一律整颗按钮绘制。命中区与绘制区共用同一份缓存矩形，顺带消除“看着高亮了却点出默认动作”的不一致。
 - 文档：中英文主题文档不再要求 `SARibbonToolButton` 常态背景不透明；给 `:hover` / `:checked` 设置的边框只绘制一份；分区高亮自动复用 `:hover` 背景色，无需额外 QSS 变量。
-- 构建：合并文件 `src/SARibbon.h` / `src/SARibbon.cpp` 已用 amalgamate 重新生成（2.9.9 时合并头文件里的版本宏未随版本号刷新，仍写着 2.9.8，本次一并修正）。
 
 ## 2026-12-01 -> 2.9.9
 
 - 修复：Gallery 下拉弹窗的位置、尺寸与可见性（感谢 @ComerLater，#165）：
   - 高度截断无下限：可用空间 `avail.bottom() - start.y() + 1` 在 Ribbon 贴近屏幕底部时可能为 0 或负数，`setGeometry` 之后弹窗完全不可见。现在下方放得下就贴在 Ribbon 下方，放不下则翻到 Ribbon 上方，上下都不够时才夹到屏幕内；
   - 宽度只看图库自身：弹窗设了 `setHorizontalScrollBarPolicy(AlwaysOff)`，内容比 Ribbon 里的小图库宽时会被永久裁掉且无法横向滚动。现在按内容 `sizeHint` 与各画廊组宽度取最宽值展开（对齐 MATLAB gallery 的下拉语义）；
-  - 锚点由图库左上角改为整条 Ribbon 的下边缘，避免弹窗覆盖 Ribbon 自身；
-- 构建：合并文件 `src/SARibbon.h` / `src/SARibbon.cpp` 已用 amalgamate 重新生成（本次仅 `.cpp` 有差异，头文件未变）。
+  - 锚点由图库左上角改为整条 Ribbon 的下边缘，避免弹窗覆盖 Ribbon 自身。
+  （本开发线落位：`src/widgets/SARibbonGallery.cpp`，合并时逐字无冲突应用）
 
 ## 2026-11-30 -> 2.9.8
 
@@ -62,7 +92,7 @@
 - 构建：适配 macOS 26 SDK 移除 `AGL.framework`。Qt 6.8 及更早版本的 `FindWrapOpenGL.cmake` 仍会链接 AGL，导致 `ld: framework 'AGL' not found`；CMake 现在会在 SDK 缺少 AGL 时把 Qt 的 `WrapOpenGL_AGL` 指向 SDK 内已有的 `OpenGL.framework`（Qt 6.9 起不再依赖 AGL，此处理自动失效）。
 - 测试：`SARibbonToolButtonColorTest` 的颜色断言改为纯离屏 `grab()` 渲染，不再创建/显示窗口、不参与焦点链；`:hover` 断言在无头平台（offscreen/minimal）跳过。此前在 Qt5 的 GitHub Actions 无头环境下，带 QSS 的按钮在窗口析构清理焦点时会崩溃（signal 11）。
 - 构建：开启 `SARIBBON_USE_FRAMELESS_LIB` 后不再需要先单独编译安装 QWindowKit。顶层 CMake 会优先使用 `QWindowKit_DIR`/vcpkg 提供的包，否则直接把 `src/SARibbonBar/3rdparty/qwindowkit` 作为子目录编译；子模块未初始化时自动执行 `git submodule update --init --recursive`（可用 `SARIBBON_QWK_AUTO_INIT_SUBMODULE=OFF` 关闭）。QWindowKit 的输出目录与 SARibbon 统一，`cmake --install` 的安装布局与原来的两步法一致；内置 QWindowKit 更新到上游最新版本（1.5.0 发布前的提交）。
-- 构建：示例和测试编译完成后会自动把 QWindowKit 的运行时库复制到自身输出目录（Windows），修复使用已安装的 QWindowKit 包时从 Qt Creator 直接运行示例弹出「缺少 QWKWidgets.dll」的问题：Windows 没有 RPATH，DLL 留在安装目录时进程找不到。逻辑封装在 `cmake/SARibbonQwkDeploy.cmake` 的 `saribbon_deploy_qwindowkit_runtime()`，源码构建与安装包两种来源行为一致；静态链接 QWindowKit 时不产生多余命令。
+- 构建：示例和测试编译完成后会自动把 QWindowKit 的运行时库复制到自身输出目录（Windows），修复使用已安装的 QWindowKit 包时从 Qt Creator 直接运行示例弹出「缺少 QWKWidgets.dll」的问题：Windows 没有 RPATH，DLL 留在安装目录时进程找不到。逻辑封装在 `cmake/SARibbonQwkDeploy.cmake` 的 `saribbon_deploy_qwindowkit_runtime()`，源码构建与安装包两种来源行为一致；静态链接 QWindowKit 时不产生多余命令。（3.0 开发线说明：树内构建已把 QWK 与 SARibbon 的输出目录统一到同一 bin，该复制步骤仅在「使用已安装的 QWK 包」场景有用；本次并入未迁移该脚本，留待 QWK 安装包路线在 3.0 上重新落地时一并处理。）
 - 构建：没有 Qt 3D 模块的 Qt 也能配置编译，Qt 3D 示例只在模块可用时构建。
 - 构建：MSVC 统一使用 `/utf-8` 解析源码，避免英文代码页的 CI 机器上中文字面量触发 C2001/C1057。
 - CI：新增 Dependabot 依赖自动升级配置（GitHub Actions 与文档依赖）；升级全部 GitHub Actions；mkdocs-material 升级到 9.8.0 修复 CVE-2026-73295，并固定 mkdocs-with-pdf 与 pymdown-extensions 版本；文档站在针对 master 的 PR 上参与构建校验（不部署）。

@@ -49,14 +49,14 @@ cmake -S . -B build -DSARIBBON_USE_FRAMELESS_LIB=ON
 配置时会按以下顺序查找 QWindowKit：
 
 1. 用户通过 `-DQWindowKit_DIR` 指定的安装包，或 vcpkg 提供的包；
-2. 仓库内的源码 `src/SARibbonBar/3rdparty/qwindowkit`，直接作为子目录编译（推荐，无需额外步骤）；
+2. 仓库内的源码 `3rdparty/qwindowkit`，直接作为子目录编译（推荐，无需额外步骤）；
 3. 之前安装到 `bin_qt.../lib/cmake/QWindowKit` 的包；
 4. 系统安装路径。
 
 用源码构建要求 CMake 3.19 及以上。首次配置会自动编译 QWindowKit 依赖的 qmsetup，耗时略长，之后会使用缓存。
 
 !!! note "说明"
-    如果克隆时没有使用 `--recursive`（或嵌套依赖不完整），CMake 会在配置时自动执行 `git submodule update --init --recursive`（可用 `-DSARIBBON_QWK_AUTO_INIT_SUBMODULE=OFF` 关闭）。下载源码 ZIP 的用户没有 git 仓库，需要手动把 QWindowKit 源码放到 `src/SARibbonBar/3rdparty/qwindowkit`，或通过 `-DQWindowKit_DIR` 指定已安装的包。
+    如果克隆时没有使用 `--recursive`（或嵌套依赖不完整），CMake 会在配置时自动执行 `git submodule update --init --recursive`（可用 `-DSARIBBON_QWK_AUTO_INIT_SUBMODULE=OFF` 关闭）。下载源码 ZIP 的用户没有 git 仓库，需要手动把 QWindowKit 源码放到 `3rdparty/qwindowkit`，或通过 `-DQWindowKit_DIR` 指定已安装的包。
 
 如果需要单独编译、升级或调试 QWindowKit，仍可参考 [第三方库构建](./build-3rdparty.md)。
 

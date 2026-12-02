@@ -200,7 +200,7 @@ gallery->getPopupViewPort()->addWidget(custom, tr("custom widgets"));  // 第二
 
 ## 按钮群与快速访问栏的动作顺序调整
 
-`SARibbonButtonGroupWidget` 与 `SARibbonQuickAccessBar` 均继承自 `QToolBar`，动作的插入与顺序调整使用 Qt 原生接口即可（无需额外 API）：
+`SARibbonButtonRow` 与 `SARibbonQuickAccessBar`、`SARibbonAccessoryBar` 基于 `QWidget`，提供与 `QToolBar` 类似的 API 子集，动作的插入与顺序调整使用这些接口即可：
 
 ```cpp
 SARibbonQuickAccessBar* quickBar = ribbonBar()->quickAccessBar();
@@ -215,4 +215,4 @@ quickBar->removeAction(action);
 quickBar->insertAction(targetAction, action);
 ```
 
-`insertAction(before, ...)` 的顺序语义、含自定义控件（`QWidgetAction`）的动作参与移动后的状态保留，均由回归测试 `tests/SARibbonButtonGroupWidgetTest.cpp` 固化。
+`insertAction(before, ...)` 的顺序语义、含自定义控件（`QWidgetAction`）的动作参与移动后的状态保留，均由回归测试 `tests/SARibbonButtonRowTest.cpp` 固化。

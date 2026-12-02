@@ -4,10 +4,10 @@
 %Import QtWidgets/QtWidgetsmod.sip
 %Import QtGui/QtGuimod.sip
 
-%DefaultSupertype sip.simplewrapper
+%DefaultSupertype PyQt6.sip.simplewrapper
 
 %Include SARibbonTabBar.sip
-%Include SARibbonButtonGroupWidget.sip
+%Include SARibbonButtonRow.sip
 %Include SARibbonBar.sip
 %Include SARibbonMainWindow.sip
 %Include SARibbonCategory.sip

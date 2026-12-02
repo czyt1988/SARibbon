@@ -174,7 +174,7 @@ cmake -S . -B build -DCMAKE_CXX_STANDARD=17
 
 当构建时启用了 `SARIBBON_USE_FRAMELESS_LIB=ON`，CMake 会按以下顺序获取 QWindowKit：
 
-1. **仓库内源码（默认，推荐）** — 直接把 `src/SARibbonBar/3rdparty/qwindowkit` 作为子目录编译，无需单独安装。源码缺失时 CMake 会自动执行 `git submodule update --init --recursive`；下载源码 ZIP 的用户需要手动放置源码。
+1. **仓库内源码（默认，推荐）** — 直接把 `3rdparty/qwindowkit` 作为子目录编译，无需单独安装。源码缺失时 CMake 会自动执行 `git submodule update --init --recursive`；下载源码 ZIP 的用户需要手动放置源码。
 2. **`-DQWindowKit_DIR` 指定的安装包** — 已有安装好的 QWindowKit 时优先使用。
 3. **本地安装目录 / 系统安装路径** — 之前编译并安装过的 QWindowKit。
 
