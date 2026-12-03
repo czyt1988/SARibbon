@@ -349,6 +349,18 @@ if(APPLE)
         endif()
     endif()
     list(REMOVE_DUPLICATES SHIBOKEN_FRAMEWORK_PATHS)
+    # Homebrew Qt exposes the headers through <prefix>/include/QtX (plain -I)
+    # and the bundles through <prefix>/lib/*.framework; the include properties
+    # of Qt6::Core then carry no ".framework/Headers" entry at all, so derive
+    # the <Headers/X.h> roots from the framework search paths as well.
+    foreach(fp ${SHIBOKEN_FRAMEWORK_PATHS})
+        foreach(module Core Gui Widgets)
+            if(EXISTS "${fp}/Qt${module}.framework")
+                list(APPEND SARIBBON_FRAMEWORK_HEADER_INCLUDES "${fp}/Qt${module}.framework")
+            endif()
+        endforeach()
+    endforeach()
+    list(REMOVE_DUPLICATES SARIBBON_FRAMEWORK_HEADER_INCLUDES)
     foreach(fp ${SHIBOKEN_FRAMEWORK_PATHS})
         list(APPEND SHIBOKEN_OPTIONS "--framework-include-paths=${fp}")
         message(STATUS "shiboken framework include path: ${fp}")
