@@ -117,6 +117,16 @@ jobs:
           # brew Qt is keg-only, find_package(Qt6) needs its prefix
           echo "CMAKE_PREFIX_PATH=$(brew --prefix qt)" >> $GITHUB_ENV
 
+      # shiboken6 6.10+ ships no bundled libclang on any platform; the macOS
+      # image has none in a location shiboken finds by itself (B38 applies to
+      # Windows/Linux, this leg was simply never exercised before).
+      - name: Install LLVM for shiboken (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          brew install llvm
+          echo "LLVM_INSTALL_DIR=$(brew --prefix llvm)" >> $GITHUB_ENV
+
       - name: Install Qt (Windows)
         if: runner.os == 'Windows'
         shell: bash
@@ -224,10 +234,17 @@ jobs:
         with:
           arch: x64
 
+      # msvc-dev-cmd re-exports PATH from the pre-VS snapshot; the Qt bin dir
+      # registered by the install step above disappears and sip cannot find
+      # qmake ("specify a working qmake or add it to PATH", run 47033508388).
+      # Register it again after that action so the build step sees it.
+      - name: Re-add Qt to PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "${{ github.workspace }}/Qt/5.15.2/msvc2019_64/bin" >> $GITHUB_PATH
+
       - name: Build wheel
         run: python -m build --wheel --no-isolation
-        env:
-          QT_QMAKE_PATH: ${{ runner.os == 'Windows' && format('{0}/Qt/5.15.2/msvc2019_64/bin/qmake.exe', github.workspace) || '' }}
 
       - name: Check wheel
         run: twine check dist/*.whl
@@ -294,7 +311,11 @@ jobs:
 
       - name: Install Qt (macOS)
         if: runner.os == 'macOS'
-        run: brew install qt
+        run: |
+          brew install qt
+          # brew Qt is not guaranteed to be linked into HOMEBREW_PREFIX/bin;
+          # register it explicitly (same reason as the Windows leg below).
+          echo "$(brew --prefix qt)/bin" >> $GITHUB_PATH
 
       - name: Install Qt (Windows)
         if: runner.os == 'Windows'
@@ -309,10 +330,14 @@ jobs:
         with:
           arch: x64
 
+      # See the PyQt5 job: msvc-dev-cmd drops the Qt bin dir from PATH.
+      - name: Re-add Qt to PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "${{ github.workspace }}/Qt/6.8.3/msvc2022_64/bin" >> $GITHUB_PATH
+
       - name: Build wheel
         run: python -m build --wheel --no-isolation pyqt6/
-        env:
-          QT_QMAKE_PATH: ${{ runner.os == 'Windows' && format('{0}/Qt/6.8.3/msvc2022_64/bin/qmake.exe', github.workspace) || '' }}
 
       - name: Check wheel
         run: twine check pyqt6/dist/*.whl
