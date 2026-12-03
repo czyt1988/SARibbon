@@ -77,7 +77,19 @@ def rewrite(path: str, version: str, check: bool) -> tuple[bool, str, str]:
     raise SystemExit(f"[error] {path}: 没找到 [project] 表里的 version 键")
 
 
+def _force_utf8_stdio() -> None:
+    """Windows 的 CI 把 stdout 接成管道时默认用 cp1252，中文输出直接抛
+    UnicodeEncodeError（run 47022584310 的所有 Windows 腿都死在这一步，构建还没
+    开始）。这里显式切到 UTF-8；不支持 reconfigure 的替代流直接跳过。"""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main() -> int:
+    _force_utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("version", nargs="?", help="目标版本，如 2.10.0")
     parser.add_argument("--from-tag", action="store_true", help="从当前 git tag 取版本（v 前缀自动去掉）")

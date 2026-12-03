@@ -125,6 +125,11 @@ set(SARIBBON_COLORWIDGETS_DIR "${SARIBBON_SOURCE_DIR}/colorWidgets")
 # =====================================================================
 # Header files for shiboken
 # =====================================================================
+# Only headers that declare wrapped types (and the two core enums registered
+# in typesystem_saribbon.xml) are listed. The core layout engines are pure
+# C++ implementation headers: shiboken's namespace-type auto-gathers every
+# free function and constexpr constant it sees in SARibbon::Core, so feeding
+# them produced wrappers calling symbols the generated TU never includes.
 set(SARIBBON_HEADERS
     "${SARIBBON_CORE_DIR}/SARibbonCoreGlobal.h"
     "${SARIBBON_CORE_DIR}/SARibbonQt5Compat.hpp"
@@ -134,10 +139,6 @@ set(SARIBBON_HEADERS
     "${SARIBBON_CORE_DIR}/SARibbonElementFactoryInterface.h"
     "${SARIBBON_CORE_DIR}/SARibbonCoreUtil.h"
     "${SARIBBON_CORE_DIR}/SARibbonEnums.h"
-    "${SARIBBON_CORE_DIR}/SARibbonBarGeometryEngine.h"
-    "${SARIBBON_CORE_DIR}/SARibbonCategoryLayoutEngine.h"
-    "${SARIBBON_CORE_DIR}/SARibbonPanelLayoutEngine.h"
-    "${SARIBBON_CORE_DIR}/SARibbonMetrics.h"
     "${SARIBBON_CORE_DIR}/SARibbonThemeData.h"
     "${SARIBBON_CORE_DIR}/SARibbonThemePalette.h"
     "${SARIBBON_SOURCE_DIR}/SAFramelessHelper.h"
@@ -194,15 +195,17 @@ set(SARIBBON_HEADERS
 # =====================================================================
 set(SARIBBON_SOURCES
     "${SARIBBON_CORE_DIR}/SARibbonCoreGlobal.cpp"
-    "${SARIBBON_CORE_DIR}/contract/SARibbonContract.cpp"
-    "${SARIBBON_CORE_DIR}/data/SARibbonCustomizeRecord.cpp"
-    "${SARIBBON_CORE_DIR}/global/SARibbonCoreUtil.cpp"
-    "${SARIBBON_CORE_DIR}/layout/SARibbonBarGeometryEngine.cpp"
-    "${SARIBBON_CORE_DIR}/layout/SARibbonCategoryLayoutEngine.cpp"
-    "${SARIBBON_CORE_DIR}/layout/SARibbonPanelLayoutEngine.cpp"
-    "${SARIBBON_CORE_DIR}/metrics/SARibbonMetrics.cpp"
-    "${SARIBBON_CORE_DIR}/theme/SARibbonThemeData.cpp"
-    "${SARIBBON_CORE_DIR}/theme/SARibbonThemePalette.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonContract.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonCustomizeRecord.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonCoreUtil.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonBarGeometryEngine.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonBarRegion.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonCategoryLayoutEngine.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonPanelLayoutEngine.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonToolButtonLayout.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonMetrics.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonThemeData.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonThemePalette.cpp"
     "${SARIBBON_SOURCE_DIR}/SAFramelessHelper.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonActionsManager.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonApplicationButton.cpp"
@@ -319,13 +322,23 @@ endforeach()
 #   qglobal.h: fatal error: 'QtCore/qtcoreglobal.h' file not found
 if(APPLE)
     set(SHIBOKEN_FRAMEWORK_PATHS "")
+    # PySide6's macOS wheels record Qt type headers as <Headers/X.h>, i.e.
+    # relative to the framework bundle root, and shiboken copies that spelling
+    # into the generated <module>_python.h. -iframework only serves the
+    # <QtCore/X.h> spelling, so the wrapper TUs also need the .framework
+    # directories themselves on the include path.
+    set(SARIBBON_FRAMEWORK_HEADER_INCLUDES "")
     foreach(module Core Gui Widgets)
         get_property(module_includes TARGET Qt6::${module} PROPERTY INTERFACE_INCLUDE_DIRECTORIES)
         foreach(inc ${module_includes})
             if("${inc}" MATCHES "^(.+)/[^/]+\\.framework/Headers$")
                 list(APPEND SHIBOKEN_FRAMEWORK_PATHS "${CMAKE_MATCH_1}")
+                list(APPEND SARIBBON_FRAMEWORK_HEADER_INCLUDES "${CMAKE_MATCH_1}/Qt${module}.framework")
             endif()
         endforeach()
+        if(EXISTS "${PYSIDE_INCLUDE_DIR}/Qt${module}.framework")
+            list(APPEND SARIBBON_FRAMEWORK_HEADER_INCLUDES "${PYSIDE_INCLUDE_DIR}/Qt${module}.framework")
+        endif()
     endforeach()
     if(NOT SHIBOKEN_FRAMEWORK_PATHS)
         # Fallback: derive <Qt>/lib from the imported location of Qt6::Core
@@ -336,6 +349,16 @@ if(APPLE)
         endif()
     endif()
     list(REMOVE_DUPLICATES SHIBOKEN_FRAMEWORK_PATHS)
+    # Homebrew Qt exposes the headers through <prefix>/include/QtX (plain -I)
+    # and the bundles through <prefix>/lib/*.framework; the include properties
+    # of Qt6::Core then carry no ".framework/Headers" entry at all, so derive
+    # the <Headers/X.h> roots from the framework search paths as well.
+    foreach(fp ${SHIBOKEN_FRAMEWORK_PATHS})
+        foreach(module Core Gui Widgets)
+            list(APPEND SARIBBON_FRAMEWORK_HEADER_INCLUDES "${fp}/Qt${module}.framework")
+        endforeach()
+    endforeach()
+    list(REMOVE_DUPLICATES SARIBBON_FRAMEWORK_HEADER_INCLUDES)
     foreach(fp ${SHIBOKEN_FRAMEWORK_PATHS})
         list(APPEND SHIBOKEN_OPTIONS "--framework-include-paths=${fp}")
         message(STATUS "shiboken framework include path: ${fp}")
@@ -425,6 +448,18 @@ target_include_directories(saribbon PRIVATE
     ${Python_INCLUDE_DIRS}
     ${OPENGL_INCLUDE_DIR}
 )
+
+# CMake rewrites include directories that end in .framework into -F on Apple,
+# which only serves <QtCore/X.h>, not the <Headers/X.h> spelling that
+# PySide6's macOS wheels record and shiboken copies into the generated python
+# header. Pass the literal -I through target_compile_options, which CMake
+# forwards verbatim.
+if(APPLE AND SARIBBON_FRAMEWORK_HEADER_INCLUDES)
+    foreach(_sa_fw_inc ${SARIBBON_FRAMEWORK_HEADER_INCLUDES})
+        target_compile_options(saribbon PRIVATE "-I${_sa_fw_inc}")
+        message(STATUS "saribbon framework header include: ${_sa_fw_inc}")
+    endforeach()
+endif()
 
 target_link_libraries(saribbon PRIVATE
     ${SHIBOKEN6_LIBRARY}

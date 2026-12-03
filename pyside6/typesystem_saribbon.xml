@@ -52,11 +52,33 @@
   <namespace-type name="SARibbon">
     <namespace-type name="Core">
       <enum-type name="SARibbonRowProportion"/>
-      <!-- The namespace scope auto-gathers every free function inside it;
-           only the enum above is intended for Python. clampScrollOffset
-           (SARibbonCoreUtil.h) is an internal helper — exclude it, its
-           wrapper TU has no include for that header anyway (B38). -->
+      <!-- SARibbonActionsManager::ActionTag is likewise only a type alias of
+           this real core enum (plan 04 WS-C1), so register it here instead of
+           at the alias scope; a class-scoped <enum-type name="ActionTag"/>
+           generated a reference to a never-emitted SBK_..._ActionTag_IDX. -->
+      <enum-type name="SARibbonActionTag"/>
+      <!-- The namespace scope auto-gathers every free function declared in the
+           headers fed to shiboken. Only the enum above is intended for Python;
+           the customize helpers are internal (CustomizeData keeps its own thin
+           static wrappers), so drop them by signature. Engine headers
+           (BarGeometryEngine/CategoryLayoutEngine/PanelLayoutEngine/
+           ToolButtonLayout) are deliberately not part of SARIBBON_HEADERS any
+           more: they declare free helpers and constexpr constants that the
+           namespace would otherwise try to expose. -->
+      <modify-function signature="isCanCustomize(QObject*)" remove="all"/>
+      <modify-function signature="setCanCustomize(QObject*,bool)" remove="all"/>
+      <!-- SARibbonCategoryLayout.h embeds the core layout engine by value, so
+           shiboken parses SARibbonCategoryLayoutEngine.h transitively and the
+           namespace would otherwise expose its internal scroll helpers and
+           constexpr tuning constants (all of which are pure C++ details). -->
+      <modify-function signature="scrollButtonFlags(int,int,int,bool)" remove="all"/>
       <modify-function signature="clampScrollOffset(int,int,int,bool)" remove="all"/>
+      <modify-function signature="scrollButtonRects(int,int,bool,int)" remove="all"/>
+      <modify-function signature="scrollButtonStep(int,bool,bool)" remove="all"/>
+      <modify-function signature="wheelScrollDelta(QPoint,QPoint)" remove="all"/>
+      <modify-function signature="scaledWheelStep(int,int)" remove="all"/>
+      <modify-field name="SCROLL_BUTTON_WIDTH" remove="all"/>
+      <modify-field name="SCROLL_ANIMATION_DURATION" remove="all"/>
       <!-- Base of SARibbonCustomizeData: the ActionType enum actually lives
            here (plan 02 S4.2 lifted it into core). Register the record so
            the enum resolves; classes in namespaces must be XML-nested —
@@ -356,7 +378,6 @@
        ============================================================ -->
   <object-type name="SARibbonActionsManager">
     <include file-name="SARibbonActionsManager.h" location="global"/>
-    <enum-type name="ActionTag"/>
   </object-type>
   <object-type name="SARibbonActionsManagerModel">
     <include file-name="SARibbonActionsManager.h" location="global"/>
