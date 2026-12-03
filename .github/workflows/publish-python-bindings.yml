@@ -3,28 +3,39 @@ name: Publish Python Bindings
 on:
   release:
     types: [published]
-  # 补发入口：给一个已存在的 tag 重新构建并（可选）上传 PyPI。
-  # 默认 dry-run 只构建出产物、不上传；显式选 publish 才走上传，避免误触。
+  # 补发/预演入口。
+  #   version：wheel 要用的版本号（如 2.10.0 / 3.0.0），release 事件下自动取 tag；
+  #   ref    ：实际构建的 git ref，缺省是触发本次运行的那个 ref。补发老 tag 填 tag 名，
+  #            发布前预演填分支名（此时 version 与 ref 分离，才能在不打 tag 的情况下验证）；
+  #   mode   ：dry-run = 老的轻量冒烟（只跑 dry-run job）；build = 跑三个正式构建任务但不上传；
+  #            publish = 构建并上传 PyPI。默认 dry-run，避免误触。
   workflow_dispatch:
     inputs:
-      tag:
-        description: '要发布的 tag（如 v2.10.0），三个构建任务都按它检出'
+      version:
+        description: 'wheel 版本号（如 2.10.0、3.0.0）'
         required: true
         type: string
+      ref:
+        description: '要构建的 git ref（tag 或分支），留空则用触发本次运行的 ref'
+        required: false
+        default: ''
+        type: string
       mode:
-        description: 'publish = 构建并上传 PyPI；dry-run = 只构建'
+        description: 'dry-run = 轻量冒烟；build = 只构建不上传；publish = 构建并上传'
         required: true
         default: dry-run
         type: choice
         options:
           - dry-run
+          - build
           - publish
 
-# 本次运行发布的 tag：release 事件取事件里的 tag，手动触发取输入。
-# 下面统一用 SA_RELEASE_TAG（去掉 v 前缀即版本号），不要再读 GITHUB_REF_NAME——
-# 手动触发时它是分支名，会把版本号写错。
+# SA_RELEASE_VERSION：写进 wheel 的版本（release 事件取 tag，手动触发取输入）；
+# SA_RELEASE_REF    ：实际检出的 ref（手动触发可指定，release 事件就是那个 tag）。
+# 注意不要再读 GITHUB_REF_NAME 当版本号——手动触发时它是分支名。
 env:
-  SA_RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  SA_RELEASE_VERSION: ${{ github.event.release.tag_name || inputs.version }}
+  SA_RELEASE_REF: ${{ inputs.ref || github.ref_name }}
 
 jobs:
   # ==================================================================
@@ -34,7 +45,7 @@ jobs:
   # Release publication may reach this path — workflow_dispatch is reserved
   # for the dry-run job (B38).
   build-pyside6:
-    if: github.event_name == 'release' || inputs.mode == 'publish'
+    if: github.event_name == 'release' || inputs.mode == 'build' || inputs.mode == 'publish'
     name: PySide6 ${{ matrix.os }} py${{ matrix.python }}
     strategy:
       fail-fast: false
@@ -45,8 +56,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # 手动触发时按输入 tag 检出；release 事件下两边等价
-          ref: ${{ env.SA_RELEASE_TAG }}
+          # 补发老 tag 时用 ref 指回那个 tag；发布前预演时 ref 是分支，version 才是目标版本
+          ref: ${{ env.SA_RELEASE_REF }}
 
       - uses: actions/setup-python@v7
         with:
@@ -59,7 +70,7 @@ jobs:
       - name: Sync binding versions to the release tag
         shell: bash
         run: |
-          VERSION="${SA_RELEASE_TAG#v}"
+          VERSION="${SA_RELEASE_VERSION#v}"
           TOOL=tools/sa_set_python_version.py
           if [ ! -f "$TOOL" ]; then
             # 这个 tag 早于发布链路的修复，树里没有该工具。从本次运行所在的 ref
@@ -151,7 +162,7 @@ jobs:
   # PyQt5 bindings — uses SIP/PyQt-builder
   # ==================================================================
   build-pyqt5:
-    if: github.event_name == 'release' || inputs.mode == 'publish'
+    if: github.event_name == 'release' || inputs.mode == 'build' || inputs.mode == 'publish'
     name: PyQt5 ${{ matrix.os }} py${{ matrix.python }}
     strategy:
       fail-fast: false
@@ -164,8 +175,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # 手动触发时按输入 tag 检出；release 事件下两边等价
-          ref: ${{ env.SA_RELEASE_TAG }}
+          # 补发老 tag 时用 ref 指回那个 tag；发布前预演时 ref 是分支，version 才是目标版本
+          ref: ${{ env.SA_RELEASE_REF }}
 
       - uses: actions/setup-python@v7
         with:
@@ -175,7 +186,7 @@ jobs:
       - name: Sync binding versions to the release tag
         shell: bash
         run: |
-          VERSION="${SA_RELEASE_TAG#v}"
+          VERSION="${SA_RELEASE_VERSION#v}"
           TOOL=tools/sa_set_python_version.py
           if [ ! -f "$TOOL" ]; then
             # 这个 tag 早于发布链路的修复，树里没有该工具。从本次运行所在的 ref
@@ -216,7 +227,7 @@ jobs:
       - name: Build wheel
         run: python -m build --wheel --no-isolation
         env:
-          QT_QMAKE_PATH: ${{ runner.os == 'Windows' && format('{0}\\Qt\\5.15.2\\msvc2019_64\\bin\\qmake.exe', github.workspace) || '' }}
+          QT_QMAKE_PATH: ${{ runner.os == 'Windows' && format('{0}/Qt/5.15.2/msvc2019_64/bin/qmake.exe', github.workspace) || '' }}
 
       - name: Check wheel
         run: twine check dist/*.whl
@@ -231,7 +242,7 @@ jobs:
   # PyQt6 bindings — uses SIP/PyQt-builder from pyqt6/ directory
   # ==================================================================
   build-pyqt6:
-    if: github.event_name == 'release' || inputs.mode == 'publish'
+    if: github.event_name == 'release' || inputs.mode == 'build' || inputs.mode == 'publish'
     name: PyQt6 ${{ matrix.os }} py${{ matrix.python }}
     strategy:
       fail-fast: false
@@ -242,8 +253,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # 手动触发时按输入 tag 检出；release 事件下两边等价
-          ref: ${{ env.SA_RELEASE_TAG }}
+          # 补发老 tag 时用 ref 指回那个 tag；发布前预演时 ref 是分支，version 才是目标版本
+          ref: ${{ env.SA_RELEASE_REF }}
 
       - uses: actions/setup-python@v7
         with:
@@ -253,7 +264,7 @@ jobs:
       - name: Sync binding versions to the release tag
         shell: bash
         run: |
-          VERSION="${SA_RELEASE_TAG#v}"
+          VERSION="${SA_RELEASE_VERSION#v}"
           TOOL=tools/sa_set_python_version.py
           if [ ! -f "$TOOL" ]; then
             # 这个 tag 早于发布链路的修复，树里没有该工具。从本次运行所在的 ref
@@ -276,7 +287,10 @@ jobs:
 
       - name: Install Qt (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qt6-base-dev-tools qt6-svg-dev
+        run: |
+          sudo apt-get update && sudo apt-get install -y qt6-base-dev qt6-base-dev-tools qt6-svg-dev
+          # apt 装的是 qmake6，sip 只认 plain qmake（与 dry-run job 里同一处理）
+          sudo ln -sf /usr/lib/qt6/bin/qmake6 /usr/local/bin/qmake
 
       - name: Install Qt (macOS)
         if: runner.os == 'macOS'
@@ -298,7 +312,7 @@ jobs:
       - name: Build wheel
         run: python -m build --wheel --no-isolation pyqt6/
         env:
-          QT_QMAKE_PATH: ${{ runner.os == 'Windows' && format('{0}\\Qt\\6.8.3\\msvc2022_64\\bin\\qmake.exe', github.workspace) || '' }}
+          QT_QMAKE_PATH: ${{ runner.os == 'Windows' && format('{0}/Qt/6.8.3/msvc2022_64/bin/qmake.exe', github.workspace) || '' }}
 
       - name: Check wheel
         run: twine check pyqt6/dist/*.whl
@@ -319,7 +333,7 @@ jobs:
   # ==================================================================
   dry-run:
     name: Dry-run ${{ matrix.track }} ${{ matrix.os }}
-    if: github.event_name == 'workflow_dispatch' && inputs.mode != 'publish'
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry-run'
     strategy:
       fail-fast: false
       matrix:
@@ -466,7 +480,7 @@ jobs:
 
   publish:
     name: Publish to PyPI
-    # 只有 release 事件或显式 mode=publish 的手动触发才上传；dry-run 只出产物
+    # 只有 release 事件或显式 mode=publish 才上传；build / dry-run 都只出产物
     if: github.event_name == 'release' || inputs.mode == 'publish'
     needs: [build-pyside6, build-pyqt5, build-pyqt6]
     runs-on: ubuntu-latest
@@ -489,7 +503,7 @@ jobs:
       - name: Verify wheel versions match the release tag
         shell: bash
         run: |
-          VERSION="${SA_RELEASE_TAG#v}"
+          VERSION="${SA_RELEASE_VERSION#v}"
           echo "release version: ${VERSION}"
           count=$(ls -1 dist/*.whl 2>/dev/null | wc -l)
           if [ "${count}" -eq 0 ]; then
