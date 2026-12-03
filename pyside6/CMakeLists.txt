@@ -125,6 +125,11 @@ set(SARIBBON_COLORWIDGETS_DIR "${SARIBBON_SOURCE_DIR}/colorWidgets")
 # =====================================================================
 # Header files for shiboken
 # =====================================================================
+# Only headers that declare wrapped types (and the two core enums registered
+# in typesystem_saribbon.xml) are listed. The core layout engines are pure
+# C++ implementation headers: shiboken's namespace-type auto-gathers every
+# free function and constexpr constant it sees in SARibbon::Core, so feeding
+# them produced wrappers calling symbols the generated TU never includes.
 set(SARIBBON_HEADERS
     "${SARIBBON_CORE_DIR}/SARibbonCoreGlobal.h"
     "${SARIBBON_CORE_DIR}/SARibbonQt5Compat.hpp"
@@ -134,10 +139,6 @@ set(SARIBBON_HEADERS
     "${SARIBBON_CORE_DIR}/SARibbonElementFactoryInterface.h"
     "${SARIBBON_CORE_DIR}/SARibbonCoreUtil.h"
     "${SARIBBON_CORE_DIR}/SARibbonEnums.h"
-    "${SARIBBON_CORE_DIR}/SARibbonBarGeometryEngine.h"
-    "${SARIBBON_CORE_DIR}/SARibbonCategoryLayoutEngine.h"
-    "${SARIBBON_CORE_DIR}/SARibbonPanelLayoutEngine.h"
-    "${SARIBBON_CORE_DIR}/SARibbonMetrics.h"
     "${SARIBBON_CORE_DIR}/SARibbonThemeData.h"
     "${SARIBBON_CORE_DIR}/SARibbonThemePalette.h"
     "${SARIBBON_SOURCE_DIR}/SAFramelessHelper.h"
@@ -194,15 +195,17 @@ set(SARIBBON_HEADERS
 # =====================================================================
 set(SARIBBON_SOURCES
     "${SARIBBON_CORE_DIR}/SARibbonCoreGlobal.cpp"
-    "${SARIBBON_CORE_DIR}/contract/SARibbonContract.cpp"
-    "${SARIBBON_CORE_DIR}/data/SARibbonCustomizeRecord.cpp"
-    "${SARIBBON_CORE_DIR}/global/SARibbonCoreUtil.cpp"
-    "${SARIBBON_CORE_DIR}/layout/SARibbonBarGeometryEngine.cpp"
-    "${SARIBBON_CORE_DIR}/layout/SARibbonCategoryLayoutEngine.cpp"
-    "${SARIBBON_CORE_DIR}/layout/SARibbonPanelLayoutEngine.cpp"
-    "${SARIBBON_CORE_DIR}/metrics/SARibbonMetrics.cpp"
-    "${SARIBBON_CORE_DIR}/theme/SARibbonThemeData.cpp"
-    "${SARIBBON_CORE_DIR}/theme/SARibbonThemePalette.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonContract.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonCustomizeRecord.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonCoreUtil.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonBarGeometryEngine.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonBarRegion.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonCategoryLayoutEngine.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonPanelLayoutEngine.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonToolButtonLayout.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonMetrics.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonThemeData.cpp"
+    "${SARIBBON_CORE_DIR}/SARibbonThemePalette.cpp"
     "${SARIBBON_SOURCE_DIR}/SAFramelessHelper.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonActionsManager.cpp"
     "${SARIBBON_SOURCE_DIR}/SARibbonApplicationButton.cpp"
