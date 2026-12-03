@@ -37,7 +37,20 @@ docs/en/python-guide/     ← Python绑定文档（英文）
 
 ## Python 绑定的版本号
 
-`publish-python-bindings` 工作流在构建 wheel 之前用 `tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"` 按 release tag 改写四个打包配置（`pyproject.toml`、`pyproject-pyqt6.toml`、`pyqt6/pyproject.toml`、`pyside6/pyproject.toml`）的 `[project] version`，发布前再逐个 wheel 校验版本与 tag 一致，所以**不需要手工改 pyproject 的版本号**（2.9.x 全线漏改、四个文件一直停在 2.8.0 就是这条链路上没有强制点）。本地出包用同一脚本：`--from-tag` 取当前 tag，`--check` 只校验不写。
+`publish-python-bindings` 工作流在构建 wheel 之前用 `tools/sa_set_python_version.py "${SA_RELEASE_VERSION#v}"` 按本次发布的版本号改写四个打包配置（`pyproject.toml`、`pyproject-pyqt6.toml`、`pyqt6/pyproject.toml`、`pyside6/pyproject.toml`）的 `[project] version`，发布前再逐个 wheel 校验版本与 tag 一致，所以**不需要手工改 pyproject 的版本号**（2.9.x 全线漏改、四个文件一直停在 2.8.0 就是这条链路上没有强制点）。本地出包用同一脚本：`--from-tag` 取当前 tag，`--check` 只校验不写。
+
+## Python 绑定发布策略（2026-12 决定）
+
+**2.x 线不发布 Python 绑定。** `PyQtSARibbon` / `PyQt6SARibbon` / `PySideSARibbon` 三个 PyPI
+包此前从未发布过，而本线的绑定构建配置（`sip/`、`pyqt6/`、`pyside6/`）已落后于现行的
+PySide6 / PyQt6 工具链：2026-12 实测三条轨道一条都编不出来（PyQt5/PyQt6 卡在 qmake，
+PySide6 卡在 `shiboken.h` 路径）。绑定构建配置只在 `dev`（3.0 线）维护一份，首个 PyPI
+版本随 3.0.0 发布；2.x 只发 C++ 库。
+
+发布工作流提供手动入口 `workflow_dispatch`，三个输入：`version`（写进 wheel 的版本号）、
+`ref`（实际构建的 git ref，留空用触发本次运行的 ref）、`mode`（`dry-run` 轻量冒烟 /
+`build` 只构建不上传 / `publish` 构建并上传）。发布前预演用 `mode=build` + `ref=dev` +
+`version=X.Y.Z`，可在打 tag 之前验证三个正式构建任务。
 
 
 ## 构建
