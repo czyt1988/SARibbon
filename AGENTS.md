@@ -83,7 +83,9 @@ docs/en/python-guide/     ← Python绑定文档（英文）
 
 发布流程：`dev`/`dev-2.0` 上完成版本号、`changlog.md`、`.github/release-notes/vX.Y.Z.md`（中英双语）、amalgamate 合并文件后打 tag（轻量标签，沿用 `v` 前缀），再合并进 `master` 并推送；GitHub Release 发布后 `release-amalgamated` 与 `sync-gitee` 两个工作流会自动挂附件、同步 Gitee。
 
-Python 绑定的 wheel 版本不由仓库里的 `pyproject.toml` 决定：`publish-python-bindings` 工作流在构建前用 `tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"` 按 release tag 改写四个打包配置的 `[project] version`，发布前还要校验每个 wheel 的版本与 tag 一致。所以**不需要手工改 pyproject 的版本号**；本地要出包时按同一脚本写入（`--from-tag` 取当前 tag，`--check` 只校验不写）。
+Python 绑定的 wheel 版本不由仓库里的 `pyproject.toml` 决定：`publish-python-bindings` 工作流在构建前用 `tools/sa_set_python_version.py "${SA_RELEASE_VERSION#v}"` 按本次发布版本改写四个打包配置的 `[project] version`，发布前还要校验每个 wheel 的版本与之一致。所以**不需要手工改 pyproject 的版本号**；本地要出包时按同一脚本写入（`--from-tag` 取当前 tag，`--check` 只校验不写）。
+
+Python 绑定的构建配置（`sip/`、`pyqt6/`、`pyside6/`）**只在 `dev` 维护一份**：`dev-2.0`（2.x 线）不发布 Python 绑定，只发 C++ 库，它的绑定配置已落后于现行 PySide6/PyQt6 工具链且不再修。首个 PyPI 版本随 3.0.0 发布。发布工作流的手动入口有三个输入：`version`（写进 wheel 的版本号）、`ref`（实际构建的 ref，留空用触发运行的 ref）、`mode`（`dry-run` 轻量冒烟 / `build` 只构建 / `publish` 构建并上传）。**打 tag 之前**用 `mode=build` + `ref=dev` + `version=X.Y.Z` 预演三个正式构建任务，别等 release 那天才发现编不出来。
 
 宏基座在 `src/core/SARibbonCoreGlobal.h`（PIMPL 宏族与 `SA_RIBBON_CORE_EXPORT`），`src/widgets/SARibbonGlobal.h` 为兼容转发头（`SARibbonAlignment`/`SARibbonTheme`/`SARibbonMainWindowStyleFlag` 枚举仍在其中，待下沉 core）。
 
