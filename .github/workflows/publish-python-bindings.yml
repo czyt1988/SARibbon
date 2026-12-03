@@ -372,7 +372,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        # Keep the smoke job on the same Linux LTS as build-pyside6: 26.04's
+        # libxml2 SONAME break stops shiboken6 before parsing.
+        os: [windows-latest, ubuntu-24.04]
         track: [pyqt5, pyqt6, pyside6]
     runs-on: ${{ matrix.os }}
     steps:
