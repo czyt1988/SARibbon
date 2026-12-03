@@ -3,7 +3,28 @@ name: Publish Python Bindings
 on:
   release:
     types: [published]
+  # 补发入口：给一个已存在的 tag 重新构建并（可选）上传 PyPI。
+  # 默认 dry-run 只构建出产物、不上传；显式选 publish 才走上传，避免误触。
   workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的 tag（如 v2.10.0），三个构建任务都按它检出'
+        required: true
+        type: string
+      mode:
+        description: 'publish = 构建并上传 PyPI；dry-run = 只构建'
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - publish
+
+# 本次运行发布的 tag：release 事件取事件里的 tag，手动触发取输入。
+# 下面统一用 SA_RELEASE_TAG（去掉 v 前缀即版本号），不要再读 GITHUB_REF_NAME——
+# 手动触发时它是分支名，会把版本号写错。
+env:
+  SA_RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 jobs:
   # ==================================================================
@@ -19,6 +40,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 手动触发时按输入 tag 检出；release 事件下两边等价
+          ref: ${{ env.SA_RELEASE_TAG }}
 
       - uses: actions/setup-python@v7
         with:
@@ -29,9 +53,8 @@ jobs:
       # would have published that version. tools/sa_set_python_version.py
       # rewrites [project] version in all binding configs before the build.
       - name: Sync binding versions to the release tag
-        if: github.event_name == 'release'
         shell: bash
-        run: python tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"
+        run: python tools/sa_set_python_version.py "${SA_RELEASE_TAG#v}"
 
       - name: Install Python build dependencies
         run: |
@@ -98,6 +121,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 手动触发时按输入 tag 检出；release 事件下两边等价
+          ref: ${{ env.SA_RELEASE_TAG }}
 
       - uses: actions/setup-python@v7
         with:
@@ -105,9 +131,8 @@ jobs:
 
       # See the PySide6 job: the wheel version is taken from the release tag.
       - name: Sync binding versions to the release tag
-        if: github.event_name == 'release'
         shell: bash
-        run: python tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"
+        run: python tools/sa_set_python_version.py "${SA_RELEASE_TAG#v}"
 
       - name: Install build dependencies
         run: |
@@ -162,6 +187,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 手动触发时按输入 tag 检出；release 事件下两边等价
+          ref: ${{ env.SA_RELEASE_TAG }}
 
       - uses: actions/setup-python@v7
         with:
@@ -169,9 +197,8 @@ jobs:
 
       # See the PySide6 job: the wheel version is taken from the release tag.
       - name: Sync binding versions to the release tag
-        if: github.event_name == 'release'
         shell: bash
-        run: python tools/sa_set_python_version.py "${GITHUB_REF_NAME#v}"
+        run: python tools/sa_set_python_version.py "${SA_RELEASE_TAG#v}"
 
       - name: Install build dependencies
         run: |
@@ -218,6 +245,8 @@ jobs:
   # ==================================================================
   publish:
     name: Publish to PyPI
+    # 只有 release 事件或显式 mode=publish 的手动触发才上传；dry-run 只出产物
+    if: github.event_name == 'release' || inputs.mode == 'publish'
     needs: [build-pyside6, build-pyqt5, build-pyqt6]
     runs-on: ubuntu-latest
     environment: pypi
@@ -237,10 +266,9 @@ jobs:
       # skipped the sync step, or a stray artifact from an older run, would
       # otherwise publish a version PyPI never lets you take back.
       - name: Verify wheel versions match the release tag
-        if: github.event_name == 'release'
         shell: bash
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${SA_RELEASE_TAG#v}"
           echo "release version: ${VERSION}"
           count=$(ls -1 dist/*.whl 2>/dev/null | wc -l)
           if [ "${count}" -eq 0 ]; then
