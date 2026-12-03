@@ -54,7 +54,18 @@ jobs:
       # rewrites [project] version in all binding configs before the build.
       - name: Sync binding versions to the release tag
         shell: bash
-        run: python tools/sa_set_python_version.py "${SA_RELEASE_TAG#v}"
+        run: |
+          VERSION="${SA_RELEASE_TAG#v}"
+          TOOL=tools/sa_set_python_version.py
+          if [ ! -f "$TOOL" ]; then
+            # 这个 tag 早于发布链路的修复，树里没有该工具。从本次运行所在的 ref
+            # 取一份来用，构建内容仍然是 tag 的源码（工具只改 pyproject 的版本号）。
+            echo "::notice::${TOOL} 不在 ${SA_RELEASE_TAG} 中，改从 ${GITHUB_REF_NAME} 取用"
+            git fetch --depth=1 origin "+refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
+            git show "refs/remotes/origin/${GITHUB_REF_NAME}:${TOOL}" > /tmp/sa_set_python_version.py
+            TOOL=/tmp/sa_set_python_version.py
+          fi
+          python "$TOOL" "${VERSION}"
 
       - name: Install Python build dependencies
         run: |
@@ -132,7 +143,18 @@ jobs:
       # See the PySide6 job: the wheel version is taken from the release tag.
       - name: Sync binding versions to the release tag
         shell: bash
-        run: python tools/sa_set_python_version.py "${SA_RELEASE_TAG#v}"
+        run: |
+          VERSION="${SA_RELEASE_TAG#v}"
+          TOOL=tools/sa_set_python_version.py
+          if [ ! -f "$TOOL" ]; then
+            # 这个 tag 早于发布链路的修复，树里没有该工具。从本次运行所在的 ref
+            # 取一份来用，构建内容仍然是 tag 的源码（工具只改 pyproject 的版本号）。
+            echo "::notice::${TOOL} 不在 ${SA_RELEASE_TAG} 中，改从 ${GITHUB_REF_NAME} 取用"
+            git fetch --depth=1 origin "+refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
+            git show "refs/remotes/origin/${GITHUB_REF_NAME}:${TOOL}" > /tmp/sa_set_python_version.py
+            TOOL=/tmp/sa_set_python_version.py
+          fi
+          python "$TOOL" "${VERSION}"
 
       - name: Install build dependencies
         run: |
@@ -198,7 +220,18 @@ jobs:
       # See the PySide6 job: the wheel version is taken from the release tag.
       - name: Sync binding versions to the release tag
         shell: bash
-        run: python tools/sa_set_python_version.py "${SA_RELEASE_TAG#v}"
+        run: |
+          VERSION="${SA_RELEASE_TAG#v}"
+          TOOL=tools/sa_set_python_version.py
+          if [ ! -f "$TOOL" ]; then
+            # 这个 tag 早于发布链路的修复，树里没有该工具。从本次运行所在的 ref
+            # 取一份来用，构建内容仍然是 tag 的源码（工具只改 pyproject 的版本号）。
+            echo "::notice::${TOOL} 不在 ${SA_RELEASE_TAG} 中，改从 ${GITHUB_REF_NAME} 取用"
+            git fetch --depth=1 origin "+refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
+            git show "refs/remotes/origin/${GITHUB_REF_NAME}:${TOOL}" > /tmp/sa_set_python_version.py
+            TOOL=/tmp/sa_set_python_version.py
+          fi
+          python "$TOOL" "${VERSION}"
 
       - name: Install build dependencies
         run: |
