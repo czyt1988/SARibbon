@@ -13,6 +13,9 @@
 
 只改 ``[project]`` 表里的 ``version`` 键，其他 ``version =``（如
 ``[tool.scikit-build] cmake.version``）不会被碰。
+
+注意：运行时输出一律用 ASCII。CI 的 Windows runner 上 Python 的 stdout 是 cp1252，
+打印中文会直接抛 UnicodeEncodeError（本脚本第一版就是这么在 CI 上挂掉的）。
 """
 
 from __future__ import annotations
@@ -42,12 +45,12 @@ def git_tag_version() -> str:
             ["git", "describe", "--tags", "--exact-match"], text=True, stderr=subprocess.DEVNULL
         ).strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
-        raise SystemExit("[error] --from-tag 需要当前 HEAD 正好在一个 tag 上（发布提交打完 tag 后用）")
+        raise SystemExit("[error] --from-tag needs HEAD to be exactly on a tag")
     return tag[1:] if tag.startswith("v") else tag
 
 
-def rewrite(path: str, version: str, check: bool) -> tuple[bool, str, str]:
-    """返回 (是否已一致, 旧版本, 说明)。check=True 时不写文件。"""
+def rewrite(path: str, version: str, check: bool) -> tuple[bool, str]:
+    """返回 (是否已一致, 说明)。check=True 时不写文件。"""
     with open(path, "r", encoding="utf-8", newline="") as f:
         lines = f.read().splitlines(keepends=True)
 
@@ -63,25 +66,24 @@ def rewrite(path: str, version: str, check: bool) -> tuple[bool, str, str]:
         if not m:
             continue
         old = m.group("value")
-        eol = line[len(line.rstrip("\r\n")):]
-        new_line = f"{m.group('head')}{m.group('q')}{version}{m.group('q')}{m.group('tail')}{eol}"
         if old == version:
-            return True, old, "已是目标版本"
+            return True, "already at target"
         if check:
-            return False, old, "版本不一致"
-        lines[i] = new_line
+            return False, f"mismatch (found {old})"
+        eol = line[len(line.rstrip("\r\n")):]
+        lines[i] = f"{m.group('head')}{m.group('q')}{version}{m.group('q')}{m.group('tail')}{eol}"
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write("".join(lines))
-        return False, old, f"{old} -> {version}"
+        return False, f"{old} -> {version}"
 
-    raise SystemExit(f"[error] {path}: 没找到 [project] 表里的 version 键")
+    raise SystemExit(f"[error] {path}: no version key under [project]")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", nargs="?", help="目标版本，如 2.10.0")
-    parser.add_argument("--from-tag", action="store_true", help="从当前 git tag 取版本（v 前缀自动去掉）")
-    parser.add_argument("--check", action="store_true", help="只校验不写入；有不一致时退出码 1")
+    parser = argparse.ArgumentParser(description="Set the Python binding version from the release tag.")
+    parser.add_argument("version", nargs="?", help="target version, e.g. 2.10.0")
+    parser.add_argument("--from-tag", action="store_true", help="take the version from the current git tag")
+    parser.add_argument("--check", action="store_true", help="verify only, exit 1 on mismatch")
     args = parser.parse_args()
 
     if args.from_tag:
@@ -89,18 +91,18 @@ def main() -> int:
     elif args.version:
         version = args.version
     else:
-        parser.error("需要 <version> 或者 --from-tag")
+        parser.error("either <version> or --from-tag is required")
 
     if not VERSION_RE.match(version):
-        raise SystemExit(f"[error] 版本号格式不对: {version!r}")
+        raise SystemExit(f"[error] bad version format: {version!r}")
 
-    print(f"目标版本: {version}" + ("（仅校验）" if args.check else ""))
+    print(f"target version: {version}" + (" (check only)" if args.check else ""))
     mismatch = 0
     for path in DEFAULT_FILES:
         try:
-            same, old, note = rewrite(path, version, args.check)
+            same, note = rewrite(path, version, args.check)
         except FileNotFoundError:
-            print(f"  [skip] {path}: 不存在")
+            print(f"  [skip] {path}: not found")
             continue
         if args.check and not same:
             mismatch += 1
@@ -108,7 +110,7 @@ def main() -> int:
         print(f"  [{mark}] {path}: {note}")
 
     if args.check and mismatch:
-        print(f"[error] {mismatch} 个打包配置的版本与 {version} 不一致")
+        print(f"[error] {mismatch} binding config(s) do not match {version}")
         return 1
     return 0
 
