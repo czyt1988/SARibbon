@@ -1,5 +1,10 @@
 # 版本更新记录(change log):
 
+## 2026-12-07 -> 未发布（分支 dev-2.0）
+
+- 修复：可扩展面板（`SARibbonPanel::setExpanding()`，`addGallery()` 传入 `expanding=true` 时自动开启）会把 category 的剩余宽度整块吃掉，即使面板内容自身有宽度上限（例如 `SARibbonGallery::setMaximumWidth()`）。超出内容上限的宽度只能在面板内部变成空白，表现为「图库没多宽，面板却一直拉到窗口右边」。现在 `SARibbonCategoryLayout` 按面板内容实际还能吸收的宽度截断拉伸量：新增 `SARibbonPanelLayout::maximumExpandedWidth()` 与转发的 `SARibbonPanel::maximumExpandedWidth()`，按列统计「可扩展 item 的 `maximumWidth` 上限」，内容不受限（默认 `QWidget::maximumWidth()`）时返回 0、保持原有「吃满剩余宽度」的行为。该修复原始提交基于 v2.9.9（分支 `fix/expanding-panel-max-width`），本次回合到 2.10.x 维护线。
+- 测试：新增 `SARibbonExpandingPanelWidthTest`（限宽画廊时面板不被过度拉伸且 ≥ 画廊宽度；画廊不限宽时面板仍吃满 category）。
+
 ## 2026-12-05 -> 2.10.1
 
 - 修复：开启 `setFrameShadowEnabled` 后 Windows 客户区被系统 frame 裁掉一圈、最大化时屏幕边缘仍留边框（感谢 @lonelyong，#166）。`WM_NCCALCSIZE` 不再转交 `DefWindowProc`，客户区始终等于窗口矩形；最大化/全屏时临时去掉 `WS_THICKFRAME` 并改用 `DWMWA_BORDER_COLOR` 隐藏系统边框色，内容铺满工作区，状态切换在 `changeEvent(WindowStateChange)` 中同步；1px 边框改为铺满窗口最外一圈像素，Win11 上交给系统绘制，与阴影叠加不再出现两圈边框，最大化/全屏不绘制；主题 `border-color` 解析结果增加缓存。新增 `SARibbonFrameShadowTest::testClientAreaCoversWholeWindow` 回归测试，中英文 titlebar-setting 文档同步更新。

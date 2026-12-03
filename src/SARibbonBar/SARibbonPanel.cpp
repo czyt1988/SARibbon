@@ -1216,6 +1216,40 @@ bool SARibbonPanel::isExpanding() const
 
 /**
  * \if ENGLISH
+ * @brief Gets the maximum width this panel can use in expanding mode
+ *
+ * Forwarding to @ref SARibbonPanelLayout::maximumExpandedWidth(), see its documentation
+ * for details. @ref SARibbonCategoryLayout uses it to keep an expanding panel from being
+ * stretched wider than its content can absorb (which would leave blank space inside the
+ * panel), e.g. when the panel contains a gallery limited by
+ * @ref SARibbonGallery::setMaximumWidth.
+ *
+ * @return Maximum usable width, 0 means unlimited
+ * @sa setExpanding
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取面板扩展时可用的最大宽度
+ *
+ * 转发 @ref SARibbonPanelLayout::maximumExpandedWidth()，详见其说明。
+ * @ref SARibbonCategoryLayout 用它避免把可扩展面板拉伸得比内容实际能用的宽度还宽
+ * （那样只会在面板内部留白），典型场景是面板里放了用
+ * @ref SARibbonGallery::setMaximumWidth 限宽的 gallery。
+ *
+ * @return 可用最大宽度，0 表示不限宽
+ * @sa setExpanding
+ * \endif
+ */
+int SARibbonPanel::maximumExpandedWidth() const
+{
+    if (SARibbonPanelLayout* lay = panelLayout()) {
+        return lay->maximumExpandedWidth();
+    }
+    return 0;
+}
+
+/**
+ * \if ENGLISH
  * @brief Sets the height of the panel's title
  *
  * This function is typically called by `SARibbonBar` and is protected to prevent direct user manipulation.

@@ -250,6 +250,8 @@ public:
     void setExpanding(bool isExpanding = true);
     // Check if it is expanding mode
     bool isExpanding() const;
+    // Maximum width this panel can use in expanding mode, 0 means unlimited
+    int maximumExpandedWidth() const;
 
     // Title bar height
     int titleHeight() const;

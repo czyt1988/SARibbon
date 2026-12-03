@@ -111,6 +111,8 @@ public:
 
     // Check if word wrap is enabled
     bool isEnableWordWrap() const;
+    // Maximum width this layout can use when its panel expands, 0 means unlimited
+    int maximumExpandedWidth() const;
     // Maximum aspect ratio of buttons, this coefficient determines the maximum width of buttons
     qreal buttonMaximumAspectRatio() const;
     // Minimum width ratio of large buttons (relative to button height), this coefficient determines the minimum width of large buttons
