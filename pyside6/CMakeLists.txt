@@ -355,9 +355,7 @@ if(APPLE)
     # the <Headers/X.h> roots from the framework search paths as well.
     foreach(fp ${SHIBOKEN_FRAMEWORK_PATHS})
         foreach(module Core Gui Widgets)
-            if(EXISTS "${fp}/Qt${module}.framework")
-                list(APPEND SARIBBON_FRAMEWORK_HEADER_INCLUDES "${fp}/Qt${module}.framework")
-            endif()
+            list(APPEND SARIBBON_FRAMEWORK_HEADER_INCLUDES "${fp}/Qt${module}.framework")
         endforeach()
     endforeach()
     list(REMOVE_DUPLICATES SARIBBON_FRAMEWORK_HEADER_INCLUDES)
@@ -447,10 +445,21 @@ target_include_directories(saribbon PRIVATE
     ${SARIBBON_SOURCE_DIR}
     ${SARIBBON_COLORWIDGETS_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${SARIBBON_FRAMEWORK_HEADER_INCLUDES}
     ${Python_INCLUDE_DIRS}
     ${OPENGL_INCLUDE_DIR}
 )
+
+# CMake rewrites include directories that end in .framework into -F on Apple,
+# which only serves <QtCore/X.h>, not the <Headers/X.h> spelling that
+# PySide6's macOS wheels record and shiboken copies into the generated python
+# header. Pass the literal -I through target_compile_options, which CMake
+# forwards verbatim.
+if(APPLE AND SARIBBON_FRAMEWORK_HEADER_INCLUDES)
+    foreach(_sa_fw_inc ${SARIBBON_FRAMEWORK_HEADER_INCLUDES})
+        target_compile_options(saribbon PRIVATE "-I${_sa_fw_inc}")
+        message(STATUS "saribbon framework header include: ${_sa_fw_inc}")
+    endforeach()
+endif()
 
 target_link_libraries(saribbon PRIVATE
     ${SHIBOKEN6_LIBRARY}
