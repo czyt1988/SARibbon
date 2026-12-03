@@ -50,7 +50,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # PySide6 6.10.3's shiboken6 CLI is linked against libxml2.so.2.
+        # ubuntu-latest moved to 26.04, whose libxml2 has a different SONAME
+        # and ships no libxml2.so.2 at all, so the parser cannot even start.
+        # Pin the 24.04 LTS image that the rest of the toolchain is tested on.
+        os: [windows-latest, ubuntu-24.04, macos-latest]
         python: ["3.10", "3.11", "3.12"]
     runs-on: ${{ matrix.os }}
     steps:
