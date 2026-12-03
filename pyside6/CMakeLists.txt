@@ -322,13 +322,23 @@ endforeach()
 #   qglobal.h: fatal error: 'QtCore/qtcoreglobal.h' file not found
 if(APPLE)
     set(SHIBOKEN_FRAMEWORK_PATHS "")
+    # PySide6's macOS wheels record Qt type headers as <Headers/X.h>, i.e.
+    # relative to the framework bundle root, and shiboken copies that spelling
+    # into the generated <module>_python.h. -iframework only serves the
+    # <QtCore/X.h> spelling, so the wrapper TUs also need the .framework
+    # directories themselves on the include path.
+    set(SARIBBON_FRAMEWORK_HEADER_INCLUDES "")
     foreach(module Core Gui Widgets)
         get_property(module_includes TARGET Qt6::${module} PROPERTY INTERFACE_INCLUDE_DIRECTORIES)
         foreach(inc ${module_includes})
             if("${inc}" MATCHES "^(.+)/[^/]+\\.framework/Headers$")
                 list(APPEND SHIBOKEN_FRAMEWORK_PATHS "${CMAKE_MATCH_1}")
+                list(APPEND SARIBBON_FRAMEWORK_HEADER_INCLUDES "${CMAKE_MATCH_1}/Qt${module}.framework")
             endif()
         endforeach()
+        if(EXISTS "${PYSIDE_INCLUDE_DIR}/Qt${module}.framework")
+            list(APPEND SARIBBON_FRAMEWORK_HEADER_INCLUDES "${PYSIDE_INCLUDE_DIR}/Qt${module}.framework")
+        endif()
     endforeach()
     if(NOT SHIBOKEN_FRAMEWORK_PATHS)
         # Fallback: derive <Qt>/lib from the imported location of Qt6::Core
@@ -425,6 +435,7 @@ target_include_directories(saribbon PRIVATE
     ${SARIBBON_SOURCE_DIR}
     ${SARIBBON_COLORWIDGETS_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${SARIBBON_FRAMEWORK_HEADER_INCLUDES}
     ${Python_INCLUDE_DIRS}
     ${OPENGL_INCLUDE_DIR}
 )

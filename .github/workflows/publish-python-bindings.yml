@@ -105,7 +105,7 @@ jobs:
           # the install dir remains <Qt>/6.10.3/gcc_64 (B38)
           python -m aqt install-qt linux desktop 6.10.3 linux_gcc_64 -O "${{ github.workspace }}/Qt"
           # shiboken6 needs a system libclang for clang's builtin headers (NOTES B38)
-          sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxcb1-dev libclang-dev
+          sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxcb1-dev libclang-dev libxml2
           LLVM_INSTALL_DIR=$(ls -d /usr/lib/llvm-* | sort -V | tail -1)
           echo "LLVM_INSTALL_DIR=$LLVM_INSTALL_DIR" >> $GITHUB_ENV
           echo "CMAKE_PREFIX_PATH=${{ github.workspace }}/Qt/6.10.3/gcc_64" >> $GITHUB_ENV
@@ -441,7 +441,7 @@ jobs:
           python -m aqt install-qt linux desktop 6.10.3 linux_gcc_64 -O "${{ github.workspace }}/Qt"
           # shiboken6 6.10+ ships no bundled libclang — a system one is
           # required for both the parser and clang's builtin headers (B38)
-          sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxcb1-dev libclang-dev
+          sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxcb1-dev libclang-dev libxml2
           LLVM_INSTALL_DIR=$(ls -d /usr/lib/llvm-* | sort -V | tail -1)
           echo "LLVM_INSTALL_DIR=$LLVM_INSTALL_DIR" >> $GITHUB_ENV
           echo "CMAKE_PREFIX_PATH=${{ github.workspace }}/Qt/6.10.3/gcc_64" >> $GITHUB_ENV
