@@ -219,6 +219,13 @@ def main():
         ("Modern Light",     saribbon.SARibbonTheme.RibbonThemeModernLight),
         ("Modern Dark",      saribbon.SARibbonTheme.RibbonThemeModernDark),
         ("Modern Blue",      saribbon.SARibbonTheme.RibbonThemeModernBlue),
+        ("CAD Dark",         saribbon.SARibbonTheme.RibbonThemeCadDark),
+        ("CAD Light",        saribbon.SARibbonTheme.RibbonThemeCadLight),
+        ("Engineering Light", saribbon.SARibbonTheme.RibbonThemeEngineeringLight),
+        ("HMI Amber",        saribbon.SARibbonTheme.RibbonThemeHmiAmber),
+        ("Blueprint",        saribbon.SARibbonTheme.RibbonThemeBlueprint),
+        ("High Contrast",    saribbon.SARibbonTheme.RibbonThemeHighContrast),
+        ("Drafting Paper",   saribbon.SARibbonTheme.RibbonThemeDraftingPaper),
     ]
     for label, _ in themes:
         theme_combo.addItem(label)

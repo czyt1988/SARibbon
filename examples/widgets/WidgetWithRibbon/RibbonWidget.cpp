@@ -55,6 +55,13 @@ void RibbonWidget::buildRibbon(SARibbonBar* bar)
 	mComboTheme->addItem("Theme Dark2", static_cast< int >(SARibbonTheme::RibbonThemeDark2));
 	mComboTheme->addItem("Theme Office2021 Green", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Green));
 	mComboTheme->addItem("Theme Office2021 Dark", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Dark));
+	mComboTheme->addItem("Theme CAD Dark", static_cast< int >(SARibbonTheme::RibbonThemeCadDark));
+	mComboTheme->addItem("Theme CAD Light", static_cast< int >(SARibbonTheme::RibbonThemeCadLight));
+	mComboTheme->addItem("Theme Engineering Light", static_cast< int >(SARibbonTheme::RibbonThemeEngineeringLight));
+	mComboTheme->addItem("Theme HMI Amber", static_cast< int >(SARibbonTheme::RibbonThemeHmiAmber));
+	mComboTheme->addItem("Theme Blueprint", static_cast< int >(SARibbonTheme::RibbonThemeBlueprint));
+	mComboTheme->addItem("Theme High Contrast", static_cast< int >(SARibbonTheme::RibbonThemeHighContrast));
+	mComboTheme->addItem("Theme Drafting Paper", static_cast< int >(SARibbonTheme::RibbonThemeDraftingPaper));
 	mComboTheme->setCurrentIndex(mComboTheme->findData(static_cast< int >(SARibbonTheme::RibbonThemeOffice2013)));
 	connect(mComboTheme,
 	        QOverload< int >::of(&QComboBox::currentIndexChanged),
