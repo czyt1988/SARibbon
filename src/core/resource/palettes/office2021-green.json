@@ -1,60 +1,58 @@
 {
   "name": "Office 2021 Green",
-  "version": "1.0",
+  "version": "2.0",
   "isDark": false,
 
   "keyColors": {
-    "accent":             "#dce8d6",
+    "accent":             "#eef4ea",
     "accent-text":        "#242424",
+    "title-text":         "#242424",
+    "brand":              "#2f7a33",
+    "brand-text":         "#ffffff",
     "content-bg":         "#ffffff",
     "text-color":         "#242424",
-    "bar-border":         "#dce8d6",
-    "ribbon-text":        "#b2b2b2",
-    "separator":          "#bec0c2",
-    "subtitle":           "#666666",
-    "panel-border":       "#606060",
-    "border-color":       "#c5c5c5",
-    "input-border":       "#c0c2c4",
-    "input-focus":        "#3d9141",
-    "selection-bg":       "#a8dba8",
-    "menu-border":        "#fcfcfc",
-    "close-bg":           "#e81123",
-    "close-bg-pressed":   "#f1707a",
-    "sys-button-hover":   "#f5f6f6",
-    "sys-button-pressed": "#cacacb",
-    "titlebar-icon":      "#000000"
+    "bar-border":         "#e3e5e8",
+    "ribbon-text":        "#616161",
+    "separator":          "#e3e5e8",
+    "subtitle":           "#616161",
+    "panel-border":       "#e3e5e8",
+    "border-color":       "#e3e5e8",
+    "input-bg":           "#ffffff",
+    "input-border":       "#d1d5db",
+    "input-focus":        "#2f7a33",
+    "selection-bg":       "#cfe8cf",
+    "menu-border":        "#d9dce1",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#e9ebee",
+    "sys-button-pressed": "#dcdfe3",
+    "titlebar-icon":      "#242424"
   },
 
   "derived": {
-    "accent-hover":       { "fn": "darken",  "base": "accent",       "amount": 10 },
-    "accent-pressed":     { "fn": "darken",  "base": "accent",       "amount": 15 },
-    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",   "amount": 17 },
-    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",   "amount": 23 },
-    "tab-accent-hover":   { "fn": "darken",  "base": "accent",       "amount": 5  }
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 4  },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 8  },
+    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 6  },
+    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 12 },
+    "tab-accent-hover":   { "fn": "lighten", "base": "brand",       "amount": 18 }
   },
 
   "fixed": {
     "white":         "#ffffff",
     "black":         "#000000",
-    "bar-border":    "#dce8d6",
-    "ribbon-text":   "#b2b2b2",
-    "separator":     "#bec0c2",
-    "input-base":    "#ffffff",
-    "input-text":    "#000000",
-    "tab-accent":    "#3d9141"
+    "tab-accent":    "#2f7a33",
+    "input-text":    "#242424",
+    "text-disabled": "#9aa0a6"
   },
 
   "comments": {
-    "accent":          "Ribbon bar background + application widget background (green tint)",
-    "accent-hover":    "Tab hover, application button hover",
-    "accent-pressed":  "Application button pressed",
-    "accent-text":     "Tab unselected text",
+    "accent":          "Title and tab row background (green-tinted header)",
+    "title-text":      "Text and icon color on the ribbon header",
+    "brand":           "Brand accent: selected tab, underline, checked buttons, focus",
     "content-bg":      "Category/Panel/ToolButton/Gallery/Menu background",
     "content-hover-bg":"Hover state for buttons, scroll buttons, menu items",
-    "content-pressed-bg":"Pressed/checked state for tool buttons, menu items",
     "text-color":      "Primary text color",
     "tab-accent":      "Tab selected text color and underline (green theme)",
-    "tab-accent-hover":"Tab hover underline, derived from accent",
-    "titlebar-icon":   "Window system button glyph color (minimize/maximize/close), white on dark titlebar, black on light titlebar"
+    "titlebar-icon":   "Window system button glyph color"
   }
 }

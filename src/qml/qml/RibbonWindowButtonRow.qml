@@ -58,7 +58,7 @@ Row {
             // theme-dependent glyph color: the binding change is the repaint
             // trigger (property-change handlers work on every Qt from 5.12;
             // Connections onFoo is deprecated in newer Qt)
-            property color glyphColor: RibbonTheme.textColor
+            property color glyphColor: RibbonTheme.titleBarIcon
             onGlyphColorChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d");
@@ -90,7 +90,7 @@ Row {
             height: 10
             property bool maximized: root.windowMaximized
             onMaximizedChanged: requestPaint()
-            property color glyphColor: RibbonTheme.textColor
+            property color glyphColor: RibbonTheme.titleBarIcon
             onGlyphColorChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d");
@@ -141,7 +141,7 @@ Row {
             height: 10
             property bool hovered: mouseAreaClose.containsMouse
             onHoveredChanged: requestPaint()
-            property color glyphColor: RibbonTheme.textColor
+            property color glyphColor: RibbonTheme.titleBarIcon
             onGlyphColorChanged: requestPaint()
             onPaint: {
                 var ctx = getContext("2d");

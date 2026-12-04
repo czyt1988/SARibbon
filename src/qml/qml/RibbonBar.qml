@@ -170,7 +170,7 @@ Rectangle {
         width: root.titleRect.width
         height: root.titleRect.height
         text: root.windowTitle
-        color: RibbonTheme.textColor
+        color: RibbonTheme.titleText
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
@@ -223,7 +223,7 @@ Rectangle {
         Text {
             anchors.centerIn: parent
             text: root.cppHost ? root.cppHost.applicationLabel : ""
-            color: RibbonTheme.textColor
+            color: RibbonTheme.titleText
         }
         MouseArea {
             id: appMouse

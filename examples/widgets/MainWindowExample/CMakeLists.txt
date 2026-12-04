@@ -11,6 +11,8 @@ add_executable(MainWindowExample
     mainwindow.h
     mainwindow.cpp
     mainwindow.ui
+    themegallery.h
+    themegallery.cpp
     ApplicationWidget.h
     ApplicationWidget.cpp
     ApplicationWidget.ui

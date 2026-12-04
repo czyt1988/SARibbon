@@ -1,5 +1,8 @@
-﻿#include "mainwindow.h"
+#include "mainwindow.h"
+#include "themegallery.h"
 #include <QApplication>
+#include <QCommandLineOption>
+#include <QCommandLineParser>
 #include <QDebug>
 #include <QElapsedTimer>
 #include "SARibbonBar.h"
@@ -56,8 +59,35 @@ int main(int argc, char* argv[])
     QFont f = a.font();
     f.setFamily(u8"微软雅黑");
     a.setFont(f);
-    QElapsedTimer cost;
 
+    QCommandLineParser parser;
+    parser.setApplicationDescription(QStringLiteral("SARibbon MainWindowExample"));
+    parser.addHelpOption();
+    QCommandLineOption captureOption(
+        QStringList{ QStringLiteral("capture-themes") },
+        QStringLiteral("Render every built-in theme into one stacked PNG and exit."),
+        QStringLiteral("file")
+    );
+    QCommandLineOption captureWidthOption(
+        QStringList{ QStringLiteral("capture-width") },
+        QStringLiteral("Row width in pixels used by --capture-themes."),
+        QStringLiteral("px"),
+        QStringLiteral("1600")
+    );
+    parser.addOption(captureOption);
+    parser.addOption(captureWidthOption);
+    parser.process(a);
+
+    if (parser.isSet(captureOption)) {
+        const QString output = parser.value(captureOption);
+        const int width      = parser.value(captureWidthOption).toInt();
+        const bool ok        = ThemeGallery::captureAll(output, width);
+        fprintf(stdout, "theme gallery: %s\n", ok ? qPrintable(output) : "failed");
+        fflush(stdout);
+        return ok ? 0 : 1;
+    }
+
+    QElapsedTimer cost;
     cost.start();
     MainWindow w;
     qDebug() << "window build cost:" << cost.elapsed() << " ms";

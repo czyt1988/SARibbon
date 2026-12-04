@@ -36,28 +36,9 @@ QString getBuiltInRibbonThemeQss(SARibbonTheme theme)
         baseQss = QString::fromUtf8(baseFile.readAll());
     }
 
-    // Resolve template resource path for the theme
+    // Resolve template resource path for the theme (single source of truth in core)
     auto themeToTemplatePath = [](SARibbonTheme t) -> QString {
-        switch (t) {
-        case SARibbonTheme::RibbonThemeOffice2016Blue:
-        case SARibbonTheme::RibbonThemeOffice2016Green:
-        case SARibbonTheme::RibbonThemeOffice2016Dark:
-            return ":/SARibbonTheme/resource/templates/office2016.qss";
-        case SARibbonTheme::RibbonThemeOffice2021Blue:
-        case SARibbonTheme::RibbonThemeOffice2021Green:
-        case SARibbonTheme::RibbonThemeOffice2021Dark:
-            return ":/SARibbonTheme/resource/templates/office2021.qss";
-        case SARibbonTheme::RibbonThemeDark:
-            return ":/SARibbonTheme/resource/templates/dark.qss";
-        case SARibbonTheme::RibbonThemeDark2:
-            return ":/SARibbonTheme/resource/templates/dark2.qss";
-        case SARibbonTheme::RibbonThemeWindows7:
-            return ":/SARibbonTheme/resource/templates/win7.qss";
-        case SARibbonTheme::RibbonThemeOffice2013:
-            return ":/SARibbonTheme/resource/templates/office2013.qss";
-        default:
-            return QString();
-        }
+        return SARibbon::Core::SARibbonThemeData::themeTemplatePath(t);
     };
 
     QString templatePath = themeToTemplatePath(theme);

@@ -119,26 +119,9 @@ void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme)
  */
 static QString themeToTemplatePath(SARibbonTheme theme)
 {
-    switch (theme) {
-    case SARibbonTheme::RibbonThemeOffice2016Blue:
-    case SARibbonTheme::RibbonThemeOffice2016Green:
-    case SARibbonTheme::RibbonThemeOffice2016Dark:
-        return ":/SARibbonTheme/resource/templates/office2016.qss";
-    case SARibbonTheme::RibbonThemeOffice2021Blue:
-    case SARibbonTheme::RibbonThemeOffice2021Green:
-    case SARibbonTheme::RibbonThemeOffice2021Dark:
-        return ":/SARibbonTheme/resource/templates/office2021.qss";
-    case SARibbonTheme::RibbonThemeDark:
-        return ":/SARibbonTheme/resource/templates/dark.qss";
-    case SARibbonTheme::RibbonThemeDark2:
-        return ":/SARibbonTheme/resource/templates/dark2.qss";
-    case SARibbonTheme::RibbonThemeWindows7:
-        return ":/SARibbonTheme/resource/templates/win7.qss";
-    case SARibbonTheme::RibbonThemeOffice2013:
-        return ":/SARibbonTheme/resource/templates/office2013.qss";
-    default:
-        return QString();
-    }
+    // Single source of truth lives in core (SARibbonThemeData) so widgets, QML and
+    // the ThemeDesigner example cannot drift apart.
+    return SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme);
 }
 
 /**
@@ -206,6 +189,10 @@ void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme,
     // 2. Adjust tab bar margins to match the theme's QSS layout (data from core, plan-02 S2)
     if (SARibbonTabBar* tab = bar->ribbonTabBar()) {
         tab->setTabMargin(SARibbon::Core::SARibbonThemeData::themeMargins(theme));
+        // Modern themes carry a "tab-accent" token; paint its underline in C++ so
+        // the 3px rule cannot be clipped by the tab shape. Classic palettes have no
+        // such token and keep whatever the template draws (invalid = no line).
+        tab->setTabUnderlineColor(palette.color(QStringLiteral("tab-accent")));
     }
 
     // 3. Set context category color list (data from core, plan-02 S2)

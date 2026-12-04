@@ -1,10 +1,30 @@
 # SARibbon主题切换
 
-- ✅ **10种内置主题**：Office2013、Office2016（Blue/Green/Dark）、Office2021（Blue/Green/Dark）、Windows7、Dark/Dark2，一键切换
+- ✅ **13种内置主题**：Modern（Light/Dark/Blue）、Office2021（Blue/Green/Dark）、Office2016（Blue/Green/Dark）、Office2013、Windows7、Dark/Dark2，一键切换
+- ✅ **现代主题族**：Modern/Office2021/Dark/Dark2 共用一份 token 驱动的 `modern.qss`，扁平标题栏、无白框、发丝分隔线与圆角状态样式统一
 - ✅ **运行时动态切换**：通过 `setRibbonTheme()` 即时更换主题，无需重启
 - ✅ **QSS样式设置**：内置主题 QSS 由模板+调色板生成，详见下方「模板+调色板架构」
 - ✅ **完全自定义主题**：基于QSS编写任意风格，参见 [自定义Ribbon主题](./design-your-theme.md)
 - ✅ **JSON调色板配置**：通过调色板JSON文件自定义颜色，无需编辑QSS，参见 [JSON主题配置指南](./json-theme-config.md)
+
+## 主题总览
+
+下图由 `MainWindowExample` 一键生成，每行一个主题（标题栏 + 标签栏 + 面板区），几何完全一致，仅主题不同：
+
+![SARibbon主题总览](../../assets/screenshot/theme-gallery.png)
+
+重新生成：
+
+```powershell
+.\scripts\capture-theme-gallery.ps1
+# 输出：docs/assets/screenshot/theme-gallery.png
+```
+
+脚本会自动定位（或构建）`MainWindowExample`，调用其 `--capture-themes` 模式把全部主题纵向排布成一张 PNG。也可直接运行：
+
+```powershell
+build\bin\Release\MainWindowExample.exe --capture-themes out\themes.png --capture-width 1600
+```
 
 ## 主题切换流程
 
@@ -23,16 +43,20 @@ SARibbon 提供了多种内置主题，如 Windows 7、Office 2013、Office 2016
 ```cpp
 enum class SARibbonTheme
 {
+    RibbonThemeWindows7,        ///< Windows 7 主题
     RibbonThemeOffice2013,      ///< Office 2013 主题
     RibbonThemeOffice2016Blue,  ///< Office 2016 - 蓝色主题
-    RibbonThemeOffice2016Green, ///< Office 2016 - 绿色主题（1.4.0 新增）
-    RibbonThemeOffice2016Dark,  ///< Office 2016 - 深色主题（1.4.0 新增）
+    RibbonThemeOffice2016Green, ///< Office 2016 - 绿色主题
+    RibbonThemeOffice2016Dark,  ///< Office 2016 - 深色主题
     RibbonThemeOffice2021Blue,  ///< Office 2021 - 蓝色主题
-    RibbonThemeWindows7,        ///< Windows 7 主题
+    RibbonThemeOffice2021Green, ///< Office 2021 - 绿色主题
+    RibbonThemeOffice2021Dark,  ///< Office 2021 - 深色主题
     RibbonThemeDark,            ///< 暗色主题
     RibbonThemeDark2,           ///< 暗色主题2
-    RibbonThemeOffice2021Green, ///< Office 2021 - 绿色主题（1.4.0 新增）
-    RibbonThemeOffice2021Dark   ///< Office 2021 - 深色主题（1.4.0 新增）
+    RibbonThemeModernLight,     ///< 现代浅色主题（3.0 新增）
+    RibbonThemeModernDark,      ///< 现代深色主题（3.0 新增）
+    RibbonThemeModernBlue,      ///< 现代蓝标题栏主题（3.0 新增）
+    RibbonThemeUserDefine = 1000
 };
 ```
 
@@ -60,58 +84,31 @@ enum class SARibbonTheme
 !!! tip "根本原因"
     `setRibbonTheme()` 包含两个阶段：QSS 加载（`setStyleSheet()`）和后续程序调整（Tab 边距、上下文颜色、基线颜色）。`setStyleSheet()` 会调度异步样式重计算，后续调整依赖子控件树完全实例化且 QSS 已生效。在构造函数阶段，Qt 样式引擎尚未完成异步操作，导致调整无法正确应用。`QTimer::singleShot(0)` 将设置推迟到事件循环开始后，确保所有子控件已构建、样式引擎已处理完毕。这也是暗色模式自动检测需要延迟执行的原因。
 
-各个主题效果如下图所示：
+各主题效果见上方「主题总览」。现代主题族的设计取向：
 
-win7主题：
-
-![SARibbon-theme-win7](../../assets/screenshot/SARibbon-theme-win7.png)
-
-office2013主题：
-
-![SARibbon-theme-office2013](../../assets/screenshot/SARibbon-theme-office2013.png)
-
-office2016蓝色主题：
-
-![SARibbon-theme-office2016](../../assets/screenshot/SARibbon-theme-office2016.png)
-
-office2016绿色主题 <!-- TODO: add screenshot -->  
-<!-- ![SARibbon-theme-office2016-green](../../assets/screenshot/SARibbon-theme-office2016-green.png) -->
-
-office2016深色主题 <!-- TODO: add screenshot -->  
-<!-- ![SARibbon-theme-office2016-dark](../../assets/screenshot/SARibbon-theme-office2016-dark.png) -->
-
-office2021蓝色主题：
-
-![SARibbon-theme-office2021](../../assets/screenshot/SARibbon-theme-office2021.png)
-
-office2021绿色主题 <!-- TODO: add screenshot -->  
-<!-- ![SARibbon-theme-office2021-green](../../assets/screenshot/SARibbon-theme-office2021-green.png) -->
-
-office2021深色主题 <!-- TODO: add screenshot -->  
-<!-- ![SARibbon-theme-office2021-dark](../../assets/screenshot/SARibbon-theme-office2021-dark.png) -->
-
-dark主题：
-
-![SARibbon-theme-dark](../../assets/screenshot/SARibbon-theme-dark.png)
-
-dark2主题：
-
-![SARibbon-theme-dark2](../../assets/screenshot/SARibbon-theme-dark2.png)
+- **Modern Light**：中性浅灰标题栏 + 纯白内容区，Fluent 风格的轻边框、4px 圆角与 accent 下划线，适合作为新项目默认外观。
+- **Modern Dark**：近黑标题栏 + 深灰内容区，浅蓝 accent，低光环境使用。
+- **Modern Blue**：品牌蓝标题栏 + 白色内容区，接近 Office 365 彩色标题栏观感。
+- **Office 2021 Blue/Green/Dark**：保留 Office 2021 的灰/绿标题栏身份，但改用现代主题族的结构与状态样式。
+- **Dark / Dark2**：中性深色与蓝灰深色，共用现代模板。
 
 ## 主题对照表
 
 | 枚举值 | 风格说明 | 适用场景 |
 |--------|---------|---------|
+| `RibbonThemeModernLight` | 现代浅色（Fluent 风中性表面） | 新项目默认外观、浅色办公应用 |
+| `RibbonThemeModernDark` | 现代深色（近黑标题栏 + 浅蓝强调） | 夜间/低光环境 |
+| `RibbonThemeModernBlue` | 现代蓝标题栏 + 白色内容区 | 接近 Office 365 的品牌化外观 |
 | `RibbonThemeOffice2013` | Office 2013 经典白色 | 追求简洁明亮风格 |
 | `RibbonThemeOffice2016Blue` | Office 2016 蓝色调 | 商务/企业应用 |
 | `RibbonThemeOffice2016Green` | Office 2016 绿色调 | 环保/健康类应用 |
 | `RibbonThemeOffice2016Dark` | Office 2016 深色 | 低光环境使用 |
-| `RibbonThemeOffice2021Blue` | Office 2021 蓝色调 | 现代化界面设计 |
-| `RibbonThemeOffice2021Green` | Office 2021 绿色调 | 环保/健康类应用 |
-| `RibbonThemeOffice2021Dark` | Office 2021 深色 | 低光环境使用 |
+| `RibbonThemeOffice2021Blue` | Office 2021 蓝色调（默认主题，现代模板） | 现代化界面设计 |
+| `RibbonThemeOffice2021Green` | Office 2021 绿色调（现代模板） | 环保/健康类应用 |
+| `RibbonThemeOffice2021Dark` | Office 2021 深色（现代模板） | 低光环境使用 |
 | `RibbonThemeWindows7` | Windows 7 经典 | 兼容传统风格 |
-| `RibbonThemeDark` | 暗色主题 | 长时间使用/夜间模式 |
-| `RibbonThemeDark2` | 暗色主题（变体） | 对比度更高的暗色需求 |
+| `RibbonThemeDark` | 暗色主题（现代模板） | 长时间使用/夜间模式 |
+| `RibbonThemeDark2` | 暗色主题（蓝灰变体，现代模板） | 对比度更高的暗色需求 |
 
 ## 主题API摘要
 
@@ -207,8 +204,8 @@ if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
     使用 `SA::getBuiltInRibbonThemeQss(SARibbonTheme)`（声明于 `SARibbonUtil.h`）可获取任意内置主题的完整 QSS 字符串。该函数加载模板 + 默认调色板并返回所有标记已替换的完整样式表。适用于调试或作为自定义主题覆盖的起点：
 
     ```cpp
-    QString qss = SA::getBuiltInRibbonThemeQss(SARibbonTheme::RibbonThemeOffice2021Blue);
-    // qss 包含 theme-base.qss + 已解析的 office2021 模板（调色板颜色已替换）
+    QString qss = SA::getBuiltInRibbonThemeQss(SARibbonTheme::RibbonThemeModernLight);
+    // qss 包含 theme-base.qss + 已解析的 modern.qss（调色板颜色已替换）
     ```
 
 !!! tip "提示"
@@ -216,7 +213,7 @@ if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
 
 ## Post-QSS 内部调整机制
 
-`setRibbonTheme()` 在加载 QSS 之后，还会执行三项程序化调整，以弥补 QSS 无法表达或无法正确生效的样式细节。调整数据集中在 `SARibbonThemeManager.cpp` 的静态映射中（而非 `SARibbonMainWindow.cpp`）。
+`setRibbonTheme()` 在加载 QSS 之后，还会执行三项程序化调整，以弥补 QSS 无法表达或无法正确生效的样式细节。调整数据集中在内核模块的 `SARibbonThemeData`（`src/core/SARibbonThemeData.cpp`）中，widgets 与 QML 两个前端共用同一张表。
 
 ### 调整函数说明
 
@@ -230,22 +227,25 @@ if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
 
 | 主题 | Tab 边距（QMargins） | 上下文类别颜色列表 | 高亮函数 | 基线颜色 |
 |------|-------------------|-------------------|---------|---------|
+| `RibbonThemeModernLight` | `QMargins(4, 0, 4, 0)` | `QColor(215, 231, 247)` | Lambda → `QColor(15, 108, 189)` | 清除 |
+| `RibbonThemeModernDark` | `QMargins(4, 0, 4, 0)` | `QColor(47, 74, 95)` | Lambda → `QColor(76, 194, 255)` | 清除 |
+| `RibbonThemeModernBlue` | `QMargins(4, 0, 4, 0)` | `QColor(215, 231, 247)` | Lambda → `QColor(15, 108, 189)` | 清除 |
 | `RibbonThemeWindows7` | `QMargins(5, 0, 0, 0)` | 空列表（恢复默认） | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
 | `RibbonThemeOffice2013` | `QMargins(5, 0, 0, 0)` | 空列表（恢复默认） | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | `QColor(186, 201, 219)` |
 | `RibbonThemeOffice2016Blue` | `QMargins(5, 0, 0, 0)` | `QColor(18, 64, 120)` | `s_csDarkerHighlight` → `QColor::darker()` | 清除 |
 | `RibbonThemeOffice2016Green` | `QMargins(5, 0, 0, 0)` | `QColor(24, 96, 48)` | `s_csDarkerHighlight` → `QColor::darker()` | 清除 |
 | `RibbonThemeOffice2016Dark` | `QMargins(5, 0, 0, 0)` | `QColor(60, 60, 60)` | `s_csDarkerHighlight` → `QColor::darker()` | 清除 |
-| `RibbonThemeOffice2021Blue` | `QMargins(5, 0, 5, 0)` | `QColor(209, 207, 209)` | Lambda → 始终返回 `QColor(39, 96, 167)` | 清除 |
-| `RibbonThemeOffice2021Green` | `QMargins(5, 0, 5, 0)` | `QColor(180, 200, 180)` | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
-| `RibbonThemeOffice2021Dark` | `QMargins(5, 0, 5, 0)` | `QColor(80, 80, 80)` | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
-| `RibbonThemeDark` | `QMargins(5, 0, 0, 0)` | 空列表（恢复默认） | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
-| `RibbonThemeDark2` | `QMargins(5, 0, 0, 0)` | `QColor(42, 141, 181)` | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
+| `RibbonThemeOffice2021Blue` | `QMargins(4, 0, 4, 0)` | `QColor(209, 207, 209)` | Lambda → 始终返回 `QColor(39, 96, 167)` | 清除 |
+| `RibbonThemeOffice2021Green` | `QMargins(4, 0, 4, 0)` | `QColor(180, 200, 180)` | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
+| `RibbonThemeOffice2021Dark` | `QMargins(4, 0, 4, 0)` | `QColor(80, 80, 80)` | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
+| `RibbonThemeDark` | `QMargins(4, 0, 4, 0)` | 空列表（恢复默认） | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
+| `RibbonThemeDark2` | `QMargins(4, 0, 4, 0)` | `QColor(42, 141, 181)` | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
 
 关键观察：
-- 所有三个 Office2021 变体（Blue、Green、Dark）右边距为 5px（`QMargins(5, 0, 5, 0)`），其余主题右边距为 0。
+- 现代主题族（Modern、Office2021、Dark、Dark2）统一使用 `QMargins(4, 0, 4, 0)`，与 `modern.qss` 的 4px Tab 外边距对齐。
 - 仅 `RibbonThemeOffice2013` 设置基线颜色 `QColor(186, 201, 219)`，其余主题清除基线颜色。
 - 所有三个 Office2016 变体（Blue、Green、Dark）使用 `QColor::darker()` 作为高亮函数。
-- 高亮函数定义集中在 `SARibbonThemeManager.cpp` 中：
+- 高亮函数定义集中在 `SARibbonThemeData` 中：
 
 ```cpp
 // 使颜色更鲜艳（Win7、Office2013、Dark、Dark2、Office2021Green/Dark 使用）
@@ -295,16 +295,14 @@ SARibbonBar {
 }
 ```
 
-共有 6 个模板文件，每个对应一个视觉布局系列：
+共有 4 个模板文件。现代主题族共用一份 `modern.qss`，结构层面的打磨只做一次；经典主题保留各自的时代风格：
 
 | 模板文件 | 使用该模板的主题 |
 |---|---|
+| `modern.qss` | ModernLight、ModernDark、ModernBlue、Office2021Blue、Office2021Green、Office2021Dark、Dark、Dark2 |
 | `office2016.qss` | Office2016Blue、Office2016Green、Office2016Dark |
-| `office2021.qss` | Office2021Blue、Office2021Green、Office2021Dark |
-| `dark.qss` | Dark |
-| `dark2.qss` | Dark2 |
-| `win7.qss` | Windows7 |
 | `office2013.qss` | Office2013 |
+| `win7.qss` | Windows7 |
 
 ### 调色板
 
@@ -314,10 +312,13 @@ SARibbonBar {
 - **`derived`**（可选）— 从键色通过变亮/变暗规则计算的颜色，例如 `accent-hover` 由 `accent` 经 `lighten(15)` 派生
 - **`fixed`**（可选）— 不依赖键色的绝对颜色值
 
-共有 10 个调色板文件，每个主题一个：
+共有 13 个调色板文件，每个主题一个：
 
 | 调色板文件 | 主题 |
 |---|---|
+| `modern-light.json` | ModernLight |
+| `modern-dark.json` | ModernDark |
+| `modern-blue.json` | ModernBlue |
 | `office2016-blue.json` | Office2016Blue |
 | `office2016-green.json` | Office2016Green |
 | `office2016-dark.json` | Office2016Dark |

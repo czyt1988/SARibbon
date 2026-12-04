@@ -3,6 +3,11 @@
 ## 2026-10-12 -> 未发布
 
 - 修复：`MenuButtonPopup` 分区绘制导致的边框拼接与 checked 状态下的内部边框（c599c28，与 2.10.0 为同一改动，实现细节见下方 2.10.0 段落）；
+- 新增：三个现代主题 `RibbonThemeModernLight` / `RibbonThemeModernDark` / `RibbonThemeModernBlue`（`modern-light/dark/blue.json`）：Fluent 风中性表面、扁平标题栏、发丝分隔线、4px 圆角状态与 accent 下划线；Modern Blue 为品牌蓝标题栏 + 白色内容区。默认主题仍为 `RibbonThemeOffice2021Blue`；
+- 变更：主题模板收敛——Office2021（Blue/Green/Dark）、Dark、Dark2 与三个 Modern 主题共用新的 token 驱动 `modern.qss`，删除重复的 `office2021.qss` / `dark.qss` / `dark2.qss`；主题 → 模板映射下沉到 core `SARibbonThemeData::themeTemplatePath()`，widgets/QML 示例不再各维护一份 switch；调色板新增 `title-text`、`brand`、`brand-text`、`input-bg` 等语义 token；
+- 修复：标题行视觉缺陷——QAT/附加栏/系统按钮栏的图标不再被 `SARibbonToolButton` 的白色背景包成「白框」（标题行按钮改为扁平透明 + 浅色悬停）；面板内容区不再画 1px 边框；`SARibbonMainWindow` 内容边距由 2px/1px 归零，系统按钮栏满高并贴齐窗口右上角，关闭按钮填充不再与边框留缝；
+- 调整：标题图标缩小到 16–20px，QAT/附加栏图标由 22px 调整为 18px；选中 Tab 的下划线改由 `SARibbonTabBar` 绘制，避免 QTabBar 在固定行高下裁掉 3px 边框；新增 `SARibbonThemeData::isDarkTheme()` / `isDarkHeaderTheme()` 供前端判断图元深浅；
+- 新增：`MainWindowExample --capture-themes <png> --capture-width <px>` 主题画廊模式，配合 `scripts/capture-theme-gallery.ps1` 一键生成全部 13 个主题的纵向对照图（`docs/assets/screenshot/theme-gallery.png`），每行几何一致、仅主题不同；示例在深色主题/彩色标题栏下对标题行图标做浅色化处理；
 - 修复：三处既有 CI 门禁红项（均与 2.9.9 合并无关，6290317 上已红）：
   - Windows 测试：`SARibbonLargeButtonMinWidthTest` 在 offscreen（无字体）下假设「两个汉字比宽度下限窄」。回退字体的空格前进宽度达 12px，文字宽度 50px 恰好等于 0.75 比例的下限，两个比例量出同样的宽度——不是缓存未失效。改为按运行时字体度量推导 `max(内容宽度, 下限)`，并新增「改比例立即刷新 sizeHint」「`SARibbonBar` 公开入口下发到已有按钮」两条回归用例（缓存失效链路此前无直接覆盖）；
   - Linux Qt6：`tools/check_core_purity.py` 的词汇层把注释中出现的 `QWidget` 判为依赖（`src/qml` 4 处文档注释），4 个矩阵任务全部卡在纯净性步骤。现在先剥离注释再判定代码，注释掉的 include 同样不再计入；真实代码/头文件违规仍会拦截；

@@ -68,20 +68,10 @@ Detailed User Guide: [SARibbon User Guide](./docs/en/use-guide/SARibbon-user-gui
   ![Single-row Compact](./docs/assets/screenshot/single-style-compact.png)  
   See: [SARibbon Layout Guide](./docs/en/use-guide/layout-of-SARibbon.md)
 
-- Fully customizable via **QSS**, with **real-time theme switching** support. Includes **6 built-in themes**:
-  - Windows 7  
-    ![Win7 Theme](./docs/assets/screenshot/SARibbon-theme-win7.png)
-  - Office 2013  
-    ![Office 2013 Theme](./docs/assets/screenshot/SARibbon-theme-office2013.png)
-  - Office 2016  
-    ![Office 2016 Theme](./docs/assets/screenshot/SARibbon-theme-office2016.png)
-  - Office 2021  
-    ![Office 2021 Theme](./docs/assets/screenshot/SARibbon-theme-office2021.png)
-  - Dark  
-    ![Dark Theme](./docs/assets/screenshot/SARibbon-theme-dark.png)
-  - Dark 2  
-    ![Dark 2 Theme](./docs/assets/screenshot/SARibbon-theme-dark2.png)
-  
+- Fully customizable via **QSS**, with **real-time theme switching** support. Includes **13 built-in themes** (Modern light/dark/blue, Office 2016/2021 families, Dark/Dark2 and classic Win7/Office2013):
+
+  ![SARibbon theme gallery](./docs/assets/screenshot/theme-gallery.png)
+
   You can design any theme via QSS. See: [Design Your Theme](./docs/en/use-guide/design-your-theme.md)
 
 - Provides a **Gallery widget**.  

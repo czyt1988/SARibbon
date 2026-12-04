@@ -29,7 +29,7 @@ Rectangle {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -2
         text: root.label
-        color: root.current ? RibbonTheme.tabAccent : RibbonTheme.textColor
+        color: root.current ? RibbonTheme.tabAccent : RibbonTheme.titleText
     }
     Rectangle {
         anchors.bottom: parent.bottom

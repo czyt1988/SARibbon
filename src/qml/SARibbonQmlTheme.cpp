@@ -360,6 +360,45 @@ QColor RibbonTheme::textColor() const
     return paletteColor("text-color");
 }
 
+/**
+ * \if ENGLISH
+ * @brief Text/glyph color used on the title and tab row
+ * @details Reads the "title-text" token of the current palette; themes without it
+ *          (classic palettes) fall back to the body text color. This lets colored
+ *          headers (Modern Blue, Office 2016 Blue/Green) use white captions while
+ *          the content area keeps its dark text.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 标题栏/Tab 行使用的文字与图元颜色
+ * @details 读取当前调色板的 "title-text" 标记；没有该标记的经典调色板回退到正文色。
+ *          这样彩色标题栏（Modern Blue、Office 2016 蓝/绿）可以使用白色标题文字，
+ *          而内容区仍保持深色文字。
+ * \endif
+ */
+QColor RibbonTheme::titleText() const
+{
+    const QColor color = paletteColor("title-text");
+    return color.isValid() ? color : textColor();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Glyph color of the window system buttons
+ * @details Reads the "titlebar-icon" palette token so caption glyphs stay visible
+ *          on both light and colored headers.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 窗口系统按钮的图元颜色
+ * @details 读取 "titlebar-icon" 调色板标记，使标题栏按钮图元在浅色与彩色标题栏上都可见。
+ * \endif
+ */
+QColor RibbonTheme::titleBarIcon() const
+{
+    return paletteColor("titlebar-icon");
+}
+
 QColor RibbonTheme::contentBg() const
 {
     return paletteColor("content-bg");

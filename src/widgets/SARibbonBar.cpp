@@ -604,12 +604,29 @@ void SARibbonBar::PrivateData::doBarLayout()
     // ---- 3. One solve() call, then one loop that applies the rectangles ----
     const SARibbon::Core::SARibbonBarRegionLayoutEngine::Output output =
         SARibbon::Core::SARibbonBarRegionLayoutEngine::solve(input);
+    // Window buttons are the one exception to the bar's content margins: they are
+    // the OS caption buttons and must reach the window corner (full title height,
+    // flush edge) or the close fill looks detached from the frame.
+    SARibbonSystemButtonBar* systemBar = nullptr;
+    if (q_ptr->isUseRibbonFrame()) {
+        systemBar = q_ptr->findChild< SARibbonSystemButtonBar* >(QStringLiteral("objSARibbonSystemButtonBar"));
+    }
     for (int region = 0; region < 4; ++region) {
         const int count = qMin(regionWidgets[ region ].size(), output.itemRects[ region ].size());
         for (int i = 0; i < count; ++i) {
             QWidget* widget = regionWidgets[ region ].at(i);
             if (widget) {
-                widget->setGeometry(output.itemRects[ region ].at(i));
+                QRect r = output.itemRects[ region ].at(i);
+                if (widget == systemBar) {
+                    r.setTop(0);
+                    r.setHeight(titleH);
+                    if (SA::saIsRTL()) {
+                        r.moveLeft(0);
+                    } else {
+                        r.moveRight(q_ptr->width() - 1);
+                    }
+                }
+                widget->setGeometry(r);
             }
         }
     }
@@ -663,7 +680,7 @@ SARibbonQuickAccessBar* SARibbonBar::PrivateData::createQuickAccessBar()
 {
     mQuickAccessBar = RibbonSubElementFactory->createQuickAccessBar(q_ptr);
     mQuickAccessBar->setObjectName(QStringLiteral("objSARibbonQuickAccessBar"));
-    mQuickAccessBar->setIconSize(QSize(22, 22));
+    mQuickAccessBar->setIconSize(QSize(18, 18));
     return mQuickAccessBar.data();
 }
 
@@ -671,7 +688,7 @@ SARibbonAccessoryBar* SARibbonBar::PrivateData::createAccessoryBar()
 {
     mAccessoryBar = RibbonSubElementFactory->createAccessoryBar(q_ptr);
     mAccessoryBar->setObjectName(QStringLiteral("objSARibbonAccessoryBar"));
-    mAccessoryBar->setIconSize(QSize(22, 22));
+    mAccessoryBar->setIconSize(QSize(18, 18));
     return mAccessoryBar.data();
 }
 
@@ -939,7 +956,10 @@ void SARibbonBar::PrivateData::initNewParent(QWidget* par)
         int th = q_ptr->titleBarHeight();
         titleIcon->setWidget(mainwindow);
         titleIcon->setIcon(mainwindow->windowIcon());
-        titleIcon->setIconSize(QSize(th - 2, th - 2));
+        // Modern caption icons are small (16-20px); a title-height icon turns the
+        // window logo into the loudest element of the header.
+        const int iconSide = qBound(16, th - 10, 20);
+        titleIcon->setIconSize(QSize(iconSide, iconSide));
         titleIcon->show();
         titleIcon->raise();
     } else {
@@ -2258,6 +2278,10 @@ void SARibbonBar::setTitleBarHeight(int h, bool resizeByNow)
         return;
     }
     d->metrics.setTitleBarHeight(h);
+    if (d->mTitleIconWidget) {
+        const int iconSide = qBound(16, d->metrics.getActualTitleBarHeight() - 10, 20);
+        d->mTitleIconWidget->setIconSize(QSize(iconSide, iconSide));
+    }
     if (resizeByNow) {
         d->resetSize();
         d->doBarLayout();

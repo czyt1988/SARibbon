@@ -81,7 +81,8 @@ SARibbonPanelLabel {
 }
 
 SARibbonPanel > SARibbonButtonRow {
-    border: 1px solid {{border-color}};
+    background-color: transparent;
+    border: none;
 }
 
 /*SARibbonPanelOptionButton*/
@@ -326,4 +327,28 @@ SARibbonSystemToolButton#SACloseWindowButton:hover {
 }
 SARibbonSystemToolButton#SACloseWindowButton:pressed {
     background-color: {{close-bg-pressed}};
+}
+/* == Title-row commands ==================================================
+ * Window commands sit directly on the header; the generic SARibbonToolButton
+ * background must not paint boxes behind their icons. Class selectors are
+ * used because Qt does not reliably match "#objectName > Type" combinations.
+ */
+SARibbonBar > SARibbonButtonRow > QToolButton,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton {
+  background-color: transparent;
+  border: none;
+  border-radius: 3px;
+}
+
+SARibbonBar > SARibbonButtonRow > QToolButton:hover,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton:hover {
+  background-color: {{content-hover-bg}};
+}
+
+SARibbonBar > SARibbonButtonRow > QToolButton:pressed,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton:pressed,
+SARibbonBar > SARibbonButtonRow > QToolButton:checked,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton:checked {
+  background-color: {{content-pressed-bg}};
+  border: none;
 }

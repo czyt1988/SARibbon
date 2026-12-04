@@ -56,6 +56,9 @@ public:
         RibbonThemeOffice2021Dark,
         RibbonThemeDark,
         RibbonThemeDark2,
+        RibbonThemeModernLight,
+        RibbonThemeModernDark,
+        RibbonThemeModernBlue,
         RibbonThemeUserDefine = 1000
     };
     Q_ENUM(Theme)

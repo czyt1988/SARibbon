@@ -41,7 +41,7 @@ Q_PROPERTY(SARibbonTheme ribbonTheme READ ribbonTheme WRITE setRibbonTheme)
 
 | Property Name | Type | Accessors | Description |
 |---------------|------|-----------|-------------|
-| `ribbonTheme` | `SARibbonTheme` | `ribbonTheme()` / `setRibbonTheme()` | Ribbon theme (supports 6 built-in themes) |
+| `ribbonTheme` | `SARibbonTheme` | `ribbonTheme()` / `setRibbonTheme()` | Ribbon theme (supports 13 built-in themes) |
 
 ### Key Methods
 

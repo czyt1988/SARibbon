@@ -29,7 +29,7 @@ HelpDialog::HelpDialog(QWidget* parent)
         <p>The JSON palette organizes colors into three layers:</p>
         <table border="1" cellpadding="5">
             <tr><th>Layer</th><th>Purpose</th><th>Example</th></tr>
-            <tr><td><b>keyColors</b></td><td>Primary design tokens. Changing these propagates to derived colors.</td><td><code>accent</code>, <code>content-bg</code>, <code>text-color</code></td></tr>
+            <tr><td><b>keyColors</b></td><td>Primary design tokens. Changing these propagates to derived colors.</td><td><code>accent</code>, <code>title-text</code>, <code>brand</code>, <code>content-bg</code></td></tr>
             <tr><td><b>derived</b></td><td>Computed from keyColors via lighten/darken rules.</td><td><code>accent-hover</code> = darken(accent, 10)</td></tr>
             <tr><td><b>fixed</b></td><td>Absolute color values that don't derive from other tokens.</td><td><code>white</code>, <code>black</code>, <code>close-bg</code></td></tr>
         </table>
@@ -37,10 +37,13 @@ HelpDialog::HelpDialog(QWidget* parent)
         <h3>Key Color Tokens</h3>
         <table border="1" cellpadding="5">
             <tr><th>Token</th><th>Description</th></tr>
-            <tr><td><code>accent</code></td><td>Ribbon bar background, tab background, application widget background</td></tr>
+            <tr><td><code>accent</code></td><td>Title/tab row background, application widget background</td></tr>
+            <tr><td><code>title-text</code></td><td>Text and glyph color on the title/tab row (white on colored headers)</td></tr>
+            <tr><td><code>brand</code></td><td>Selected tab, underline, checked buttons and focus accent</td></tr>
             <tr><td><code>content-bg</code></td><td>Category, panel, tool button, gallery, menu background</td></tr>
             <tr><td><code>text-color</code></td><td>Main text color (tool buttons, menus, gallery)</td></tr>
             <tr><td><code>subtitle</code></td><td>Panel title, auxiliary text</td></tr>
+            <tr><td><code>input-bg</code></td><td>Panel QLineEdit/QComboBox background</td></tr>
         </table>
 
         <h3>How to Use This Example</h3>
@@ -56,7 +59,7 @@ HelpDialog::HelpDialog(QWidget* parent)
         <p>Not all color tokens are used by every template. For example:
         <ul>
             <li><code>app-btn-bg</code>, <code>app-btn-hover-bg</code>, <code>gallery-selected-bg</code> are Win7-specific gradient values (not included in this editor).</li>
-            <li><code>tab-accent</code> is Office 2021 specific.</li>
+            <li><code>tab-accent</code> is used by the modern theme family (<code>modern.qss</code>).</li>
             <li><code>content-checked-bg</code> is Office 2013 specific.</li>
         </ul>
         Tokens not used by the current template will have no visual effect but will still appear in the generated JSON.</p>

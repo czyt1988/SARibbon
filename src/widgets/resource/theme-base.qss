@@ -1,10 +1,10 @@
 /*
  * SARibbon Theme Base QSS
  *
- * Common selectors shared across all 6 themes (win7, office2013, office2016-blue,
- * office2021-blue, dark, dark2). Contains only non-theme-specific values
- * (transparent, none, generic sizes). Theme-specific QSS files override
- * colors and theme-dependent properties when concatenated after this base.
+ * Common selectors shared across every built-in theme (modern, office2016,
+ * office2013, win7). Contains only non-theme-specific values (transparent,
+ * none, generic sizes). Theme-specific QSS files override colors and
+ * theme-dependent properties when concatenated after this base.
  *
  * Usage: Load this file first, then load the theme-specific QSS file.
  */
@@ -65,11 +65,20 @@ SARibbonApplicationButton::menu-indicator {
     width: 0px;
 }
 
-/* == ButtonGroupWidget ToolButton Common == */
+/* == ButtonRow ToolButton Common == */
 SARibbonButtonRow > QToolButton {
     border: none;
     background-color: transparent;
     padding: 0 2px;
+}
+
+/* Title-row commands sit directly on the header: force them flat. The type
+ * selector above is too weak to beat a theme's `SARibbonToolButton` background,
+ * which used to paint white boxes around quick-access/system-bar icons. */
+SARibbonBar > SARibbonButtonRow > QToolButton,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton {
+    background-color: transparent;
+    border: none;
 }
 
 SARibbonButtonRow > QToolButton[popupMode="1"] {

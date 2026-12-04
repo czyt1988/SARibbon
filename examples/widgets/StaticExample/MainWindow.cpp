@@ -1,4 +1,4 @@
-﻿#include "MainWindow.h"
+#include "MainWindow.h"
 #include "SARibbonWidgets.h"
 #include <QComboBox>
 #include <QTimer>
@@ -21,6 +21,9 @@ MainWindow::MainWindow(QWidget* parent) : SARibbonMainWindow(parent)
 	panel2->addAction(tr("action1"), QIcon(":/app/icon/action.svg"), QToolButton::InstantPopup);
 	QComboBox* combo = new QComboBox(this);
 	panel2->addMediumWidget(combo);
+	combo->addItem("RibbonThemeModernLight", static_cast< int >(SARibbonTheme::RibbonThemeModernLight));
+	combo->addItem("RibbonThemeModernDark", static_cast< int >(SARibbonTheme::RibbonThemeModernDark));
+	combo->addItem("RibbonThemeModernBlue", static_cast< int >(SARibbonTheme::RibbonThemeModernBlue));
 	combo->addItem("RibbonThemeWindows7", static_cast< int >(SARibbonTheme::RibbonThemeWindows7));
 	combo->addItem("RibbonThemeOffice2013", static_cast< int >(SARibbonTheme::RibbonThemeOffice2013));
 	combo->addItem("RibbonThemeOffice2016Blue", static_cast< int >(SARibbonTheme::RibbonThemeOffice2016Blue));
