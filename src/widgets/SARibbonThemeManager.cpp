@@ -190,9 +190,12 @@ void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme,
     if (SARibbonTabBar* tab = bar->ribbonTabBar()) {
         tab->setTabMargin(SARibbon::Core::SARibbonThemeData::themeMargins(theme));
         // Modern themes carry a "tab-accent" token; paint its underline in C++ so
-        // the 3px rule cannot be clipped by the tab shape. Classic palettes have no
-        // such token and keep whatever the template draws (invalid = no line).
-        tab->setTabUnderlineColor(palette.color(QStringLiteral("tab-accent")));
+        // the 3px rule cannot be clipped by the tab shape. Industrial themes use a
+        // filled selected tab and deliberately carry no underline; the token still
+        // exists so QML's tab colour bindings can use it.
+        const QString templatePath = SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme);
+        const bool paintsUnderline  = templatePath.endsWith(QLatin1String("modern.qss"));
+        tab->setTabUnderlineColor(paintsUnderline ? palette.color(QStringLiteral("tab-accent")) : QColor());
     }
 
     // 3. Set context category color list (data from core, plan-02 S2)

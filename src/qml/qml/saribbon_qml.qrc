@@ -39,5 +39,15 @@
         <file alias="palettes/dark2-default.json">../../core/resource/palettes/dark2-default.json</file>
         <file alias="palettes/win7-default.json">../../core/resource/palettes/win7-default.json</file>
         <file alias="palettes/office2013-default.json">../../core/resource/palettes/office2013-default.json</file>
+        <file alias="palettes/modern-light.json">../../core/resource/palettes/modern-light.json</file>
+        <file alias="palettes/modern-dark.json">../../core/resource/palettes/modern-dark.json</file>
+        <file alias="palettes/modern-blue.json">../../core/resource/palettes/modern-blue.json</file>
+        <file alias="palettes/cad-dark.json">../../core/resource/palettes/cad-dark.json</file>
+        <file alias="palettes/cad-light.json">../../core/resource/palettes/cad-light.json</file>
+        <file alias="palettes/engineering-light.json">../../core/resource/palettes/engineering-light.json</file>
+        <file alias="palettes/hmi-amber.json">../../core/resource/palettes/hmi-amber.json</file>
+        <file alias="palettes/blueprint.json">../../core/resource/palettes/blueprint.json</file>
+        <file alias="palettes/high-contrast.json">../../core/resource/palettes/high-contrast.json</file>
+        <file alias="palettes/drafting-paper.json">../../core/resource/palettes/drafting-paper.json</file>
     </qresource>
 </RCC>
