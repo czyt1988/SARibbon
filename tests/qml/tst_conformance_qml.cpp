@@ -3697,9 +3697,9 @@ Item {
     QCOMPARE(customSpy.count(), 1);
     QVERIFY(paletteSpy.count() >= 1);
     // the derived tokens were recomputed from the new key color (office2021-blue
-    // derives accent-pressed with darken/15 on a light palette -> darker(115))
-    QCOMPARE(colorKey(theme->accentPressed()), colorKey(custom.darker(115)));
-    QVERIFY(colorKey(theme->accentPressed()) != colorKey(builtinAccent.darker(115)));
+    // derives accent-pressed with darken/8 on a light palette -> darker(108))
+    QCOMPARE(colorKey(theme->accentPressed()), colorKey(custom.darker(108)));
+    QVERIFY(colorKey(theme->accentPressed()) != colorKey(builtinAccent.darker(108)));
     frame = grabUntil(custom, 201);
     const int customPixels = countPixelsNear(frame, custom);
     QVERIFY2(customPixels > 200, "the overridden accent must reach the rendered leaf");
