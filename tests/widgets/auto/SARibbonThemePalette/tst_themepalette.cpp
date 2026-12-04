@@ -214,7 +214,21 @@ void TestThemePalette::testPaletteAutoLoading()
         { SARibbonTheme::RibbonThemeModernDark,
           ":/SARibbonTheme/resource/palettes/modern-dark.json" },
         { SARibbonTheme::RibbonThemeModernBlue,
-          ":/SARibbonTheme/resource/palettes/modern-blue.json" }
+          ":/SARibbonTheme/resource/palettes/modern-blue.json" },
+        { SARibbonTheme::RibbonThemeCadDark,
+          ":/SARibbonTheme/resource/palettes/cad-dark.json" },
+        { SARibbonTheme::RibbonThemeCadLight,
+          ":/SARibbonTheme/resource/palettes/cad-light.json" },
+        { SARibbonTheme::RibbonThemeEngineeringLight,
+          ":/SARibbonTheme/resource/palettes/engineering-light.json" },
+        { SARibbonTheme::RibbonThemeHmiAmber,
+          ":/SARibbonTheme/resource/palettes/hmi-amber.json" },
+        { SARibbonTheme::RibbonThemeBlueprint,
+          ":/SARibbonTheme/resource/palettes/blueprint.json" },
+        { SARibbonTheme::RibbonThemeHighContrast,
+          ":/SARibbonTheme/resource/palettes/high-contrast.json" },
+        { SARibbonTheme::RibbonThemeDraftingPaper,
+          ":/SARibbonTheme/resource/palettes/drafting-paper.json" }
     };
 
     for (const auto& tp : supported) {
@@ -264,7 +278,14 @@ void TestThemePalette::testAllPalettesLoad()
         ":/SARibbonTheme/resource/palettes/modern-dark.json",
         ":/SARibbonTheme/resource/palettes/modern-blue.json",
         ":/SARibbonTheme/resource/palettes/win7-default.json",
-        ":/SARibbonTheme/resource/palettes/office2013-default.json"
+        ":/SARibbonTheme/resource/palettes/office2013-default.json",
+        ":/SARibbonTheme/resource/palettes/cad-dark.json",
+        ":/SARibbonTheme/resource/palettes/cad-light.json",
+        ":/SARibbonTheme/resource/palettes/engineering-light.json",
+        ":/SARibbonTheme/resource/palettes/hmi-amber.json",
+        ":/SARibbonTheme/resource/palettes/blueprint.json",
+        ":/SARibbonTheme/resource/palettes/high-contrast.json",
+        ":/SARibbonTheme/resource/palettes/drafting-paper.json"
     };
 
     for (const auto& path : palettePaths) {
