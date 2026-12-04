@@ -164,7 +164,7 @@ def main():
     # ------------------------------------------------------------------
     # Panel: Ribbon Style
     # Demonstrates how to switch between the 6 built-in ribbon styles
-    # and 6 built-in themes at runtime.
+    # and 13 built-in themes at runtime.
     #
     # A QButtonGroup ensures only one radio button is checked at a
     # time.  When the user selects a different style, we call
@@ -215,6 +215,9 @@ def main():
         ("Office 2021 Blue", saribbon.SARibbonTheme.RibbonThemeOffice2021Blue),
         ("Dark",             saribbon.SARibbonTheme.RibbonThemeDark),
         ("Dark 2",           saribbon.SARibbonTheme.RibbonThemeDark2),
+        ("Modern Light",     saribbon.SARibbonTheme.RibbonThemeModernLight),
+        ("Modern Dark",      saribbon.SARibbonTheme.RibbonThemeModernDark),
+        ("Modern Blue",      saribbon.SARibbonTheme.RibbonThemeModernBlue),
     ]
     for label, _ in themes:
         theme_combo.addItem(label)

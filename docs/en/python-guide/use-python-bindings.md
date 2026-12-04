@@ -125,7 +125,7 @@ win = saribbon.SARibbonMainWindow()
 # Get the ribbon bar
 ribbon = win.ribbonBar()
 
-# Set ribbon theme (6 built-in themes)
+# Set ribbon theme (13 built-in themes)
 win.setRibbonTheme(saribbon.SARibbonTheme.RibbonThemeOffice2021Blue)
 
 # Set central widget (same as QMainWindow)
@@ -346,6 +346,9 @@ menu.addAction("Item")
 | `RibbonThemeOffice2021Blue` | Office 2021 Blue theme (default) |
 | `RibbonThemeDark` | Dark theme |
 | `RibbonThemeDark2` | Dark theme 2 |
+| `RibbonThemeModernLight` | Modern light theme |
+| `RibbonThemeModernDark` | Modern dark theme |
+| `RibbonThemeModernBlue` | Modern blue-header theme |
 
 ### SARibbonBar.RibbonMode
 

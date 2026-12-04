@@ -15,6 +15,7 @@
 #include "SARibbonElementManager.h"
 #include "SARibbonWindowControl.h"
 #include "SARibbonUtil.h"
+#include <SARibbonCore/SARibbonThemeData.h>
 
 // 为了避免使用此框架的app设置了全局的qpushbutton 的 qss样式影响此按钮，定义了一个类
 
@@ -300,15 +301,7 @@ enum SaSysButtonGlyph
  */
 bool saIsDarkRibbonTheme(SARibbonTheme theme)
 {
-    switch (theme) {
-    case SARibbonTheme::RibbonThemeOffice2016Dark:
-    case SARibbonTheme::RibbonThemeOffice2021Dark:
-    case SARibbonTheme::RibbonThemeDark:
-    case SARibbonTheme::RibbonThemeDark2:
-        return true;
-    default:
-        return false;
-    }
+    return SARibbon::Core::SARibbonThemeData::isDarkTheme(theme);
 }
 
 /**

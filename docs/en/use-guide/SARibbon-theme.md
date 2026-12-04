@@ -1,10 +1,30 @@
 # SARibbon Theme Switching
 
-- ✅ **10 built-in themes**: Office2013, Office2016 (Blue/Green/Dark), Office2021 (Blue/Green/Dark), Windows7, Dark, Dark2 — switch with one call
+- ✅ **13 built-in themes**: Modern (Light/Dark/Blue), Office2021 (Blue/Green/Dark), Office2016 (Blue/Green/Dark), Office2013, Windows7, Dark, Dark2 — switch with one call
+- ✅ **Modern theme family**: Modern/Office2021/Dark/Dark2 share one token-driven `modern.qss` with a flat header, no white icon boxes, hairline separators and rounded state styling
 - ✅ **Runtime dynamic switching**: change themes instantly via `setRibbonTheme()`, no restart needed
 - ✅ **QSS styling**: built-in theme QSS is generated from templates + palettes, see Template + Palette Architecture below
 - ✅ **Fully custom themes**: write any style with QSS, see [Design Your Own Theme](./design-your-theme.md)
 - ✅ **JSON palette configuration**: customize colors via palette JSON files without editing QSS, see [JSON Theme Configuration Guide](./json-theme-config.md)
+
+## Theme Overview
+
+The image below is generated in one command by `MainWindowExample`: one row per theme (title row + tabs + panel area) with identical geometry, so only the theme differs:
+
+![SARibbon theme overview](../../assets/screenshot/theme-gallery.png)
+
+Regenerate it with:
+
+```powershell
+.\scripts\capture-theme-gallery.ps1
+# output: docs/assets/screenshot/theme-gallery.png
+```
+
+The script locates (or builds) `MainWindowExample` and calls its `--capture-themes` mode, which stacks every theme into one PNG. You can also run it directly:
+
+```powershell
+build\bin\Release\MainWindowExample.exe --capture-themes out\themes.png --capture-width 1600
+```
 
 ## Theme Switching Flow
 
@@ -24,16 +44,20 @@ They are defined in the `SARibbonTheme` enum:
 ```cpp
 enum class SARibbonTheme
 {
+    RibbonThemeWindows7,        ///< Windows 7 theme
     RibbonThemeOffice2013,      ///< Office 2013 theme
     RibbonThemeOffice2016Blue,  ///< Office 2016 - Blue theme
-    RibbonThemeOffice2016Green, ///< Office 2016 - Green theme  (since 1.4.0)
-    RibbonThemeOffice2016Dark,  ///< Office 2016 - Dark theme   (since 1.4.0)
+    RibbonThemeOffice2016Green, ///< Office 2016 - Green theme
+    RibbonThemeOffice2016Dark,  ///< Office 2016 - Dark theme
     RibbonThemeOffice2021Blue,  ///< Office 2021 - Blue theme
-    RibbonThemeWindows7,        ///< Windows 7 theme
+    RibbonThemeOffice2021Green, ///< Office 2021 - Green theme
+    RibbonThemeOffice2021Dark,  ///< Office 2021 - Dark theme
     RibbonThemeDark,            ///< Dark theme
     RibbonThemeDark2,           ///< Dark theme 2
-    RibbonThemeOffice2021Green, ///< Office 2021 - Green theme  (since 1.4.0)
-    RibbonThemeOffice2021Dark   ///< Office 2021 - Dark theme   (since 1.4.0)
+    RibbonThemeModernLight,     ///< Modern light theme (new in 3.0)
+    RibbonThemeModernDark,      ///< Modern dark theme (new in 3.0)
+    RibbonThemeModernBlue,      ///< Modern blue-header theme (new in 3.0)
+    RibbonThemeUserDefine = 1000
 };
 ```
 
@@ -60,37 +84,13 @@ mainWindow->setRibbonTheme(SARibbonTheme::RibbonThemeDark);
     }
     ```
 
-Preview of each theme:
+Theme previews are in [Theme Overview](#theme-overview) above. The modern family is designed around:
 
-Windows 7  
-![SARibbon-theme-win7](../../assets/screenshot/SARibbon-theme-win7.png)
-
-Office 2013  
-![SARibbon-theme-office2013](../../assets/screenshot/SARibbon-theme-office2013.png)
-
-Office 2016 Blue  
-![SARibbon-theme-office2016](../../assets/screenshot/SARibbon-theme-office2016.png)
-
-Office 2016 Green <!-- TODO: add screenshot -->  
-<!-- ![SARibbon-theme-office2016-green](../../assets/screenshot/SARibbon-theme-office2016-green.png) -->
-
-Office 2016 Dark <!-- TODO: add screenshot -->  
-<!-- ![SARibbon-theme-office2016-dark](../../assets/screenshot/SARibbon-theme-office2016-dark.png) -->
-
-Office 2021 Blue  
-![SARibbon-theme-office2021](../../assets/screenshot/SARibbon-theme-office2021.png)
-
-Office 2021 Green <!-- TODO: add screenshot -->  
-<!-- ![SARibbon-theme-office2021-green](../../assets/screenshot/SARibbon-theme-office2021-green.png) -->
-
-Office 2021 Dark <!-- TODO: add screenshot -->  
-<!-- ![SARibbon-theme-office2021-dark](../../assets/screenshot/SARibbon-theme-office2021-dark.png) -->
-
-Dark  
-![SARibbon-theme-dark](../../assets/screenshot/SARibbon-theme-dark.png)
-
-Dark2  
-![SARibbon-theme-dark2](../../assets/screenshot/SARibbon-theme-dark2.png)
+- **Modern Light**: neutral light-grey header, pure-white content, Fluent-like hairlines, 4px radii and an accent underline — a good default look for new projects.
+- **Modern Dark**: near-black header, dark-grey content, light-blue accent for low-light environments.
+- **Modern Blue**: brand-blue header with white content, close to the Office 365 colored-title-bar look.
+- **Office 2021 Blue/Green/Dark**: keep the Office 2021 grey/green header identity but adopt the modern structure and state styling.
+- **Dark / Dark2**: neutral dark and blue-grey dark, both on the modern template.
 
 All themes are implemented with standard **QSS**.  
 If your application already applies its own style sheets, **merge** the Ribbon QSS into yours; otherwise the last sheet loaded will overwrite the previous ones.
@@ -99,16 +99,19 @@ If your application already applies its own style sheets, **merge** the Ribbon Q
 
 | Enum Value | Visual Style | Best Use Case |
 |------------|--------------|---------------|
+| `RibbonThemeModernLight` | Modern light (Fluent-style neutral surfaces) | New projects, light office apps |
+| `RibbonThemeModernDark` | Modern dark (near-black header + light-blue accent) | Night / low-light use |
+| `RibbonThemeModernBlue` | Modern blue header + white content | Office 365-like branded look |
 | `RibbonThemeOffice2013` | Office 2013 classic white | Clean, bright interface |
 | `RibbonThemeOffice2016Blue` | Office 2016 blue accent | Business / enterprise apps |
 | `RibbonThemeOffice2016Green` | Office 2016 green accent | Eco / health apps |
 | `RibbonThemeOffice2016Dark` | Office 2016 dark | Low-light environments |
-| `RibbonThemeOffice2021Blue` | Office 2021 blue accent | Modern UI design |
-| `RibbonThemeOffice2021Green` | Office 2021 green accent | Eco / health apps |
-| `RibbonThemeOffice2021Dark` | Office 2021 dark | Low-light environments |
+| `RibbonThemeOffice2021Blue` | Office 2021 blue accent (default, modern template) | Modern UI design |
+| `RibbonThemeOffice2021Green` | Office 2021 green accent (modern template) | Eco / health apps |
+| `RibbonThemeOffice2021Dark` | Office 2021 dark (modern template) | Low-light environments |
 | `RibbonThemeWindows7` | Windows 7 classic | Legacy compatibility |
-| `RibbonThemeDark` | Dark theme | Extended use / night mode |
-| `RibbonThemeDark2` | Dark theme (variant) | Higher contrast dark UI |
+| `RibbonThemeDark` | Dark theme (modern template) | Extended use / night mode |
+| `RibbonThemeDark2` | Dark theme, blue-grey variant (modern template) | Higher contrast dark UI |
 
 ## Theme API Summary
 
@@ -212,7 +215,7 @@ if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
 
     ```cpp
     QString qss = SA::getBuiltInRibbonThemeQss(SARibbonTheme::RibbonThemeOffice2021Blue);
-    // qss now contains theme-base.qss + the resolved office2021 template with palette colors
+    // qss now contains theme-base.qss + the resolved modern template with palette colors
     ```
 
 !!! tip
@@ -230,22 +233,25 @@ After `setStyleSheet()` is called, `setRibbonTheme()` performs three programmati
 
 | Theme | Tab Margins | Context Category Colors | Highlight Function | Baseline Color |
 |-------|-------------|------------------------|-------------------|----------------|
+| `RibbonThemeModernLight` | `QMargins(4, 0, 4, 0)` | `QColor(215, 231, 247)` | `QColor(15, 108, 189)` | Cleared |
+| `RibbonThemeModernDark` | `QMargins(4, 0, 4, 0)` | `QColor(47, 74, 95)` | `QColor(76, 194, 255)` | Cleared |
+| `RibbonThemeModernBlue` | `QMargins(4, 0, 4, 0)` | `QColor(215, 231, 247)` | `QColor(15, 108, 189)` | Cleared |
 | `RibbonThemeWindows7` | `QMargins(5, 0, 0, 0)` | Reset to default (empty list) | `makeColorVibrant()` | Cleared |
 | `RibbonThemeOffice2013` | `QMargins(5, 0, 0, 0)` | Reset to default (empty list) | `makeColorVibrant()` | `QColor(186, 201, 219)` |
 | `RibbonThemeOffice2016Blue` | `QMargins(5, 0, 0, 0)` | `QColor(18, 64, 120)` | `QColor::darker()` | Cleared |
 | `RibbonThemeOffice2016Green` | `QMargins(5, 0, 0, 0)` | `QColor(24, 96, 48)` | `QColor::darker()` | Cleared |
 | `RibbonThemeOffice2016Dark` | `QMargins(5, 0, 0, 0)` | `QColor(60, 60, 60)` | `QColor::darker()` | Cleared |
-| `RibbonThemeOffice2021Blue` | `QMargins(5, 0, 5, 0)` | `QColor(209, 207, 209)` | Always returns `QColor(39, 96, 167)` | Cleared |
-| `RibbonThemeOffice2021Green` | `QMargins(5, 0, 5, 0)` | `QColor(180, 200, 180)` | `makeColorVibrant()` | Cleared |
-| `RibbonThemeOffice2021Dark` | `QMargins(5, 0, 5, 0)` | `QColor(80, 80, 80)` | `makeColorVibrant()` | Cleared |
-| `RibbonThemeDark` | `QMargins(5, 0, 0, 0)` | Reset to default (empty list) | `makeColorVibrant()` | Cleared |
-| `RibbonThemeDark2` | `QMargins(5, 0, 0, 0)` | `QColor(42, 141, 181)` | `makeColorVibrant()` | Cleared |
+| `RibbonThemeOffice2021Blue` | `QMargins(4, 0, 4, 0)` | `QColor(209, 207, 209)` | Always returns `QColor(39, 96, 167)` | Cleared |
+| `RibbonThemeOffice2021Green` | `QMargins(4, 0, 4, 0)` | `QColor(180, 200, 180)` | `makeColorVibrant()` | Cleared |
+| `RibbonThemeOffice2021Dark` | `QMargins(4, 0, 4, 0)` | `QColor(80, 80, 80)` | `makeColorVibrant()` | Cleared |
+| `RibbonThemeDark` | `QMargins(4, 0, 4, 0)` | Reset to default (empty list) | `makeColorVibrant()` | Cleared |
+| `RibbonThemeDark2` | `QMargins(4, 0, 4, 0)` | `QColor(42, 141, 181)` | `makeColorVibrant()` | Cleared |
 
 Key observations:
-- All three Office2021 variants (Blue, Green, Dark) use `QMargins(5, 0, 5, 0)` (right margin 5px); all others use `QMargins(5, 0, 0, 0)`.
+- The modern family (Modern, Office2021, Dark, Dark2) uniformly uses `QMargins(4, 0, 4, 0)`, matching the 4px tab margin of `modern.qss`.
 - Only `RibbonThemeOffice2013` sets a baseline color; all others clear it.
 - All three Office2016 variants (Blue, Green, Dark) use `QColor::darker()` as their highlight function.
-- Highlight function definitions are centralized in `SARibbonThemeManager.cpp`:
+- The tables are centralized in core `SARibbonThemeData` (`src/core/SARibbonThemeData.cpp`) and shared by widgets and QML:
 
 ```cpp
 // Make colors more vibrant (used by Win7, Office2013, Dark, Dark2, Office2021Green/Dark)
@@ -280,7 +286,7 @@ flowchart TD
     C3 --> D
 ```
 
-The diagram above illustrates the two-phase flow of `setRibbonTheme()`. Phase 1 loads the palette JSON, loads the QSS template, replaces `{{token}}` placeholders with palette colors, concatenates `theme-base.qss` with the resolved template, and applies it via `setStyleSheet()`. Phase 2 applies the programmatic corrections (tab margins, context category colors, baseline color) that are specific to each theme and defined in static maps inside `SARibbonThemeManager.cpp`.
+The diagram above illustrates the two-phase flow of `setRibbonTheme()`. Phase 1 loads the palette JSON, loads the QSS template, replaces `{{token}}` placeholders with palette colors, concatenates `theme-base.qss` with the resolved template, and applies it via `setStyleSheet()`. Phase 2 applies the programmatic corrections (tab margins, context category colors, baseline color) that are specific to each theme and defined in static maps inside core `SARibbonThemeData`.
 
 ## Template + Palette Architecture
 
@@ -297,16 +303,14 @@ SARibbonBar {
 }
 ```
 
-There are 6 template files, each corresponding to a visual layout family:
+There are 4 template files. The modern family shares a single `modern.qss`, so structural polish lands once; the classic themes keep their period-specific look:
 
 | Template File | Themes that use it |
 |---|---|
+| `modern.qss` | ModernLight, ModernDark, ModernBlue, Office2021Blue, Office2021Green, Office2021Dark, Dark, Dark2 |
 | `office2016.qss` | Office2016Blue, Office2016Green, Office2016Dark |
-| `office2021.qss` | Office2021Blue, Office2021Green, Office2021Dark |
-| `dark.qss` | Dark |
-| `dark2.qss` | Dark2 |
-| `win7.qss` | Windows7 |
 | `office2013.qss` | Office2013 |
+| `win7.qss` | Windows7 |
 
 ### Palettes
 
@@ -316,10 +320,13 @@ Palettes are `.json` files located in `src/widgets/resource/palettes/` that defi
 - **`derived`** (optional) — Colors computed from key colors via lighten/darken rules, e.g. `accent-hover` derived from `accent` by `lighten(15)`
 - **`fixed`** (optional) — Absolute color values that don't depend on key colors
 
-There are 10 palette files, one per theme:
+There are 13 palette files, one per theme:
 
 | Palette File | Theme |
 |---|---|
+| `modern-light.json` | ModernLight |
+| `modern-dark.json` | ModernDark |
+| `modern-blue.json` | ModernBlue |
 | `office2016-blue.json` | Office2016Blue |
 | `office2016-green.json` | Office2016Green |
 | `office2016-dark.json` | Office2016Dark |

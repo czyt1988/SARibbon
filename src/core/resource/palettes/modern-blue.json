@@ -1,0 +1,58 @@
+{
+  "name": "Modern Blue",
+  "version": "1.0",
+  "isDark": false,
+
+  "keyColors": {
+    "accent":             "#0f6cbd",
+    "accent-text":        "#ffffff",
+    "title-text":         "#ffffff",
+    "brand":              "#0f6cbd",
+    "brand-text":         "#ffffff",
+    "content-bg":         "#ffffff",
+    "text-color":         "#1f1f1f",
+    "bar-border":         "#e3e5e8",
+    "ribbon-text":        "#5f6368",
+    "separator":          "#e3e5e8",
+    "subtitle":           "#5f6368",
+    "panel-border":       "#e3e5e8",
+    "border-color":       "#e3e5e8",
+    "input-bg":           "#ffffff",
+    "input-border":       "#d1d5db",
+    "input-focus":        "#0f6cbd",
+    "selection-bg":       "#cfe4fa",
+    "menu-border":        "#d9dce1",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#2a7bc4",
+    "sys-button-pressed": "#1d66a8",
+    "titlebar-icon":      "#ffffff"
+  },
+
+  "derived": {
+    "accent-hover":       { "fn": "lighten", "base": "accent",      "amount": 10 },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 10 },
+    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 6  },
+    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 12 },
+    "tab-accent-hover":   { "fn": "lighten", "base": "brand",       "amount": 18 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#ffffff",
+    "input-text":    "#1f1f1f",
+    "text-disabled": "#9aa0a6"
+  },
+
+  "comments": {
+    "accent":          "Title and tab row background (brand blue header)",
+    "title-text":      "Text and icon color on the blue ribbon header",
+    "brand":           "Brand accent: selected tab, checked buttons, focus",
+    "content-bg":      "Category/Panel/ToolButton/Gallery/Menu background",
+    "content-hover-bg":"Hover state for buttons, scroll buttons, menu items",
+    "text-color":      "Primary text color",
+    "tab-accent":      "Tab selected text color and underline (white on blue)",
+    "titlebar-icon":   "Window system button glyph color (white on blue titlebar)"
+  }
+}

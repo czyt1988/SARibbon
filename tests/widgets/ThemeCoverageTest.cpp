@@ -6,6 +6,7 @@
 #include <QColor>
 #include "SARibbonGlobal.h"
 #include "SARibbonThemePalette.h"
+#include "SARibbonUtil.h"
 
 class ThemeCoverageTest : public QObject
 {
@@ -38,7 +39,10 @@ QList<SARibbonTheme> ThemeCoverageTest::allThemes() const
              SARibbonTheme::RibbonThemeOffice2021Dark,
              SARibbonTheme::RibbonThemeWindows7,
              SARibbonTheme::RibbonThemeDark,
-             SARibbonTheme::RibbonThemeDark2 };
+             SARibbonTheme::RibbonThemeDark2,
+             SARibbonTheme::RibbonThemeModernLight,
+             SARibbonTheme::RibbonThemeModernDark,
+             SARibbonTheme::RibbonThemeModernBlue };
 }
 
 QString ThemeCoverageTest::resourceDir() const
@@ -130,7 +134,8 @@ QColor ThemeCoverageTest::extractForegroundColor(const QString& qss, const QStri
         return QColor();
     }
     QString block = match.captured(1);
-    QRegularExpression colorRe("color\\s*:\\s*([^;\\n]+)");
+    // Do not match the "color:" inside "background-color:".
+    QRegularExpression colorRe("(?:^|[;\\s])color\\s*:\\s*([^;\\n]+)");
     auto colorMatch = colorRe.match(block);
     if (colorMatch.hasMatch()) {
         return parseColor(colorMatch.captured(1));
@@ -174,15 +179,21 @@ void ThemeCoverageTest::testSelectorCoverage()
         { SARibbonTheme::RibbonThemeOffice2016Dark,
           "templates/office2016.qss", "palettes/office2016-dark.json" },
         { SARibbonTheme::RibbonThemeOffice2021Blue,
-          "templates/office2021.qss", "palettes/office2021-blue.json" },
+          "templates/modern.qss", "palettes/office2021-blue.json" },
         { SARibbonTheme::RibbonThemeOffice2021Green,
-          "templates/office2021.qss", "palettes/office2021-green.json" },
+          "templates/modern.qss", "palettes/office2021-green.json" },
         { SARibbonTheme::RibbonThemeOffice2021Dark,
-          "templates/office2021.qss", "palettes/office2021-dark.json" },
+          "templates/modern.qss", "palettes/office2021-dark.json" },
         { SARibbonTheme::RibbonThemeDark,
-          "templates/dark.qss", "palettes/dark-default.json" },
+          "templates/modern.qss", "palettes/dark-default.json" },
         { SARibbonTheme::RibbonThemeDark2,
-          "templates/dark2.qss", "palettes/dark2-default.json" },
+          "templates/modern.qss", "palettes/dark2-default.json" },
+        { SARibbonTheme::RibbonThemeModernLight,
+          "templates/modern.qss", "palettes/modern-light.json" },
+        { SARibbonTheme::RibbonThemeModernDark,
+          "templates/modern.qss", "palettes/modern-dark.json" },
+        { SARibbonTheme::RibbonThemeModernBlue,
+          "templates/modern.qss", "palettes/modern-blue.json" },
     };
 
     for (const auto& pair : templatePairs) {
@@ -210,11 +221,16 @@ void ThemeCoverageTest::testSelectorCoverage()
 
 void ThemeCoverageTest::testDarkThemeContrast()
 {
-    QString darkPath = resourceDir() + "/templates/dark.qss";
-    QFile templateFile(darkPath);
+    // Resolve modern.qss through the modern-dark palette, then check the bar contrast.
+    QFile paletteFile(":/SARibbonTheme/resource/palettes/modern-dark.json");
+    QVERIFY(paletteFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    SA::SARibbonThemePalette palette;
+    QVERIFY(palette.loadFromJson(paletteFile.readAll()));
+
+    QFile templateFile(":/SARibbonTheme/resource/templates/modern.qss");
     QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
-             "Failed to open dark template");
-    QString darkQss = QString::fromUtf8(templateFile.readAll());
+             "Failed to open modern dark template");
+    QString darkQss = SA::replaceQssTokens(QString::fromUtf8(templateFile.readAll()), palette);
     QVERIFY(!darkQss.isEmpty());
 
     // Extract foreground and background from SARibbonBar for contrast check

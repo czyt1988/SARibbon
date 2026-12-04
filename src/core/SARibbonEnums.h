@@ -52,6 +52,9 @@ enum class SARibbonTheme
     RibbonThemeOffice2021Dark,   ///< Office 2021 - Dark theme
     RibbonThemeDark,             ///< Dark theme
     RibbonThemeDark2,            ///< Dark theme 2
+    RibbonThemeModernLight,      ///< Modern light theme (Fluent-style neutral surfaces)
+    RibbonThemeModernDark,       ///< Modern dark theme (Fluent-style neutral dark surfaces)
+    RibbonThemeModernBlue,       ///< Modern blue theme (accent-colored title row, light content)
     RibbonThemeUserDefine = 1000
 };
 Q_DECLARE_METATYPE(SARibbonTheme)

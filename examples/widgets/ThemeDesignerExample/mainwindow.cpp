@@ -9,6 +9,7 @@
 #include "SARibbonColorToolButton.h"
 #include "SARibbonThemeManager.h"
 #include "SARibbonThemePalette.h"
+#include <SARibbonCore/SARibbonThemeData.h>
 #include "SARibbonUtil.h"
 #include "SARibbonToolButton.h"
 #include "SARibbonAccessoryBar.h"
@@ -38,6 +39,9 @@ struct ThemeEntry {
 };
 
 static const ThemeEntry s_builtinThemes[] = {
+    { SARibbonTheme::RibbonThemeModernLight,     "Modern Light",      ":/SARibbonTheme/resource/palettes/modern-light.json" },
+    { SARibbonTheme::RibbonThemeModernDark,      "Modern Dark",       ":/SARibbonTheme/resource/palettes/modern-dark.json" },
+    { SARibbonTheme::RibbonThemeModernBlue,      "Modern Blue",       ":/SARibbonTheme/resource/palettes/modern-blue.json" },
     { SARibbonTheme::RibbonThemeWindows7,       "Windows 7",         ":/SARibbonTheme/resource/palettes/win7-default.json" },
     { SARibbonTheme::RibbonThemeOffice2013,     "Office 2013",       ":/SARibbonTheme/resource/palettes/office2013-default.json" },
     { SARibbonTheme::RibbonThemeOffice2016Blue,  "Office 2016 Blue",  ":/SARibbonTheme/resource/palettes/office2016-blue.json" },
@@ -60,34 +64,38 @@ struct TokenInfo {
 
 static const TokenInfo s_allTokens[] = {
     { "accent",                  "Accent",           "#e5e3e5",   true  },
+    { "title-text",              "Title Text",       "#242424",   true  },
+    { "brand",                   "Brand",            "#2760a7",   true  },
     { "content-bg",              "Content BG",       "#ffffff",   true  },
     { "text-color",              "Text Color",       "#242424",   true  },
     { "subtitle",                "Subtitle",         "#666666",   true  },
     { "accent-hover",            "Accent Hover",     "#cdcacd",   false },
     { "accent-pressed",          "Accent Pressed",   "#c4c1c4",   false },
     { "accent-text",             "Accent Text",      "#242424",   false },
-    { "content-hover-bg",        "Hover BG",         "#d4d4d4",   false },
-    { "content-pressed-bg",      "Pressed BG",       "#c6c6c6",   false },
-    { "border-color",            "Border",           "#c5c5c5",   false },
-    { "separator",               "Separator",        "#bec0c2",   false },
-    { "input-border",            "Input Border",     "#c0c2c4",   false },
-    { "input-focus",             "Input Focus",      "#269bf4",   false },
+    { "brand-text",              "Brand Text",       "#ffffff",   false },
+    { "content-hover-bg",        "Hover BG",         "#f0f0f0",   false },
+    { "content-pressed-bg",      "Pressed BG",       "#e0e0e0",   false },
+    { "border-color",            "Border",           "#e3e5e8",   false },
+    { "separator",               "Separator",        "#e3e5e8",   false },
+    { "input-bg",                "Input BG",         "#ffffff",   false },
+    { "input-border",            "Input Border",     "#d1d5db",   false },
+    { "input-focus",             "Input Focus",      "#0f6cbd",   false },
     { "hover-border",            "Hover Border",     "#badffa",   false },
     { "focus-border",            "Focus Border",     "#b9defa",   false },
     { "focus-highlight",         "Focus Highlight",  "#269bf4",   false },
-    { "menu-bg",                 "Menu BG",          "#fcfcfc",   false },
-    { "menu-border",             "Menu Border",      "#fcfcfc",   false },
+    { "menu-bg",                 "Menu BG",          "#ffffff",   false },
+    { "menu-border",             "Menu Border",      "#d9dce1",   false },
     { "menu-btn-hover",          "Menu Btn Hover",   "#ffe580",   false },
-    { "sys-button-hover",        "Sys Btn Hover",    "#f5f6f6",   false },
-    { "sys-button-pressed",      "Sys Btn Pressed",  "#cacacb",   false },
-    { "selection-bg",            "Selection BG",     "#9bbbf7",   true  },
-    { "close-bg",                "Close BG",         "#e81123",   true  },
-    { "close-bg-pressed",        "Close Pressed",    "#f1707a",   true  },
+    { "sys-button-hover",        "Sys Btn Hover",    "#e9ebee",   false },
+    { "sys-button-pressed",      "Sys Btn Pressed",  "#dcdfe3",   false },
+    { "selection-bg",            "Selection BG",     "#cfe4fa",   true  },
+    { "close-bg",                "Close BG",         "#c42b1c",   true  },
+    { "close-bg-pressed",        "Close Pressed",    "#e81123",   true  },
     { "white",                   "White",            "#ffffff",   false },
     { "black",                   "Black",            "#000000",   false },
-    { "ribbon-text",             "Ribbon Text",      "#b2b2b2",   false },
-    { "text-disabled",           "Text Disabled",    "#666666",   false },
-    { "bar-border",              "Bar Border",       "#e5e3e5",   false },
+    { "ribbon-text",             "Ribbon Text",      "#616161",   false },
+    { "text-disabled",           "Text Disabled",    "#9aa0a6",   false },
+    { "bar-border",              "Bar Border",       "#e3e5e8",   false },
     { "scroll-border",           "Scroll Border",    "#c5d2e0",   false },
     { "tab-accent",              "Tab Accent",       "#2760a7",   true  },
     { "tab-accent-hover",        "Tab Hover",        "#3b6fb5",   false },
@@ -96,10 +104,11 @@ static const TokenInfo s_allTokens[] = {
     { "tab-selected-border",     "Tab Sel Border",   "#bac9db",   false },
     { "content-checked-bg",      "Checked BG",       "#cee8fc",   false },
     { "content-checked-hover-bg","Checked Hover",    "#b8d6f7",   false },
+    { "input-text",              "Input Text",       "#242424",   false },
 };
 static constexpr int s_allTokensCount = sizeof(s_allTokens) / sizeof(s_allTokens[0]);
 
-static QSet< QString > s_keyColorTokens = { "accent", "content-bg", "text-color", "subtitle" };
+static QSet< QString > s_keyColorTokens = { "accent", "title-text", "brand", "content-bg", "text-color", "subtitle", "input-bg" };
 static QSet< QString > s_derivedTokens = { "accent-hover", "accent-pressed", "content-hover-bg", "content-pressed-bg", "tab-accent-hover" };
 
 static const char* s_stateGroupTokens[] = {
@@ -585,9 +594,9 @@ QJsonObject MainWindow::generatePaletteJson() const
     QJsonObject derived;
     derived["accent-hover"]        = QJsonObject{ {"fn","darken"}, {"base","accent"},     {"amount",10} };
     derived["accent-pressed"]      = QJsonObject{ {"fn","darken"}, {"base","accent"},     {"amount",15} };
-    derived["content-hover-bg"]    = QJsonObject{ {"fn","darken"}, {"base","content-bg"}, {"amount",17} };
-    derived["content-pressed-bg"]  = QJsonObject{ {"fn","darken"}, {"base","content-bg"}, {"amount",23} };
-    derived["tab-accent-hover"]    = QJsonObject{ {"fn","darken"}, {"base","accent"},     {"amount",5}  };
+    derived["content-hover-bg"]    = QJsonObject{ {"fn","darken"}, {"base","content-bg"}, {"amount",6}  };
+    derived["content-pressed-bg"]  = QJsonObject{ {"fn","darken"}, {"base","content-bg"}, {"amount",12} };
+    derived["tab-accent-hover"]    = QJsonObject{ {"fn","darken"}, {"base","brand"},      {"amount",5}  };
     root["derived"] = derived;
 
     QJsonObject fixed;
@@ -602,26 +611,8 @@ QJsonObject MainWindow::generatePaletteJson() const
 
 QString MainWindow::templatePathForTheme(SARibbonTheme theme) const
 {
-    switch (theme) {
-    case SARibbonTheme::RibbonThemeOffice2016Blue:
-    case SARibbonTheme::RibbonThemeOffice2016Green:
-    case SARibbonTheme::RibbonThemeOffice2016Dark:
-        return ":/SARibbonTheme/resource/templates/office2016.qss";
-    case SARibbonTheme::RibbonThemeOffice2021Blue:
-    case SARibbonTheme::RibbonThemeOffice2021Green:
-    case SARibbonTheme::RibbonThemeOffice2021Dark:
-        return ":/SARibbonTheme/resource/templates/office2021.qss";
-    case SARibbonTheme::RibbonThemeDark:
-        return ":/SARibbonTheme/resource/templates/dark.qss";
-    case SARibbonTheme::RibbonThemeDark2:
-        return ":/SARibbonTheme/resource/templates/dark2.qss";
-    case SARibbonTheme::RibbonThemeWindows7:
-        return ":/SARibbonTheme/resource/templates/win7.qss";
-    case SARibbonTheme::RibbonThemeOffice2013:
-        return ":/SARibbonTheme/resource/templates/office2013.qss";
-    default:
-        return QString();
-    }
+    // Same single source of truth as the widgets theme manager.
+    return SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme);
 }
 
 void MainWindow::updateTemplateDisplay(SARibbonTheme theme)

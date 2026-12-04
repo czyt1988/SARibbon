@@ -1,4 +1,4 @@
-﻿#include "RibbonWidget.h"
+#include "RibbonWidget.h"
 #include "InnerWidget.h"
 #include "SARibbonBar.h"
 #include "SARibbonCategory.h"
@@ -44,6 +44,9 @@ void RibbonWidget::buildRibbon(SARibbonBar* bar)
 	bar->addCategoryPage(page1);
 	// 加入主题
 	mComboTheme = new QComboBox();
+	mComboTheme->addItem("Theme Modern Light", static_cast< int >(SARibbonTheme::RibbonThemeModernLight));
+	mComboTheme->addItem("Theme Modern Dark", static_cast< int >(SARibbonTheme::RibbonThemeModernDark));
+	mComboTheme->addItem("Theme Modern Blue", static_cast< int >(SARibbonTheme::RibbonThemeModernBlue));
 	mComboTheme->addItem("Theme Win7", static_cast< int >(SARibbonTheme::RibbonThemeWindows7));
 	mComboTheme->addItem("Theme Office2013", static_cast< int >(SARibbonTheme::RibbonThemeOffice2013));
 	mComboTheme->addItem("Theme Office2016 Blue", static_cast< int >(SARibbonTheme::RibbonThemeOffice2016Blue));

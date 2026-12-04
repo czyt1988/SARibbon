@@ -144,7 +144,7 @@ This replaces the blue gradient with a red one while keeping the same stop struc
 When `loadFromJson()` encounters a value in `fixed` that `QColor()` cannot parse (e.g., `qlineargradient(...)`), it stores the value as a raw string in the internal `m_rawStrings` map. The `rawValue()` method returns it directly, and `replaceQssTokens()` writes it verbatim into the QSS output — no color conversion is applied.
 
 !!! note "Opacity modifier"
-    `replaceQssTokens()` supports an `{{token|opacity(value)}}` syntax that converts a hex color to `#AARRGGBB` format with the specified alpha channel. For example, `{{accent|opacity(0.5)}}` produces `#80225497` (50% transparent accent). This feature exists in the engine but is currently unused by any built-in template.
+    `replaceQssTokens()` supports an `{{token|opacity(value)}}` syntax that converts a hex color to `#AARRGGBB` format with the specified alpha channel. For example, `{{accent|opacity(0.5)}}` produces `#80225497` (50% transparent accent). `modern.qss` uses it for hover/pressed/checked overlays (e.g. `{{title-text|opacity(0.08)}}`), so those states adapt to both light and dark headers automatically.
 
 ### 2.3 Dark Theme: `isDark` Field
 
@@ -181,24 +181,28 @@ The most impactful colors. Changing these propagates to derived colors automatic
 
 | Token | Role | Changed for color variants? |
 |-------|------|---------------------------|
-| `accent` | Ribbon bar + tab bar background, selected tab underline (some templates) | **Yes** — defines the theme's identity |
+| `accent` | Title/tab row background (theme identity color) | **Yes** — defines the theme's identity |
+| `title-text` | Text and glyph color on the title/tab row | **Yes** — light text on dark headers |
+| `brand` | Selected tab, underline, checked buttons, focus accent | **Yes** — modern family accent |
+| `brand-text` | Text on top of the brand accent | Optional |
 | `content-bg` | Category/Panel/ToolButton/Menu/Gallery background | **Yes** — the "canvas" color |
 | `text-color` | All primary text (buttons, menus, gallery) | **Yes** — must contrast with `content-bg` |
 | `subtitle` | Panel titles, secondary text | Optional |
+| `input-bg` | Panel QLineEdit/QComboBox background | Optional |
 | `*` | (token set varies per template) | Depends on template |
-| `tab-accent` | Selected tab text + underline (office2021 only) | Fixed value, not inherited by color variants |
+| `tab-accent` | Selected tab text + underline (modern family) | Fixed value, not inherited by color variants |
 
 !!! note "Template-Specific Tokens"
-    Some tokens exist only in specific templates to address visual differentiation needs. For example, `office2021.qss` uses `tab-accent` (fixed) and `tab-accent-hover` (derived) to specify highlight colors for selected/hover tabs independently from `accent`, preventing the selected tab from being invisible when `accent` is a light gray background color. Other templates (e.g., office2016, win7) use generic tokens like `accent` or `white` directly.
+    Some tokens exist only in specific templates to address visual differentiation needs. For example, `modern.qss` uses `tab-accent` (fixed) and `tab-accent-hover` (derived) to specify highlight colors for selected/hover tabs independently from `accent`, preventing the selected tab from being invisible when `accent` is the header background color. Classic templates (e.g., office2016, win7) use generic tokens like `accent` or `white` directly.
 
 **Built-in palette comparison (shows how variants differ):**
 
 | Token | office2016-blue | office2016-green | office2016-dark | office2021-blue | office2021-green | office2021-dark | dark-default |
 |-------|----------------|-----------------|-----------------|-----------------|-----------------|-----------------|--------------|
-| `accent` | `#225497` | `#2d7d46` | `#1e1e1e` | `#e5e3e5` | `#dce8d6` | `#1e1e1e` | `#1e1e1e` |
-| `content-bg` | `#f1f1f1` | `#f1f1f1` | `#2d2d2d` | `#ffffff` | `#ffffff` | `#2d2d2d` | `#2d2d2d` |
-| `text-color` | `#333333` | `#333333` | `#e0e0e0` | `#242424` | `#242424` | `#e0e0e0` | `#e0e0e0` |
-| `tab-accent` | — | — | — | `#2760a7` | `#3d9141` | `#6a9eff` | — |
+| `accent` | `#225497` | `#2d7d46` | `#1e1e1e` | `#e5e3e5` | `#eef4ea` | `#1e1e1e` | `#161616` |
+| `content-bg` | `#f1f1f1` | `#f1f1f1` | `#2d2d2d` | `#ffffff` | `#ffffff` | `#2d2d2d` | `#222222` |
+| `text-color` | `#333333` | `#333333` | `#e0e0e0` | `#242424` | `#242424` | `#e0e0e0` | `#f0f0f0` |
+| `tab-accent` | — | — | — | `#2760a7` | `#2f7a33` | `#6a9eff` | `#4cc2ff` |
 
 This table demonstrates: same template (`office2016.qss`), three different palettes → three visually distinct themes. This is the core concept of the palette system.
 
@@ -481,6 +485,9 @@ Map every token in `win7-default.json` to the QSS selector(s) it influences:
 
 | Resource Path | Theme | `isDark` |
 |---|---|---|
+| `:/SARibbonTheme/resource/palettes/modern-light.json` | Modern Light | `false` |
+| `:/SARibbonTheme/resource/palettes/modern-dark.json` | Modern Dark | `true` |
+| `:/SARibbonTheme/resource/palettes/modern-blue.json` | Modern Blue | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-blue.json` | Office 2016 Blue | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-green.json` | Office 2016 Green | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-dark.json` | Office 2016 Dark | `true` |
@@ -492,16 +499,14 @@ Map every token in `win7-default.json` to the QSS selector(s) it influences:
 | `:/SARibbonTheme/resource/palettes/win7-default.json` | Windows 7 | `false` |
 | `:/SARibbonTheme/resource/palettes/office2013-default.json` | Office 2013 | `false` |
 
-Source files on disk are in `src/widgets/resource/palettes/`.
+Source files on disk are in `src/core/resource/palettes/`.
 
 ## 8. Appendix: All Built-in Template Files
 
 | Resource Path | Themes that use it |
 |---|---|
+| `:/SARibbonTheme/resource/templates/modern.qss` | ModernLight, ModernDark, ModernBlue, Office2021Blue, Office2021Green, Office2021Dark, Dark, Dark2 |
 | `:/SARibbonTheme/resource/templates/office2016.qss` | Office2016Blue, Office2016Green, Office2016Dark |
-| `:/SARibbonTheme/resource/templates/office2021.qss` | Office2021Blue, Office2021Green, Office2021Dark |
-| `:/SARibbonTheme/resource/templates/dark.qss` | Dark |
-| `:/SARibbonTheme/resource/templates/dark2.qss` | Dark2 |
 | `:/SARibbonTheme/resource/templates/win7.qss` | Windows7 |
 | `:/SARibbonTheme/resource/templates/office2013.qss` | Office2013 |
 

@@ -2,6 +2,8 @@
 #define MAINWINDOW_H
 #include "SARibbonMainWindow.h"
 #include <QTimer>
+#include <QHash>
+#include <QIcon>
 class SARibbonCategory;
 class SARibbonContextCategory;
 class SARibbonCustomizeWidget;
@@ -132,6 +134,9 @@ private:
 
     // Initializes the complete user interface
     void initUI();
+
+    // Tints action icons for dark themes (and restores them for light themes)
+    void applyThemeIconTint(SARibbonTheme theme);
 
 private Q_SLOTS:
     // Test the checkable function in menu button popup mode
@@ -403,6 +408,8 @@ private:
     QAction* mActionStyleCompactTwoRow { nullptr };        ///< Action for setting style to Compact Two Row
     QAction* mActionStyleLooseSingleRow { nullptr };       ///< Action for setting style to Loose Single Row
     QAction* mActionStyleCompactSingleRow { nullptr };     ///< Action for setting style to Compact Single Row
+    QHash<QWidget*, QIcon> mOriginalButtonIcons;           ///< Original (pre-tint) view icons, keyed by button
+    QHash<QAction*, QIcon> mOriginalActionIcons;           ///< Original (pre-tint) command icons, keyed by action
     Ui::MainWindow* ui;                                   ///< UI form pointer (Qt Designer generated)
 };
 

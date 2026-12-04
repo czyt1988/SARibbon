@@ -56,11 +56,16 @@ void TestSystemButtonRegion::testSystemButtonsInRegion()
     QCOMPARE(systemBar->parentWidget(), static_cast< QWidget* >(bar));
     QVERIFY(systemBar->isVisibleTo(bar));
 
-    const QMargins border = bar->contentsMargins();
+    // Caption buttons reach the window edge (full-height, no vertical inset): the
+    // close fill must not look detached from the frame.
     if (direction == Qt::LeftToRight) {
-        QCOMPARE(systemBar->geometry().right(), bar->width() - 1 - border.right());
+        QCOMPARE(systemBar->geometry().right(), bar->width() - 1);
+        QCOMPARE(systemBar->geometry().top(), 0);
+        QCOMPARE(systemBar->height(), bar->titleBarHeight());
     } else {
-        QCOMPARE(systemBar->geometry().left(), border.left());
+        QCOMPARE(systemBar->geometry().left(), 0);
+        QCOMPARE(systemBar->geometry().top(), 0);
+        QCOMPARE(systemBar->height(), bar->titleBarHeight());
     }
     QVERIFY(bar->rect().contains(systemBar->geometry()));
     QVERIFY(systemBar->height() > 0);

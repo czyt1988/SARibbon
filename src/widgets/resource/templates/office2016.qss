@@ -73,7 +73,7 @@ SARibbonQuickAccessBar {
 /*
 SARibbonSeparatorWidget
 注意，SARibbonSeparatorWidget的背景颜色是使用color
-如果想给不同的部件下的分割线设置不同风格，可以使用如SARibbonCategory > SARibbonSeparatorWidget的方式，参考theme-dark2.qss
+如果想给不同的部件下的分割线设置不同风格，可以使用如SARibbonCategory > SARibbonSeparatorWidget的方式，参考modern.qss
 */
 SARibbonSeparatorWidget {
   color: #bec0c2;
@@ -115,7 +115,8 @@ SARibbonPanelLabel {
 
 
 SARibbonPanel > SARibbonButtonRow {
-  border: 1px solid {{content-hover-bg}};
+  background-color: transparent;
+  border: none;
 }
 
 /*
@@ -162,7 +163,7 @@ SARibbonCategoryScrollButton:hover {
 
 /*SARibbonStackedWidget*/
 SARibbonStackedWidget {
-  border: 1pt solid {{content-bg}};
+  border: none;
   border-top-width: 0px;
 }
 
@@ -455,4 +456,27 @@ SARibbonSystemToolButton#SACloseWindowButton:hover {
 SARibbonSystemToolButton#SACloseWindowButton:pressed {
     background-color: {{close-bg-pressed}};
 }
+/* == Title-row commands ==================================================
+ * Window commands sit directly on the header; the generic SARibbonToolButton
+ * background must not paint boxes behind their icons. Class selectors are
+ * used because Qt does not reliably match "#objectName > Type" combinations.
+ */
+SARibbonBar > SARibbonButtonRow > QToolButton,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton {
+  background-color: transparent;
+  border: none;
+  border-radius: 3px;
+}
 
+SARibbonBar > SARibbonButtonRow > QToolButton:hover,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton:hover {
+  background-color: {{accent-hover}};
+}
+
+SARibbonBar > SARibbonButtonRow > QToolButton:pressed,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton:pressed,
+SARibbonBar > SARibbonButtonRow > QToolButton:checked,
+SARibbonSystemButtonBar SARibbonButtonRow > QToolButton:checked {
+  background-color: {{accent-pressed}};
+  border: none;
+}

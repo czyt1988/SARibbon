@@ -323,12 +323,16 @@ ApplicationWindow {
                             Ribbon.RibbonThemeOffice2021Green,
                             Ribbon.RibbonThemeOffice2021Dark,
                             Ribbon.RibbonThemeDark,
-                            Ribbon.RibbonThemeDark2
+                            Ribbon.RibbonThemeDark2,
+                            Ribbon.RibbonThemeModernLight,
+                            Ribbon.RibbonThemeModernDark,
+                            Ribbon.RibbonThemeModernBlue
                         ]
                         model: [
                             qsTr("Windows 7"), qsTr("Office 2013"), qsTr("Office 2016 Blue"),
                             qsTr("Office 2021 Blue"), qsTr("Office 2021 Green"), qsTr("Office 2021 Dark"),
-                            qsTr("Dark"), qsTr("Dark 2")
+                            qsTr("Dark"), qsTr("Dark 2"),
+                            qsTr("Modern Light"), qsTr("Modern Dark"), qsTr("Modern Blue")
                         ]
                         onActivated: function(index) {
                             RibbonTheme.currentTheme = themeValues[index];
@@ -1666,6 +1670,14 @@ ApplicationWindow {
             anchors.leftMargin: 8
             spacing: 12
 
+            Button {
+                text: qsTr("Modern Light")
+                onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeModernLight
+            }
+            Button {
+                text: qsTr("Modern Dark")
+                onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeModernDark
+            }
             Button {
                 text: qsTr("Office 2021 Blue")
                 onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeOffice2021Blue

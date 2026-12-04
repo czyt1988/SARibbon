@@ -78,20 +78,9 @@
 
 ![SARibbon-多种不同风格的布局样式](../assets/screenshot/SARibbonBar-style.gif)
 
-- 支持qss对ribbon进行自定义设置，可实时切换主题,内置了6种不同风格的主题
+- 支持qss对ribbon进行自定义设置，可实时切换主题，内置了13种不同风格的主题（Modern 浅色/深色/蓝、Office 2016/2021 系列、Dark/Dark2 以及经典 Win7/Office2013）
 
-win7主题：
-![SARibbon-theme-win7](../assets/screenshot/SARibbon-theme-win7.png)
-office2013主题：
-![SARibbon-theme-office2013](../assets/screenshot/SARibbon-theme-office2013.png)
-office2016主题：
-![SARibbon-theme-office2016](../assets/screenshot/SARibbon-theme-office2016.png)
-office2021主题：
-![SARibbon-theme-office2021](../assets/screenshot/SARibbon-theme-office2021.png)
-dark主题：
-![SARibbon-theme-dark](../assets/screenshot/SARibbon-theme-dark.png)
-dark2主题：
-![SARibbon-theme-dark2](../assets/screenshot/SARibbon-theme-dark2.png)
+![SARibbon主题总览](../assets/screenshot/theme-gallery.png)
 
 - 提供Gallery控件
 

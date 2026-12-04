@@ -62,6 +62,15 @@ public:
     // Built-in palette resource path of a theme (empty for RibbonThemeUserDefine)
     static QString themePalettePath(SARibbonTheme theme);
 
+    // Built-in QSS template resource path of a theme (empty for RibbonThemeUserDefine)
+    static QString themeTemplatePath(SARibbonTheme theme);
+
+    // Whether a built-in theme is a dark theme
+    static bool isDarkTheme(SARibbonTheme theme);
+
+    // Whether a built-in theme paints a dark (or strongly colored) title row
+    static bool isDarkHeaderTheme(SARibbonTheme theme);
+
     // Tab margin per theme (affects SARibbonContextCategory drawing)
     static QMargins themeMargins(SARibbonTheme theme);
 

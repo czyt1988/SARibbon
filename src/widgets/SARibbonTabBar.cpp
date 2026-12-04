@@ -1,6 +1,9 @@
 #include "SARibbonTabBar.h"
 #include <QStyleOptionTab>
 #include <QFontMetrics>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPaintEvent>
 
 /**
  * \if ENGLISH
@@ -61,6 +64,86 @@ const QMargins& SARibbonTabBar::tabMargin() const
 void SARibbonTabBar::setTabMargin(const QMargins& tabMargin)
 {
 	m_tabMargin = tabMargin;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Gets the selected-tab underline color
+ * @return Underline color; an invalid color means "no underline"
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取选中标签下划线颜色
+ * @return 下划线颜色；无效颜色表示不绘制下划线
+ * \endif
+ */
+QColor SARibbonTabBar::tabUnderlineColor() const
+{
+    return m_tabUnderlineColor;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Sets the selected-tab underline color
+ * @details Modern themes paint the accent underline in C++ instead of relying on
+ *          QTabBar's stylesheet border, which some Qt styles clip when the tab is
+ *          exactly as tall as the tab bar. An invalid color disables the line.
+ * @param color Underline color
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置选中标签下划线颜色
+ * @details 现代主题用 C++ 绘制 accent 下划线，而不依赖 QTabBar 的 QSS 边框——
+ *          当标签高度刚好等于标签栏高度时，部分 Qt 样式会把下边框裁掉。
+ *          无效颜色表示不绘制。
+ * @param color 下划线颜色
+ * \endif
+ */
+void SARibbonTabBar::setTabUnderlineColor(const QColor& color)
+{
+    if (m_tabUnderlineColor == color) {
+        return;
+    }
+    m_tabUnderlineColor = color;
+    update();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Paints the tab bar and the selected-tab underline
+ * @param event Paint event
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 绘制标签栏与选中标签下划线
+ * @param event 绘制事件
+ * \endif
+ */
+void SARibbonTabBar::paintEvent(QPaintEvent* event)
+{
+    QTabBar::paintEvent(event);
+    if (!m_tabUnderlineColor.isValid() || currentIndex() < 0) {
+        return;
+    }
+    const QRect r = tabRect(currentIndex());
+    if (r.isEmpty()) {
+        return;
+    }
+    // Use the widget height, not the cached tab rect bottom: QTabBar may keep a
+    // tab-size hint from an earlier layout that is taller than the (fixed-height)
+    // ribbon tab bar, and a line at that bottom would be clipped away.
+    const int inset  = 8;
+    const int width  = qMax(0, r.width() - 2 * inset);
+    const int lineH  = qMin(3, height());
+    if (width <= 0 || lineH <= 0) {
+        return;
+    }
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    QPainterPath path;
+    const QRectF line(r.left() + inset, height() - lineH, width, lineH);
+    path.addRoundedRect(line, 1.5, 1.5);
+    painter.fillPath(path, m_tabUnderlineColor);
 }
 
 /**

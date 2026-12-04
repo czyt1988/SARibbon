@@ -144,15 +144,21 @@ void TestThemePalette::testQssTokenCoverage()
         { ":/SARibbonTheme/resource/palettes/office2016-dark.json",
           ":/SARibbonTheme/resource/templates/office2016.qss" },
         { ":/SARibbonTheme/resource/palettes/office2021-blue.json",
-          ":/SARibbonTheme/resource/templates/office2021.qss" },
+          ":/SARibbonTheme/resource/templates/modern.qss" },
         { ":/SARibbonTheme/resource/palettes/office2021-green.json",
-          ":/SARibbonTheme/resource/templates/office2021.qss" },
+          ":/SARibbonTheme/resource/templates/modern.qss" },
         { ":/SARibbonTheme/resource/palettes/office2021-dark.json",
-          ":/SARibbonTheme/resource/templates/office2021.qss" },
+          ":/SARibbonTheme/resource/templates/modern.qss" },
         { ":/SARibbonTheme/resource/palettes/dark-default.json",
-          ":/SARibbonTheme/resource/templates/dark.qss" },
+          ":/SARibbonTheme/resource/templates/modern.qss" },
         { ":/SARibbonTheme/resource/palettes/dark2-default.json",
-          ":/SARibbonTheme/resource/templates/dark2.qss" },
+          ":/SARibbonTheme/resource/templates/modern.qss" },
+        { ":/SARibbonTheme/resource/palettes/modern-light.json",
+          ":/SARibbonTheme/resource/templates/modern.qss" },
+        { ":/SARibbonTheme/resource/palettes/modern-dark.json",
+          ":/SARibbonTheme/resource/templates/modern.qss" },
+        { ":/SARibbonTheme/resource/palettes/modern-blue.json",
+          ":/SARibbonTheme/resource/templates/modern.qss" },
         { ":/SARibbonTheme/resource/palettes/win7-default.json",
           ":/SARibbonTheme/resource/templates/win7.qss" },
         { ":/SARibbonTheme/resource/palettes/office2013-default.json",
@@ -202,7 +208,13 @@ void TestThemePalette::testPaletteAutoLoading()
         { SARibbonTheme::RibbonThemeWindows7,
           ":/SARibbonTheme/resource/palettes/win7-default.json" },
         { SARibbonTheme::RibbonThemeOffice2013,
-          ":/SARibbonTheme/resource/palettes/office2013-default.json" }
+          ":/SARibbonTheme/resource/palettes/office2013-default.json" },
+        { SARibbonTheme::RibbonThemeModernLight,
+          ":/SARibbonTheme/resource/palettes/modern-light.json" },
+        { SARibbonTheme::RibbonThemeModernDark,
+          ":/SARibbonTheme/resource/palettes/modern-dark.json" },
+        { SARibbonTheme::RibbonThemeModernBlue,
+          ":/SARibbonTheme/resource/palettes/modern-blue.json" }
     };
 
     for (const auto& tp : supported) {
@@ -238,7 +250,7 @@ void TestThemePalette::testPaletteAutoLoadingWin7()
 
 void TestThemePalette::testAllPalettesLoad()
 {
-    // Verify all 8 palette JSONs can be loaded successfully by SARibbonThemePalette::loadFromFile
+    // Verify every palette JSON can be loaded successfully by SARibbonThemePalette::loadFromFile
     QVector<QString> palettePaths = {
         ":/SARibbonTheme/resource/palettes/office2016-blue.json",
         ":/SARibbonTheme/resource/palettes/office2016-green.json",
@@ -248,6 +260,9 @@ void TestThemePalette::testAllPalettesLoad()
         ":/SARibbonTheme/resource/palettes/office2021-dark.json",
         ":/SARibbonTheme/resource/palettes/dark-default.json",
         ":/SARibbonTheme/resource/palettes/dark2-default.json",
+        ":/SARibbonTheme/resource/palettes/modern-light.json",
+        ":/SARibbonTheme/resource/palettes/modern-dark.json",
+        ":/SARibbonTheme/resource/palettes/modern-blue.json",
         ":/SARibbonTheme/resource/palettes/win7-default.json",
         ":/SARibbonTheme/resource/palettes/office2013-default.json"
     };
@@ -261,10 +276,10 @@ void TestThemePalette::testAllPalettesLoad()
 
 void TestThemePalette::testNewPalettesContainAllTokens()
 {
-    // Extract all token names from the office2021.qss template
-    QFile templateFile(":/SARibbonTheme/resource/templates/office2021.qss");
+    // Extract all token names from the shared modern template
+    QFile templateFile(":/SARibbonTheme/resource/templates/modern.qss");
     QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
-             "Failed to open office2021.qss template");
+             "Failed to open modern.qss template");
     QString templateQss = QString::fromUtf8(templateFile.readAll());
 
     QRegularExpression tokenRe("\\{\\{([^}|]+)");
@@ -276,10 +291,16 @@ void TestThemePalette::testNewPalettesContainAllTokens()
     }
     QVERIFY2(requiredTokens.size() > 0, "Template should contain at least one token");
 
-    // Verify office2021-green and office2021-dark contain all required tokens
+    // Every palette rendered through modern.qss must define every token
     QVector<QString> newPalettePaths = {
+        ":/SARibbonTheme/resource/palettes/office2021-blue.json",
         ":/SARibbonTheme/resource/palettes/office2021-green.json",
-        ":/SARibbonTheme/resource/palettes/office2021-dark.json"
+        ":/SARibbonTheme/resource/palettes/office2021-dark.json",
+        ":/SARibbonTheme/resource/palettes/dark-default.json",
+        ":/SARibbonTheme/resource/palettes/dark2-default.json",
+        ":/SARibbonTheme/resource/palettes/modern-light.json",
+        ":/SARibbonTheme/resource/palettes/modern-dark.json",
+        ":/SARibbonTheme/resource/palettes/modern-blue.json"
     };
 
     for (const auto& path : newPalettePaths) {

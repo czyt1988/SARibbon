@@ -144,7 +144,7 @@ x1:0, y1:0, x2:0, y2:1   →   从上到下
 当 `loadFromJson()` 在 `fixed` 中遇到 `QColor()` 无法解析的值（如 `qlineargradient(...)`）时，会将该值作为原始字符串存储在内部的 `m_rawStrings` 映射中。`rawValue()` 方法直接返回该字符串，`replaceQssTokens()` 将其原样写入QSS输出——不进行颜色转换。
 
 !!! note "透明度修饰符"
-    `replaceQssTokens()` 支持 `{{token|opacity(value)}}` 语法，可将十六进制颜色转换为带指定透明度通道的 `#AARRGGBB` 格式。例如，`{{accent|opacity(0.5)}}` 产生 `#80225497`（50%透明的accent色）。此功能存在于引擎中，但目前所有内置模板均未使用。
+    `replaceQssTokens()` 支持 `{{token|opacity(value)}}` 语法，可将十六进制颜色转换为带指定透明度通道的 `#AARRGGBB` 格式。例如，`{{accent|opacity(0.5)}}` 产生 `#80225497`（50%透明的accent色）。`modern.qss` 用它生成悬停/按压/选中态的半透明叠加色（如 `{{title-text|opacity(0.08)}}`），因此这些状态在浅色与深色主题下都能自动适配。
 
 ### 2.3 暗色主题：`isDark` 字段
 
@@ -181,24 +181,28 @@ x1:0, y1:0, x2:0, y2:1   →   从上到下
 
 | 标记 | 作用 | 颜色变体是否更改？ |
 |------|------|-------------------|
-| `accent` | Ribbon栏+Tab栏背景、选中Tab下划线（部分模板） | **是** — 定义主题的标识色 |
+| `accent` | 标题栏 + Tab 栏背景（主题标识色） | **是** — 定义主题的标识色 |
+| `title-text` | 标题栏上的文字与图元颜色 | **是** — 深色标题栏用浅色文字 |
+| `brand` | 选中 Tab、下划线、checked 按钮、焦点等强调色 | **是** — 现代主题族的强调色 |
+| `brand-text` | 强调色背景上的文字颜色 | 可选 |
 | `content-bg` | Category/Panel/ToolButton/Menu/Gallery背景 | **是** — "画布"颜色 |
 | `text-color` | 所有主要文字（按钮、菜单、画廊） | **是** — 必须与 `content-bg` 形成对比 |
 | `subtitle` | 面板标题、辅助文字 | 可选 |
+| `input-bg` | 面板内 QLineEdit/QComboBox 背景 | 可选 |
 | `*` | （标记集因模板而异） | 取决于模板 |
-| `tab-accent` | 选中Tab文字+下划线（仅office2021） | 固定值，不跟随调色板变体 |
+| `tab-accent` | 选中Tab文字+下划线（现代主题族） | 固定值，不跟随调色板变体 |
 
 !!! note "模板专属标记"
-    某些标记仅在特定模板中存在，用于解决模板间的视觉差异化需求。例如，`office2021.qss` 使用 `tab-accent`（fixed）和 `tab-accent-hover`（derived）为选中/hover Tab指定独立于 `accent` 的高亮色，避免 `accent` 作为浅灰背景色时选中Tab不可见。其他模板（如 office2016、win7）则直接使用 `accent` 或 `white` 等通用标记。
+    某些标记仅在特定模板中存在，用于解决模板间的视觉差异化需求。例如，`modern.qss` 使用 `tab-accent`（fixed）和 `tab-accent-hover`（derived）为选中/hover Tab 指定独立于 `accent` 的高亮色，避免 `accent` 作为标题栏背景色时选中 Tab 不可见。经典模板（如 office2016、win7）则直接使用 `accent` 或 `white` 等通用标记。
 
 **内置调色板对比（展示变体差异）：**
 
 | 标记 | office2016-blue | office2016-green | office2016-dark | office2021-blue | office2021-green | office2021-dark | dark-default |
 |------|----------------|-----------------|-----------------|-----------------|-----------------|-----------------|--------------|
-| `accent` | `#225497` | `#2d7d46` | `#1e1e1e` | `#e5e3e5` | `#dce8d6` | `#1e1e1e` | `#1e1e1e` |
-| `content-bg` | `#f1f1f1` | `#f1f1f1` | `#2d2d2d` | `#ffffff` | `#ffffff` | `#2d2d2d` | `#2d2d2d` |
-| `text-color` | `#333333` | `#333333` | `#e0e0e0` | `#242424` | `#242424` | `#e0e0e0` | `#e0e0e0` |
-| `tab-accent` | — | — | — | `#2760a7` | `#3d9141` | `#6a9eff` | — |
+| `accent` | `#225497` | `#2d7d46` | `#1e1e1e` | `#e5e3e5` | `#eef4ea` | `#1e1e1e` | `#161616` |
+| `content-bg` | `#f1f1f1` | `#f1f1f1` | `#2d2d2d` | `#ffffff` | `#ffffff` | `#2d2d2d` | `#222222` |
+| `text-color` | `#333333` | `#333333` | `#e0e0e0` | `#242424` | `#242424` | `#e0e0e0` | `#f0f0f0` |
+| `tab-accent` | — | — | — | `#2760a7` | `#2f7a33` | `#6a9eff` | `#4cc2ff` |
 
 此表展示：同一模板（`office2016.qss`），三种不同调色板 → 三种视觉不同的主题。这是调色板系统的核心概念。
 
@@ -481,6 +485,9 @@ SA::applyRibbonTheme(this, ribbonBar(), SARibbonTheme::RibbonThemeOffice2021Blue
 
 | 资源路径 | 主题 | `isDark` |
 |---|---|---|
+| `:/SARibbonTheme/resource/palettes/modern-light.json` | Modern Light | `false` |
+| `:/SARibbonTheme/resource/palettes/modern-dark.json` | Modern Dark | `true` |
+| `:/SARibbonTheme/resource/palettes/modern-blue.json` | Modern Blue | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-blue.json` | Office 2016 Blue | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-green.json` | Office 2016 Green | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-dark.json` | Office 2016 Dark | `true` |
@@ -492,16 +499,14 @@ SA::applyRibbonTheme(this, ribbonBar(), SARibbonTheme::RibbonThemeOffice2021Blue
 | `:/SARibbonTheme/resource/palettes/win7-default.json` | Windows 7 | `false` |
 | `:/SARibbonTheme/resource/palettes/office2013-default.json` | Office 2013 | `false` |
 
-磁盘上的源文件位于 `src/widgets/resource/palettes/`。
+磁盘上的源文件位于 `src/core/resource/palettes/`。
 
 ## 8. 附录：所有内置模板文件
 
 | 资源路径 | 使用该模板的主题 |
 |---|---|
+| `:/SARibbonTheme/resource/templates/modern.qss` | ModernLight、ModernDark、ModernBlue、Office2021Blue、Office2021Green、Office2021Dark、Dark、Dark2 |
 | `:/SARibbonTheme/resource/templates/office2016.qss` | Office2016Blue、Office2016Green、Office2016Dark |
-| `:/SARibbonTheme/resource/templates/office2021.qss` | Office2021Blue、Office2021Green、Office2021Dark |
-| `:/SARibbonTheme/resource/templates/dark.qss` | Dark |
-| `:/SARibbonTheme/resource/templates/dark2.qss` | Dark2 |
 | `:/SARibbonTheme/resource/templates/win7.qss` | Windows7 |
 | `:/SARibbonTheme/resource/templates/office2013.qss` | Office2013 |
 

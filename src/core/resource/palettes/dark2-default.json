@@ -1,37 +1,57 @@
 {
-  "name": "Dark2 Default",
+  "name": "Dark 2",
+  "version": "2.0",
   "isDark": true,
 
   "keyColors": {
     "accent":             "#192430",
-    "accent-hover":       "#435c76",
-    "accent-pressed":     "#435c76",
-    "accent-text":        "#afafa6",
-    "content-bg":         "#344253",
-    "content-hover-bg":   "#4d5973",
-    "content-pressed-bg": "#435c76",
+    "accent-text":        "#dadada",
+    "title-text":         "#dadada",
+    "brand":              "#2a8db5",
+    "brand-text":         "#ffffff",
+    "content-bg":         "#29374a",
     "text-color":         "#dadada",
-    "text-disabled":      "#5d636a",
-    "bar-border":         "#192430",
-    "ribbon-text":        "#dadada",
-    "separator":          "#5d636a",
-    "subtitle":           "#dadada",
-    "panel-border":       "#2a8db5",
-    "border-color":       "#2a8db5",
-    "input-border":       "#192430",
+    "bar-border":         "#3d5166",
+    "ribbon-text":        "#a9b4c2",
+    "separator":          "#3d5166",
+    "subtitle":           "#a9b4c2",
+    "panel-border":       "#3d5166",
+    "border-color":       "#3d5166",
+    "input-bg":           "#2f3e52",
+    "input-border":       "#41566e",
     "input-focus":        "#2a8db5",
     "selection-bg":       "#2a8db5",
-    "menu-border":        "#888888",
-    "close-bg":           "#e81123",
-    "close-bg-pressed":   "#f1707a",
-    "sys-button-hover":   "#375d77",
-    "sys-button-pressed": "#cacacb",
+    "menu-border":        "#3d5166",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#2c3d50",
+    "sys-button-pressed": "#35485e",
     "titlebar-icon":      "#ffffff"
   },
 
-  "derived": {},
+  "derived": {
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 10 },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 16 },
+    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 8  },
+    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 15 },
+    "tab-accent-hover":   { "fn": "darken",  "base": "brand",       "amount": 20 }
+  },
+
   "fixed": {
-    "white": "#ffffff",
-    "black": "#000000"
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#2a8db5",
+    "input-text":    "#dadada",
+    "text-disabled": "#66727e"
+  },
+
+  "comments": {
+    "accent":          "Title and tab row background (dark blue-grey)",
+    "title-text":      "Text and icon color on the ribbon header",
+    "brand":           "Brand accent: selected tab, underline, checked buttons, focus",
+    "content-bg":      "Category/Panel/ToolButton/Gallery/Menu background",
+    "text-color":      "Primary text color",
+    "tab-accent":      "Tab selected text color and underline",
+    "titlebar-icon":   "Window system button glyph color"
   }
 }

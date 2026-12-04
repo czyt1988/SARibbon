@@ -51,6 +51,8 @@ class SA_RIBBON_QML_EXPORT RibbonTheme : public QObject
     Q_PROPERTY(bool dark READ isDark NOTIFY paletteChanged)
     Q_PROPERTY(QColor accent READ accent NOTIFY paletteChanged)
     Q_PROPERTY(QColor textColor READ textColor NOTIFY paletteChanged)
+    Q_PROPERTY(QColor titleText READ titleText NOTIFY paletteChanged)
+    Q_PROPERTY(QColor titleBarIcon READ titleBarIcon NOTIFY paletteChanged)
     Q_PROPERTY(QColor contentBg READ contentBg NOTIFY paletteChanged)
     Q_PROPERTY(QColor contentHoverBg READ contentHoverBg NOTIFY paletteChanged)
     Q_PROPERTY(QColor contentPressedBg READ contentPressedBg NOTIFY paletteChanged)
@@ -125,6 +127,8 @@ public:
     // Getters of the common token properties (all resolved against the core palette)
     QColor accent() const;
     QColor textColor() const;
+    QColor titleText() const;
+    QColor titleBarIcon() const;
     QColor contentBg() const;
     QColor contentHoverBg() const;
     QColor contentPressedBg() const;

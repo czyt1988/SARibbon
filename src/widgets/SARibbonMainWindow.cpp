@@ -231,7 +231,10 @@ SARibbonMainWindow::SARibbonMainWindow(QWidget* parent, SARibbonMainWindowStyles
                 setRibbonTheme(t);
             }
         });
-        setContentsMargins(2, 0, 2, 0);
+        // The ribbon bar paints the window edge itself; an outer content margin
+        // leaves a 1-2px window-colored strip around the header (the "white gap"
+        // next to the close button), so the client area starts at the frame edge.
+        setContentsMargins(0, 0, 0, 0);
         if (d->isUseNativeFrame()) {
             // 在ribbon模式下使用本地边框，将隐藏icon，同时默认设置为紧凑模式
             if (SARibbonBar* bar = ribbonBar()) {

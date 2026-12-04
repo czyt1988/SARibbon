@@ -26,8 +26,8 @@
 #include "colorWidgets/SAColorPaletteGridWidget.h"
 #include "SARibbonSystemButtonBar.h"
 #include "SARibbonApplicationWidget.h"
-#include "SARibbonThemePalette.h"
 #include "SARibbonThemeManager.h"
+#include <SARibbonCore/SARibbonThemeData.h>
 #include "ApplicationWidget.h"
 #include <QAbstractButton>
 #include <QAction>
@@ -56,6 +56,10 @@
 #include <QLineEdit>
 #include <QDialogButtonBox>
 #include <QPointer>
+#include <QPainter>
+#include <QPixmap>
+#include <QImage>
+#include <QIcon>
 
 /**
  * \if ENGLISH
@@ -97,6 +101,51 @@
         ui->textBrowser->append(QString("%1 cost %2 ms(%3)").arg(STR).arg(___TMP_INT - __TMP_LASTTIMES).arg(___TMP_INT)); \
         __TMP_LASTTIMES = ___TMP_INT;                                                                                     \
     } while (0)
+
+namespace
+{
+/**
+ * @brief Lighten icons for dark ribbon themes while keeping their internal detail
+ * @details The example icons are colored SVGs designed for a light header. Flattening
+ *          them to a single color turns filled icons (save, folders) into blobs, so the
+ *          tint blends each pixel toward white with SourceAtop: alpha is preserved,
+ *          hue and internal contrast survive, and dark strokes become legible on a
+ *          dark header without shipping a second icon set.
+ */
+QIcon tintIconForDarkHeader(const QIcon& source, int whiteAlpha)
+{
+    if (source.isNull()) {
+        return source;
+    }
+    QIcon tinted;
+    const int sizes[] = { 16, 18, 20, 24, 32, 40, 48, 64 };
+    for (int side : sizes) {
+        QPixmap pm = source.pixmap(QSize(side, side));
+        if (pm.isNull()) {
+            continue;
+        }
+        QImage image = pm.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        QPainter painter(&image);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+        painter.fillRect(image.rect(), QColor(255, 255, 255, qBound(0, whiteAlpha, 255)));
+        painter.end();
+        tinted.addPixmap(QPixmap::fromImage(image));
+    }
+    return tinted;
+}
+
+// Whether a tool button belongs to one of the header caption rows.
+bool isHeaderRowButton(const QWidget* button)
+{
+    const QWidget* row = button ? button->parentWidget() : nullptr;
+    if (!row) {
+        return false;
+    }
+    const QString name = row->objectName();
+    return name == QLatin1String("objSARibbonQuickAccessBar") || name == QLatin1String("objSARibbonAccessoryBar")
+           || name == QLatin1String("SASystemButtonGroup");
+}
+}  // namespace
 
 /**
  * \if ENGLISH
@@ -159,7 +208,7 @@ void MainWindow::initUI()
     setWindowModified(true);
 
     SARibbonBar* ribbonBar = this->ribbonBar();
-    setContentsMargins(1, 0, 1, 0);
+    setContentsMargins(0, 0, 0, 0);
     ribbonBar->setContentsMargins(4, 0, 4, 0);
 
     connect(ribbonBar, &SARibbonBar::actionTriggered, this, [ this ](QAction* triggeredAction) {
@@ -286,11 +335,91 @@ void MainWindow::initUI()
     mChangeTitleBkColorTimer.setInterval(5000);
     mChangeTitleBkColorTimer.start();
     connect(&mChangeTitleBkColorTimer, &QTimer::timeout, this, &MainWindow::onChangedTitleTimeout);
+    // The example ships light-colored SVG icons; tint them for dark themes so the
+    // gallery and normal runs stay legible.
+    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, &MainWindow::applyThemeIconTint);
+    applyThemeIconTint(ribbonTheme());
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     QTimer::singleShot(0, this, &QWidget::showMaximized);
 #else
     showMaximized();
 #endif
+}
+
+/**
+ * \if ENGLISH
+ * @brief Tints ribbon button icons for dark surfaces or colored headers
+ * @details The example icons are dark SVG strokes designed for a light header. Dark
+ *          themes tint every view; a colored header with light content (Office 2016
+ *          Blue/Green, Modern Blue) tints only the caption-row views, so panel icons
+ *          keep their normal contrast on the light content area. Original icons are
+ *          cached per view and restored when a light theme is applied.
+ * @param theme Theme that has just been applied
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 在深色表面或彩色标题栏下为 ribbon 按钮图标调色
+ * @details 示例图标是面向浅色标题栏的深色线条 SVG。深色主题对所有视图调色；
+ *          「彩色标题栏 + 浅色内容区」（Office 2016 蓝/绿、Modern Blue）只调标题行视图，
+ *          面板图标在浅色内容区保持原有对比度。原图标按视图缓存，切回浅色主题时恢复。
+ * @param theme 刚应用的主题
+ * \endif
+ */
+void MainWindow::applyThemeIconTint(SARibbonTheme theme)
+{
+    const bool darkContent = SARibbon::Core::SARibbonThemeData::isDarkTheme(theme);
+    const bool darkHeader  = SARibbon::Core::SARibbonThemeData::isDarkHeaderTheme(theme);
+
+    // Restore every view and command first: a theme switch may move between
+    // "tint commands" and "tint caption views only".
+    for (auto it = mOriginalButtonIcons.constBegin(); it != mOriginalButtonIcons.constEnd(); ++it) {
+        if (QToolButton* button = qobject_cast< QToolButton* >(it.key())) {
+            button->setIcon(it.value());
+        }
+    }
+    mOriginalButtonIcons.clear();
+    for (auto it = mOriginalActionIcons.constBegin(); it != mOriginalActionIcons.constEnd(); ++it) {
+        if (QAction* action = it.key()) {
+            action->setIcon(it.value());
+        }
+    }
+    mOriginalActionIcons.clear();
+
+    if (!darkContent && !darkHeader) {
+        return;
+    }
+
+    if (darkContent) {
+        // Dark content: tint the command icons themselves, so every view (and the
+        // menus built from the same actions) stays legible and action changes do
+        // not reset a button back to its dark glyph.
+        const QList< QAction* > actions = findChildren< QAction* >();
+        for (QAction* action : actions) {
+            if (!action || action->icon().isNull()) {
+                continue;
+            }
+            mOriginalActionIcons.insert(action, action->icon());
+            connect(action, &QObject::destroyed, this, [ this, action ]() { mOriginalActionIcons.remove(action); });
+            action->setIcon(tintIconForDarkHeader(action->icon(), 160));
+        }
+        return;
+    }
+
+    // Colored header with light content (Office 2016 Blue/Green, Modern Blue):
+    // only the caption-row views need light glyphs; panel icons must keep their
+    // contrast on the light content area. Views are tinted individually.
+    const QList< SARibbonToolButton* > buttons = findChildren< SARibbonToolButton* >();
+    for (SARibbonToolButton* button : buttons) {
+        if (!button || !isHeaderRowButton(button)) {
+            continue;
+        }
+        if (button->defaultAction() == nullptr || button->icon().isNull()) {
+            continue;
+        }
+        mOriginalButtonIcons.insert(button, button->icon());
+        connect(button, &QObject::destroyed, this, [ this, button ]() { mOriginalButtonIcons.remove(button); });
+        button->setIcon(tintIconForDarkHeader(button->icon(), 205));
+    }
 }
 
 /**
@@ -2007,6 +2136,10 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     mComboboxRibbonTheme = new QComboBox();
     mComboboxRibbonTheme->setWindowTitle(tr("RibbonTheme"));
     mComboboxRibbonTheme->setObjectName("RibbonTheme");
+    mComboboxRibbonTheme->addItem(tr("Modern Light"), static_cast< int >(SARibbonTheme::RibbonThemeModernLight));
+    mComboboxRibbonTheme->addItem(tr("Modern Dark"), static_cast< int >(SARibbonTheme::RibbonThemeModernDark));
+    mComboboxRibbonTheme->addItem(tr("Modern Blue"), static_cast< int >(SARibbonTheme::RibbonThemeModernBlue));
+    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
     mComboboxRibbonTheme->addItem(tr("Windows 7"), static_cast< int >(SARibbonTheme::RibbonThemeWindows7));
     mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
     mComboboxRibbonTheme->addItem(tr("Office 2013"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2013));

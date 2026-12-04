@@ -192,10 +192,12 @@ void SARibbonTitleIconWidget::paintEvent(QPaintEvent* event)
     QPainter painter(this);
     // 绘制图标
     if (!m_icon.isNull()) {
-        QSize iconSize = m_iconSize.scaled(rect().size(), Qt::KeepAspectRatio);
-        iconSize.setWidth(iconSize.width() - 2 * padding());
-        iconSize.setHeight(iconSize.height() - 2 * padding());
-        iconSize       = iconSize.expandedTo(QSize(8, 8));
+        // m_iconSize is a cap, not a request to stretch: the widget is as tall as
+        // the title row, and blowing the logo up to fill it makes the header loud.
+        const int innerW = qMax(1, width() - 2 * padding());
+        const int innerH = qMax(1, height() - 2 * padding());
+        QSize iconSize   = m_iconSize.boundedTo(QSize(innerW, innerH));
+        iconSize         = iconSize.expandedTo(QSize(8, 8));
         QRect iconRect = QRect(
             (width() - iconSize.width()) / 2, (height() - iconSize.height()) / 2, iconSize.width(), iconSize.height());
         m_icon.paint(&painter, iconRect);
