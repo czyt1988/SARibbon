@@ -7,6 +7,7 @@
 #include "SARibbonGlobal.h"
 #include "SARibbonThemePalette.h"
 #include "SARibbonUtil.h"
+#include <SARibbonCore/SARibbonThemeData.h>
 
 class ThemeCoverageTest : public QObject
 {
@@ -16,6 +17,7 @@ private slots:
     void testAllThemesLoad();
     void testSelectorCoverage();
     void testDarkThemeContrast();
+    void testAllThemeContrast();
 
 private:
     QList<SARibbonTheme> allThemes() const;
@@ -42,7 +44,14 @@ QList<SARibbonTheme> ThemeCoverageTest::allThemes() const
              SARibbonTheme::RibbonThemeDark2,
              SARibbonTheme::RibbonThemeModernLight,
              SARibbonTheme::RibbonThemeModernDark,
-             SARibbonTheme::RibbonThemeModernBlue };
+             SARibbonTheme::RibbonThemeModernBlue,
+             SARibbonTheme::RibbonThemeCadDark,
+             SARibbonTheme::RibbonThemeCadLight,
+             SARibbonTheme::RibbonThemeEngineeringLight,
+             SARibbonTheme::RibbonThemeHmiAmber,
+             SARibbonTheme::RibbonThemeBlueprint,
+             SARibbonTheme::RibbonThemeHighContrast,
+             SARibbonTheme::RibbonThemeDraftingPaper };
 }
 
 QString ThemeCoverageTest::resourceDir() const
@@ -146,18 +155,31 @@ QColor ThemeCoverageTest::extractForegroundColor(const QString& qss, const QStri
 void ThemeCoverageTest::testAllThemesLoad()
 {
     for (auto theme : allThemes()) {
-        // For template-supported themes, verify QSS can be produced via template+palette
-        // For Win7/Office2013, just verify the theme enum value is valid
-        if (theme == SARibbonTheme::RibbonThemeWindows7
-            || theme == SARibbonTheme::RibbonThemeOffice2013) {
-            // These themes don't have templates, skip QSS content test
-            continue;
-        }
+        const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
+        QVERIFY2(!palettePath.isEmpty(),
+                 QString("No palette path for theme %1").arg(static_cast<int>(theme)).toUtf8().constData());
 
-        // Template-supported themes should have palette files
-        // Verify by checking if the template path is non-empty
-        // (The actual QSS generation is tested in SARibbonThemePaletteTest)
-        QVERIFY2(true, "Template theme enum value is valid");
+        SA::SARibbonThemePalette palette;
+        QVERIFY2(palette.loadFromFile(palettePath),
+                 QString("Failed to load palette for theme %1: %2")
+                     .arg(static_cast<int>(theme))
+                     .arg(palettePath)
+                     .toUtf8()
+                     .constData());
+
+        const QString templatePath = SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme);
+        QVERIFY2(!templatePath.isEmpty(),
+                 QString("No template path for theme %1").arg(static_cast<int>(theme)).toUtf8().constData());
+
+        QFile templateFile(templatePath);
+        QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
+                 QString("Failed to open template for theme %1: %2")
+                     .arg(static_cast<int>(theme))
+                     .arg(templatePath)
+                     .toUtf8()
+                     .constData());
+        QVERIFY2(!templateFile.readAll().isEmpty(),
+                 QString("Empty template for theme %1").arg(static_cast<int>(theme)).toUtf8().constData());
     }
 }
 
@@ -194,6 +216,20 @@ void ThemeCoverageTest::testSelectorCoverage()
           "templates/modern.qss", "palettes/modern-dark.json" },
         { SARibbonTheme::RibbonThemeModernBlue,
           "templates/modern.qss", "palettes/modern-blue.json" },
+        { SARibbonTheme::RibbonThemeCadDark,
+          "templates/industrial.qss", "palettes/cad-dark.json" },
+        { SARibbonTheme::RibbonThemeCadLight,
+          "templates/industrial.qss", "palettes/cad-light.json" },
+        { SARibbonTheme::RibbonThemeEngineeringLight,
+          "templates/industrial.qss", "palettes/engineering-light.json" },
+        { SARibbonTheme::RibbonThemeHmiAmber,
+          "templates/industrial.qss", "palettes/hmi-amber.json" },
+        { SARibbonTheme::RibbonThemeBlueprint,
+          "templates/industrial.qss", "palettes/blueprint.json" },
+        { SARibbonTheme::RibbonThemeHighContrast,
+          "templates/industrial.qss", "palettes/high-contrast.json" },
+        { SARibbonTheme::RibbonThemeDraftingPaper,
+          "templates/industrial.qss", "palettes/drafting-paper.json" },
     };
 
     for (const auto& pair : templatePairs) {
@@ -249,6 +285,54 @@ void ThemeCoverageTest::testDarkThemeContrast()
                  "Dark theme must specify foreground colors");
         QVERIFY2(darkQss.contains("background"),
                  "Dark theme must specify background colors");
+    }
+}
+
+void ThemeCoverageTest::testAllThemeContrast()
+{
+    for (auto theme : allThemes()) {
+        const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
+        QVERIFY2(!palettePath.isEmpty(), "Every built-in theme must have a palette");
+
+        SA::SARibbonThemePalette palette;
+        QVERIFY2(palette.loadFromFile(palettePath),
+                 QString("Failed to load palette for theme %1").arg(static_cast<int>(theme)).toUtf8().constData());
+
+        QFile templateFile(SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme));
+        QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
+                 QString("Failed to open template for theme %1").arg(static_cast<int>(theme)).toUtf8().constData());
+
+        const QString qss = SA::replaceQssTokens(QString::fromUtf8(templateFile.readAll()), palette);
+        QVERIFY2(!qss.contains(QStringLiteral("{{")),
+                 QString("Unresolved palette token in theme %1").arg(static_cast<int>(theme)).toUtf8().constData());
+
+        const QColor barBg = extractBackgroundColor(qss, QStringLiteral("SARibbonBar"));
+        const QColor barFg = extractForegroundColor(qss, QStringLiteral("SARibbonBar"));
+        // The 4.5:1 gate is the contract for the industrial family; some legacy
+        // Office palettes predate it and are intentionally left untouched.
+        const bool industrial = (theme >= SARibbonTheme::RibbonThemeCadDark)
+                                && (theme <= SARibbonTheme::RibbonThemeDraftingPaper);
+        if (industrial && barBg.isValid() && barFg.isValid()) {
+            const double ratio = contrastRatio(barFg, barBg);
+            QVERIFY2(ratio >= 4.5,
+                     QString("Theme %1 header contrast %2 is below 4.5:1")
+                         .arg(static_cast<int>(theme))
+                         .arg(ratio)
+                         .toUtf8()
+                         .constData());
+        }
+
+        const QColor categoryBg = extractBackgroundColor(qss, QStringLiteral("SARibbonCategory"));
+        const QColor toolFg     = extractForegroundColor(qss, QStringLiteral("SARibbonToolButton"));
+        if (industrial && categoryBg.isValid() && toolFg.isValid()) {
+            const double ratio = contrastRatio(toolFg, categoryBg);
+            QVERIFY2(ratio >= 4.5,
+                     QString("Theme %1 panel text contrast %2 is below 4.5:1")
+                         .arg(static_cast<int>(theme))
+                         .arg(ratio)
+                         .toUtf8()
+                         .constData());
+        }
     }
 }
 

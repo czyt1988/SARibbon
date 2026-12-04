@@ -32,6 +32,13 @@ MainWindow::MainWindow(QWidget* parent) : SARibbonMainWindow(parent)
 	combo->addItem("RibbonThemeDark2", static_cast< int >(SARibbonTheme::RibbonThemeDark2));
 	combo->addItem("RibbonThemeOffice2021Green", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Green));
 	combo->addItem("RibbonThemeOffice2021Dark", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Dark));
+	combo->addItem("RibbonThemeCadDark", static_cast< int >(SARibbonTheme::RibbonThemeCadDark));
+	combo->addItem("RibbonThemeCadLight", static_cast< int >(SARibbonTheme::RibbonThemeCadLight));
+	combo->addItem("RibbonThemeEngineeringLight", static_cast< int >(SARibbonTheme::RibbonThemeEngineeringLight));
+	combo->addItem("RibbonThemeHmiAmber", static_cast< int >(SARibbonTheme::RibbonThemeHmiAmber));
+	combo->addItem("RibbonThemeBlueprint", static_cast< int >(SARibbonTheme::RibbonThemeBlueprint));
+	combo->addItem("RibbonThemeHighContrast", static_cast< int >(SARibbonTheme::RibbonThemeHighContrast));
+	combo->addItem("RibbonThemeDraftingPaper", static_cast< int >(SARibbonTheme::RibbonThemeDraftingPaper));
 	combo->setCurrentIndex(3);
 	connect(combo, QOverload< int >::of(&QComboBox::currentIndexChanged), [ this, combo ](int index) {
 		SARibbonTheme th = static_cast< SARibbonTheme >(combo->itemData(index).toInt());

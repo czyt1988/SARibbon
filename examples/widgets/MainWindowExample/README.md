@@ -47,4 +47,4 @@ cmake --build . --target MainWindowExample
 
 ## What to Look For
 
-Run the executable and explore the ribbon tabs. Click the application button in the top-left corner to see the custom menu. Use the "Style" panel to switch between six layout styles (Loose/Compact, 1-3 rows). Try the theme dropdown to switch between the thirteen built-in themes (three Modern light/dark/blue themes plus the Office, Dark and classic families). Contextual categories appear when triggered from the ribbon. The "Customize" action opens a dialog to reorganize panels and actions.
+Run the executable and explore the ribbon tabs. Click the application button in the top-left corner to see the custom menu. Use the "Style" panel to switch between six layout styles (Loose/Compact, 1-3 rows). Try the theme dropdown to switch between the twenty built-in themes (Modern, Industrial CAD/Engineering/HMI/Blueprint/High Contrast/Drafting Paper, Office, Dark and classic families). Contextual categories appear when triggered from the ribbon. The "Customize" action opens a dialog to reorganize panels and actions.

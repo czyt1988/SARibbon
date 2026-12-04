@@ -39,11 +39,18 @@ struct ThemeEntry {
 };
 
 static const ThemeEntry s_builtinThemes[] = {
-    { SARibbonTheme::RibbonThemeModernLight,     "Modern Light",      ":/SARibbonTheme/resource/palettes/modern-light.json" },
-    { SARibbonTheme::RibbonThemeModernDark,      "Modern Dark",       ":/SARibbonTheme/resource/palettes/modern-dark.json" },
-    { SARibbonTheme::RibbonThemeModernBlue,      "Modern Blue",       ":/SARibbonTheme/resource/palettes/modern-blue.json" },
-    { SARibbonTheme::RibbonThemeWindows7,       "Windows 7",         ":/SARibbonTheme/resource/palettes/win7-default.json" },
-    { SARibbonTheme::RibbonThemeOffice2013,     "Office 2013",       ":/SARibbonTheme/resource/palettes/office2013-default.json" },
+    { SARibbonTheme::RibbonThemeModernLight,      "Modern Light",      ":/SARibbonTheme/resource/palettes/modern-light.json" },
+    { SARibbonTheme::RibbonThemeModernDark,       "Modern Dark",       ":/SARibbonTheme/resource/palettes/modern-dark.json" },
+    { SARibbonTheme::RibbonThemeModernBlue,       "Modern Blue",       ":/SARibbonTheme/resource/palettes/modern-blue.json" },
+    { SARibbonTheme::RibbonThemeCadDark,          "CAD Dark",          ":/SARibbonTheme/resource/palettes/cad-dark.json" },
+    { SARibbonTheme::RibbonThemeCadLight,         "CAD Light",         ":/SARibbonTheme/resource/palettes/cad-light.json" },
+    { SARibbonTheme::RibbonThemeEngineeringLight, "Engineering Light", ":/SARibbonTheme/resource/palettes/engineering-light.json" },
+    { SARibbonTheme::RibbonThemeHmiAmber,         "HMI Amber",         ":/SARibbonTheme/resource/palettes/hmi-amber.json" },
+    { SARibbonTheme::RibbonThemeBlueprint,        "Blueprint",         ":/SARibbonTheme/resource/palettes/blueprint.json" },
+    { SARibbonTheme::RibbonThemeHighContrast,     "High Contrast",     ":/SARibbonTheme/resource/palettes/high-contrast.json" },
+    { SARibbonTheme::RibbonThemeDraftingPaper,    "Drafting Paper",    ":/SARibbonTheme/resource/palettes/drafting-paper.json" },
+    { SARibbonTheme::RibbonThemeWindows7,         "Windows 7",         ":/SARibbonTheme/resource/palettes/win7-default.json" },
+    { SARibbonTheme::RibbonThemeOffice2013,       "Office 2013",       ":/SARibbonTheme/resource/palettes/office2013-default.json" },
     { SARibbonTheme::RibbonThemeOffice2016Blue,  "Office 2016 Blue",  ":/SARibbonTheme/resource/palettes/office2016-blue.json" },
     { SARibbonTheme::RibbonThemeOffice2016Green, "Office 2016 Green", ":/SARibbonTheme/resource/palettes/office2016-green.json" },
     { SARibbonTheme::RibbonThemeOffice2016Dark,  "Office 2016 Dark",  ":/SARibbonTheme/resource/palettes/office2016-dark.json" },

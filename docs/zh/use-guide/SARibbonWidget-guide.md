@@ -70,7 +70,7 @@ Q_PROPERTY(SARibbonTheme ribbonTheme READ ribbonTheme WRITE setRibbonTheme)
 
 | 属性名 | 类型 | 访问器 | 说明 |
 |--------|------|--------|------|
-| `ribbonTheme` | `SARibbonTheme` | `ribbonTheme()` / `setRibbonTheme()` | Ribbon 主题（支持 6 种内置主题） |
+| `ribbonTheme` | `SARibbonTheme` | `ribbonTheme()` / `setRibbonTheme()` | Ribbon 主题（支持 20 种内置主题） |
 
 ### 关键方法
 

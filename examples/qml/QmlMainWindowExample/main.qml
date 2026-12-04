@@ -326,13 +326,23 @@ ApplicationWindow {
                             Ribbon.RibbonThemeDark2,
                             Ribbon.RibbonThemeModernLight,
                             Ribbon.RibbonThemeModernDark,
-                            Ribbon.RibbonThemeModernBlue
+                            Ribbon.RibbonThemeModernBlue,
+                            Ribbon.RibbonThemeCadDark,
+                            Ribbon.RibbonThemeCadLight,
+                            Ribbon.RibbonThemeEngineeringLight,
+                            Ribbon.RibbonThemeHmiAmber,
+                            Ribbon.RibbonThemeBlueprint,
+                            Ribbon.RibbonThemeHighContrast,
+                            Ribbon.RibbonThemeDraftingPaper
                         ]
                         model: [
                             qsTr("Windows 7"), qsTr("Office 2013"), qsTr("Office 2016 Blue"),
                             qsTr("Office 2021 Blue"), qsTr("Office 2021 Green"), qsTr("Office 2021 Dark"),
                             qsTr("Dark"), qsTr("Dark 2"),
-                            qsTr("Modern Light"), qsTr("Modern Dark"), qsTr("Modern Blue")
+                            qsTr("Modern Light"), qsTr("Modern Dark"), qsTr("Modern Blue"),
+                            qsTr("CAD Dark"), qsTr("CAD Light"), qsTr("Engineering Light"),
+                            qsTr("HMI Amber"), qsTr("Blueprint"), qsTr("High Contrast"),
+                            qsTr("Drafting Paper")
                         ]
                         onActivated: function(index) {
                             RibbonTheme.currentTheme = themeValues[index];

@@ -59,6 +59,13 @@ public:
         RibbonThemeModernLight,
         RibbonThemeModernDark,
         RibbonThemeModernBlue,
+        RibbonThemeCadDark,
+        RibbonThemeCadLight,
+        RibbonThemeEngineeringLight,
+        RibbonThemeHmiAmber,
+        RibbonThemeBlueprint,
+        RibbonThemeHighContrast,
+        RibbonThemeDraftingPaper,
         RibbonThemeUserDefine = 1000
     };
     Q_ENUM(Theme)

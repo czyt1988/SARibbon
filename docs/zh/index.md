@@ -53,7 +53,7 @@
 - ✅ **四层嵌套布局**：RibbonBar → Category → Panel → ToolButton，层次清晰，功能组织有序
 - ✅ **四种布局模式**：宽松三行、宽松两行、紧凑三行、紧凑两行，运行时动态切换
 - ✅ **单行布局模式**：v2.8.0 新增，图标左文字右横向排列，空间极度受限场景推荐
-- ✅ **6种内置主题**：Win7/Office2013/2016/2021/Dark/Dark2，一键切换，支持QSS自定义扩展
+- ✅ **20种内置主题**：Modern、Industrial（CAD/工程/HMI/蓝图/高对比/绘图纸）、Win7/Office2013/2016/2021/Dark/Dark2，一键切换，支持QSS自定义扩展
 - ✅ **上下文标签页**：SARibbonContextCategory 按条件显示/隐藏，如选中图片时出现"图片工具"
 - ✅ **Gallery画廊控件**：网格形式展示图标选项，支持弹出式分组浏览
 - ✅ **最小化模式**：双击标签切换，仅显示标签栏，点击临时弹出内容面板
@@ -78,7 +78,7 @@
 
 ![SARibbon-多种不同风格的布局样式](../assets/screenshot/SARibbonBar-style.gif)
 
-- 支持qss对ribbon进行自定义设置，可实时切换主题，内置了13种不同风格的主题（Modern 浅色/深色/蓝、Office 2016/2021 系列、Dark/Dark2 以及经典 Win7/Office2013）
+- 支持qss对ribbon进行自定义设置，可实时切换主题，内置了20种不同风格的主题（Modern 浅色/深色/蓝、Industrial CAD/工程/HMI/蓝图/高对比/绘图纸、Office 2016/2021 系列、Dark/Dark2 以及经典 Win7/Office2013）
 
 ![SARibbon主题总览](../assets/screenshot/theme-gallery.png)
 

@@ -68,7 +68,7 @@ Detailed User Guide: [SARibbon User Guide](./docs/en/use-guide/SARibbon-user-gui
   ![Single-row Compact](./docs/assets/screenshot/single-style-compact.png)  
   See: [SARibbon Layout Guide](./docs/en/use-guide/layout-of-SARibbon.md)
 
-- Fully customizable via **QSS**, with **real-time theme switching** support. Includes **13 built-in themes** (Modern light/dark/blue, Office 2016/2021 families, Dark/Dark2 and classic Win7/Office2013):
+- Fully customizable via **QSS**, with **real-time theme switching** support. Includes **20 built-in themes** (Modern light/dark/blue, Industrial CAD/Engineering/HMI/Blueprint/High Contrast/Drafting Paper, Office 2016/2021 families, Dark/Dark2 and classic Win7/Office2013):
 
   ![SARibbon theme gallery](./docs/assets/screenshot/theme-gallery.png)
 
