@@ -183,7 +183,7 @@ x1:0, y1:0, x2:0, y2:1   →   从上到下
 |------|------|-------------------|
 | `accent` | 标题栏 + Tab 栏背景（主题标识色） | **是** — 定义主题的标识色 |
 | `title-text` | 标题栏上的文字与图元颜色 | **是** — 深色标题栏用浅色文字 |
-| `brand` | 选中 Tab、下划线、checked 按钮、焦点等强调色 | **是** — 现代主题族的强调色 |
+| `brand` | 选中 Tab、下划线、checked 按钮、焦点等强调色 | **是** — 现代/工业主题族的强调色 |
 | `brand-text` | 强调色背景上的文字颜色 | 可选 |
 | `content-bg` | Category/Panel/ToolButton/Menu/Gallery背景 | **是** — "画布"颜色 |
 | `text-color` | 所有主要文字（按钮、菜单、画廊） | **是** — 必须与 `content-bg` 形成对比 |
@@ -191,9 +191,14 @@ x1:0, y1:0, x2:0, y2:1   →   从上到下
 | `input-bg` | 面板内 QLineEdit/QComboBox 背景 | 可选 |
 | `*` | （标记集因模板而异） | 取决于模板 |
 | `tab-accent` | 选中Tab文字+下划线（现代主题族） | 固定值，不跟随调色板变体 |
+| `tab-bg` | 选中Tab填充色（工业主题族） | **是** — 通常等于 `content-bg`，使页签与面板连通 |
+| `tab-text` | 选中Tab文字色（工业主题族） | **是** — 必须与 `tab-bg` 形成对比 |
+| `radius` | 直角/圆角 token（工业主题族） | 可选 |
+| `border-width` | 描边宽度 token（工业主题族） | 可选 |
+| `arrow-down` | 下拉箭头资源路径（工业主题族） | 深色主题用白色箭头 |
 
 !!! note "模板专属标记"
-    某些标记仅在特定模板中存在，用于解决模板间的视觉差异化需求。例如，`modern.qss` 使用 `tab-accent`（fixed）和 `tab-accent-hover`（derived）为选中/hover Tab 指定独立于 `accent` 的高亮色，避免 `accent` 作为标题栏背景色时选中 Tab 不可见。经典模板（如 office2016、win7）则直接使用 `accent` 或 `white` 等通用标记。
+    某些标记仅在特定模板中存在，用于解决模板间的视觉差异化需求。例如，`modern.qss` 使用 `tab-accent`（fixed）和 `tab-accent-hover`（derived）为选中/hover Tab 指定独立于 `accent` 的高亮色，避免 `accent` 作为标题栏背景色时选中 Tab 不可见。工业模板 `industrial.qss` 则使用 `tab-bg` / `tab-text` 定义选中页签的填充和文字，并用 `radius` / `border-width` / `arrow-down` 控制直角、描边和下拉箭头资源。经典模板（如 office2016、win7）直接使用 `accent` 或 `white` 等通用标记。
 
 **内置调色板对比（展示变体差异）：**
 
@@ -488,6 +493,13 @@ SA::applyRibbonTheme(this, ribbonBar(), SARibbonTheme::RibbonThemeOffice2021Blue
 | `:/SARibbonTheme/resource/palettes/modern-light.json` | Modern Light | `false` |
 | `:/SARibbonTheme/resource/palettes/modern-dark.json` | Modern Dark | `true` |
 | `:/SARibbonTheme/resource/palettes/modern-blue.json` | Modern Blue | `false` |
+| `:/SARibbonTheme/resource/palettes/cad-dark.json` | CAD Dark | `true` |
+| `:/SARibbonTheme/resource/palettes/cad-light.json` | CAD Light | `false` |
+| `:/SARibbonTheme/resource/palettes/engineering-light.json` | Engineering Light | `false` |
+| `:/SARibbonTheme/resource/palettes/hmi-amber.json` | HMI Amber | `true` |
+| `:/SARibbonTheme/resource/palettes/blueprint.json` | Blueprint | `true` |
+| `:/SARibbonTheme/resource/palettes/high-contrast.json` | High Contrast | `true` |
+| `:/SARibbonTheme/resource/palettes/drafting-paper.json` | Drafting Paper | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-blue.json` | Office 2016 Blue | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-green.json` | Office 2016 Green | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-dark.json` | Office 2016 Dark | `true` |
@@ -506,6 +518,7 @@ SA::applyRibbonTheme(this, ribbonBar(), SARibbonTheme::RibbonThemeOffice2021Blue
 | 资源路径 | 使用该模板的主题 |
 |---|---|
 | `:/SARibbonTheme/resource/templates/modern.qss` | ModernLight、ModernDark、ModernBlue、Office2021Blue、Office2021Green、Office2021Dark、Dark、Dark2 |
+| `:/SARibbonTheme/resource/templates/industrial.qss` | CadDark、CadLight、EngineeringLight、HmiAmber、Blueprint、HighContrast、DraftingPaper |
 | `:/SARibbonTheme/resource/templates/office2016.qss` | Office2016Blue、Office2016Green、Office2016Dark |
 | `:/SARibbonTheme/resource/templates/win7.qss` | Windows7 |
 | `:/SARibbonTheme/resource/templates/office2013.qss` | Office2013 |

@@ -48,7 +48,7 @@
 - ✅ **Four-layer nesting layout**: RibbonBar → Category → Panel → ToolButton, clear hierarchy, organized functionality
 - ✅ **Four layout modes**: Loose 3-row, Loose 2-row, Compact 3-row, Compact 2-row, switchable at runtime
 - ✅ **Single-row layout mode**: New in v2.8.0, icon-left text-right horizontal layout, recommended for space-constrained scenarios
-- ✅ **13 built-in themes**: Modern light/dark/blue, Office2016/2021 families, Dark/Dark2, classic Win7/Office2013, one-call switching, QSS custom extension supported
+- ✅ **20 built-in themes**: Modern light/dark/blue, Industrial CAD/Engineering/HMI/Blueprint/High Contrast/Drafting Paper, Office2016/2021 families, Dark/Dark2, classic Win7/Office2013, one-call switching, QSS custom extension supported
 - ✅ **Contextual tabs**: SARibbonContextCategory condition-based show/hide, e.g., "Picture Tools" when an image is selected
 - ✅ **Gallery widget**: Grid-style icon option display with popup group browsing
 - ✅ **Minimize mode**: Double-click tab to toggle, show only tab bar, click for temporary content panel
@@ -72,7 +72,7 @@
 
 ![SARibbon multiple layout styles](../assets/screenshot/SARibbonBar-style.gif)
 
-- Supports QSS-based ribbon customization and real-time theme switching; includes 13 built-in themes (Modern light/dark/blue, Office 2016/2021 families, Dark/Dark2 and classic Win7/Office2013)
+- Supports QSS-based ribbon customization and real-time theme switching; includes 20 built-in themes (Modern light/dark/blue, Industrial CAD/Engineering/HMI/Blueprint/High Contrast/Drafting Paper, Office 2016/2021 families, Dark/Dark2 and classic Win7/Office2013)
 
 ![SARibbon theme overview](../assets/screenshot/theme-gallery.png)
 

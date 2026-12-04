@@ -7,7 +7,7 @@
 - **扩展友好**: 工厂模式 + 策略模式提供无侵入式扩展点
 - **ABI 兼容**: PIMPL 模式确保二进制接口稳定，修改私有成员不影响外部使用者
 - **多风格支持**: 6 种 Ribbon 风格（Loose/Compact x ThreeRow/TwoRow/SingleRow）统一架构
-- **主题系统**: 内置 6 种主题（Office 2013/2016/2021、Windows 7、Dark/Dark2），QSS 可扩展
+- **主题系统**: 内置 20 种主题（Modern、Industrial、Office 2013/2016/2021、Windows 7、Dark/Dark2），QSS 可扩展
 
 ## 整体架构
 

@@ -183,7 +183,7 @@ The most impactful colors. Changing these propagates to derived colors automatic
 |-------|------|---------------------------|
 | `accent` | Title/tab row background (theme identity color) | **Yes** — defines the theme's identity |
 | `title-text` | Text and glyph color on the title/tab row | **Yes** — light text on dark headers |
-| `brand` | Selected tab, underline, checked buttons, focus accent | **Yes** — modern family accent |
+| `brand` | Selected tab, underline, checked buttons, focus accent | **Yes** — modern/industrial family accent |
 | `brand-text` | Text on top of the brand accent | Optional |
 | `content-bg` | Category/Panel/ToolButton/Menu/Gallery background | **Yes** — the "canvas" color |
 | `text-color` | All primary text (buttons, menus, gallery) | **Yes** — must contrast with `content-bg` |
@@ -191,9 +191,14 @@ The most impactful colors. Changing these propagates to derived colors automatic
 | `input-bg` | Panel QLineEdit/QComboBox background | Optional |
 | `*` | (token set varies per template) | Depends on template |
 | `tab-accent` | Selected tab text + underline (modern family) | Fixed value, not inherited by color variants |
+| `tab-bg` | Selected tab fill (industrial family) | **Yes** — usually equals `content-bg` so the tab joins the panel |
+| `tab-text` | Selected tab text (industrial family) | **Yes** — must contrast with `tab-bg` |
+| `radius` | Corner-radius token (industrial family) | Optional |
+| `border-width` | Border-width token (industrial family) | Optional |
+| `arrow-down` | Combo-box arrow asset path (industrial family) | Dark themes use the white arrow |
 
 !!! note "Template-Specific Tokens"
-    Some tokens exist only in specific templates to address visual differentiation needs. For example, `modern.qss` uses `tab-accent` (fixed) and `tab-accent-hover` (derived) to specify highlight colors for selected/hover tabs independently from `accent`, preventing the selected tab from being invisible when `accent` is the header background color. Classic templates (e.g., office2016, win7) use generic tokens like `accent` or `white` directly.
+    Some tokens exist only in specific templates to address visual differentiation needs. For example, `modern.qss` uses `tab-accent` (fixed) and `tab-accent-hover` (derived) to specify highlight colors for selected/hover tabs independently from `accent`, preventing the selected tab from being invisible when `accent` is the header background color. The industrial template `industrial.qss` uses `tab-bg` / `tab-text` for the selected tab fill and text, plus `radius` / `border-width` / `arrow-down` for square corners, border weight and the combo arrow asset. Classic templates (e.g., office2016, win7) use generic tokens like `accent` or `white` directly.
 
 **Built-in palette comparison (shows how variants differ):**
 
@@ -488,6 +493,13 @@ Map every token in `win7-default.json` to the QSS selector(s) it influences:
 | `:/SARibbonTheme/resource/palettes/modern-light.json` | Modern Light | `false` |
 | `:/SARibbonTheme/resource/palettes/modern-dark.json` | Modern Dark | `true` |
 | `:/SARibbonTheme/resource/palettes/modern-blue.json` | Modern Blue | `false` |
+| `:/SARibbonTheme/resource/palettes/cad-dark.json` | CAD Dark | `true` |
+| `:/SARibbonTheme/resource/palettes/cad-light.json` | CAD Light | `false` |
+| `:/SARibbonTheme/resource/palettes/engineering-light.json` | Engineering Light | `false` |
+| `:/SARibbonTheme/resource/palettes/hmi-amber.json` | HMI Amber | `true` |
+| `:/SARibbonTheme/resource/palettes/blueprint.json` | Blueprint | `true` |
+| `:/SARibbonTheme/resource/palettes/high-contrast.json` | High Contrast | `true` |
+| `:/SARibbonTheme/resource/palettes/drafting-paper.json` | Drafting Paper | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-blue.json` | Office 2016 Blue | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-green.json` | Office 2016 Green | `false` |
 | `:/SARibbonTheme/resource/palettes/office2016-dark.json` | Office 2016 Dark | `true` |
@@ -506,6 +518,7 @@ Source files on disk are in `src/core/resource/palettes/`.
 | Resource Path | Themes that use it |
 |---|---|
 | `:/SARibbonTheme/resource/templates/modern.qss` | ModernLight, ModernDark, ModernBlue, Office2021Blue, Office2021Green, Office2021Dark, Dark, Dark2 |
+| `:/SARibbonTheme/resource/templates/industrial.qss` | CadDark, CadLight, EngineeringLight, HmiAmber, Blueprint, HighContrast, DraftingPaper |
 | `:/SARibbonTheme/resource/templates/office2016.qss` | Office2016Blue, Office2016Green, Office2016Dark |
 | `:/SARibbonTheme/resource/templates/win7.qss` | Windows7 |
 | `:/SARibbonTheme/resource/templates/office2013.qss` | Office2013 |

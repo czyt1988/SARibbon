@@ -2,6 +2,9 @@
 
 ## 2026-10-12 -> 未发布
 
+- 新增：七套工业风主题 `RibbonThemeCadDark` / `RibbonThemeCadLight` / `RibbonThemeEngineeringLight` / `RibbonThemeHmiAmber` / `RibbonThemeBlueprint` / `RibbonThemeHighContrast` / `RibbonThemeDraftingPaper`（`cad-dark` / `cad-light` / `engineering-light` / `hmi-amber` / `blueprint` / `high-contrast` / `drafting-paper` 七套调色板）：CAD 石墨/银蓝、MATLAB 风工程浅色、HMI 琥珀、深海军蓝、高对比与暖色绘图纸；共用新的 `industrial.qss`（直角、紧凑页签、选中页签填充并与内容区连成一体、深色下拉箭头）；
+- 变更：主题数据收敛为 `SARibbonThemeData` 内的一张 `ThemeDescriptor` 表（调色板/模板/明暗/页签边距/上下文色/高亮/基线一行描述），删除五张 map 与两个 switch；新增主题只需追加一行表项与一套调色板；
+- 修复：QML 模块 `saribbon_qml.qrc` 漏注册 `modern-light` / `modern-dark` / `modern-blue` 三套调色板，QML-only 应用切这三套主题时颜色加载不到；本次一并补齐并加入工业主题调色板；
 - 修复：`MenuButtonPopup` 分区绘制导致的边框拼接与 checked 状态下的内部边框（c599c28，与 2.10.0 为同一改动，实现细节见下方 2.10.0 段落）；
 - 新增：三个现代主题 `RibbonThemeModernLight` / `RibbonThemeModernDark` / `RibbonThemeModernBlue`（`modern-light/dark/blue.json`）：Fluent 风中性表面、扁平标题栏、发丝分隔线、4px 圆角状态与 accent 下划线；Modern Blue 为品牌蓝标题栏 + 白色内容区。默认主题仍为 `RibbonThemeOffice2021Blue`；
 - 变更：主题模板收敛——Office2021（Blue/Green/Dark）、Dark、Dark2 与三个 Modern 主题共用新的 token 驱动 `modern.qss`，删除重复的 `office2021.qss` / `dark.qss` / `dark2.qss`；主题 → 模板映射下沉到 core `SARibbonThemeData::themeTemplatePath()`，widgets/QML 示例不再各维护一份 switch；调色板新增 `title-text`、`brand`、`brand-text`、`input-bg` 等语义 token；

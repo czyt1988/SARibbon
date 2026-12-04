@@ -1,7 +1,8 @@
 # SARibbon Theme Switching
 
-- ✅ **13 built-in themes**: Modern (Light/Dark/Blue), Office2021 (Blue/Green/Dark), Office2016 (Blue/Green/Dark), Office2013, Windows7, Dark, Dark2 — switch with one call
+- ✅ **20 built-in themes**: Modern (Light/Dark/Blue), Industrial (CAD Dark/Light, Engineering Light, HMI Amber, Blueprint, High Contrast, Drafting Paper), Office2021 (Blue/Green/Dark), Office2016 (Blue/Green/Dark), Office2013, Windows7, Dark, Dark2 — switch with one call
 - ✅ **Modern theme family**: Modern/Office2021/Dark/Dark2 share one token-driven `modern.qss` with a flat header, no white icon boxes, hairline separators and rounded state styling
+- ✅ **Industrial theme family**: CAD/Engineering/HMI/Blueprint/High Contrast/Drafting Paper share one token-driven `industrial.qss` with square corners, dense tabs and a filled selected tab
 - ✅ **Runtime dynamic switching**: change themes instantly via `setRibbonTheme()`, no restart needed
 - ✅ **QSS styling**: built-in theme QSS is generated from templates + palettes, see Template + Palette Architecture below
 - ✅ **Fully custom themes**: write any style with QSS, see [Design Your Own Theme](./design-your-theme.md)
@@ -57,6 +58,13 @@ enum class SARibbonTheme
     RibbonThemeModernLight,     ///< Modern light theme (new in 3.0)
     RibbonThemeModernDark,      ///< Modern dark theme (new in 3.0)
     RibbonThemeModernBlue,      ///< Modern blue-header theme (new in 3.0)
+    RibbonThemeCadDark,         ///< CAD graphite dark theme (industrial template)
+    RibbonThemeCadLight,        ///< CAD silver-blue light theme (industrial template)
+    RibbonThemeEngineeringLight,///< Engineering toolstrip light theme (industrial template)
+    RibbonThemeHmiAmber,        ///< HMI/control-room dark theme with amber accent (industrial template)
+    RibbonThemeBlueprint,       ///< Deep-navy blueprint dark theme (industrial template)
+    RibbonThemeHighContrast,    ///< Black/yellow high-contrast theme (industrial template)
+    RibbonThemeDraftingPaper,   ///< Warm drafting-paper light theme (industrial template)
     RibbonThemeUserDefine = 1000
 };
 ```
@@ -84,13 +92,14 @@ mainWindow->setRibbonTheme(SARibbonTheme::RibbonThemeDark);
     }
     ```
 
-Theme previews are in [Theme Overview](#theme-overview) above. The modern family is designed around:
+Theme previews are in [Theme Overview](#theme-overview) above. The modern and industrial families are designed around:
 
 - **Modern Light**: neutral light-grey header, pure-white content, Fluent-like hairlines, 4px radii and an accent underline — a good default look for new projects.
 - **Modern Dark**: near-black header, dark-grey content, light-blue accent for low-light environments.
 - **Modern Blue**: brand-blue header with white content, close to the Office 365 colored-title-bar look.
 - **Office 2021 Blue/Green/Dark**: keep the Office 2021 grey/green header identity but adopt the modern structure and state styling.
 - **Dark / Dark2**: neutral dark and blue-grey dark, both on the modern template.
+- **Industrial family (CAD/Engineering/HMI/Blueprint/High Contrast/Drafting Paper)**: all share `industrial.qss` — square corners, dense tabs and a selected tab that joins the panel area. CAD Dark/Light target CAD workbenches, Engineering Light mirrors a MATLAB-style toolstrip, HMI Amber/High Contrast target control rooms and bright shop floors, and Blueprint/Drafting Paper add navy and warm-paper alternatives.
 
 All themes are implemented with standard **QSS**.  
 If your application already applies its own style sheets, **merge** the Ribbon QSS into yours; otherwise the last sheet loaded will overwrite the previous ones.
@@ -102,6 +111,13 @@ If your application already applies its own style sheets, **merge** the Ribbon Q
 | `RibbonThemeModernLight` | Modern light (Fluent-style neutral surfaces) | New projects, light office apps |
 | `RibbonThemeModernDark` | Modern dark (near-black header + light-blue accent) | Night / low-light use |
 | `RibbonThemeModernBlue` | Modern blue header + white content | Office 365-like branded look |
+| `RibbonThemeCadDark` | CAD graphite dark + steel-blue accent (industrial template) | CAD/CAE main window, night drafting |
+| `RibbonThemeCadLight` | CAD silver-blue light + light-grey workbench (industrial template) | Surveying, modeling, light CAD workflows |
+| `RibbonThemeEngineeringLight` | Engineering toolstrip light (MATLAB-like, industrial template) | Computation, simulation, data analysis |
+| `RibbonThemeHmiAmber` | HMI control-room dark + amber accent (industrial template) | Long shifts, low-blue-light environments |
+| `RibbonThemeBlueprint` | Deep navy + cyan accent (industrial template) | CAE, night engineering analysis |
+| `RibbonThemeHighContrast` | Black/white/yellow high contrast (industrial template) | Bright shop floors, low vision / accessibility |
+| `RibbonThemeDraftingPaper` | Warm paper + oxide-red accent (industrial template) | Drawing- and document-centric engineering tools |
 | `RibbonThemeOffice2013` | Office 2013 classic white | Clean, bright interface |
 | `RibbonThemeOffice2016Blue` | Office 2016 blue accent | Business / enterprise apps |
 | `RibbonThemeOffice2016Green` | Office 2016 green accent | Eco / health apps |
@@ -219,7 +235,7 @@ if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
     ```
 
 !!! tip
-    Built-in theme templates are in `src/widgets/resource/templates/` and palettes in `src/widgets/resource/palettes/`. Use them as a reference when writing custom themes. For full customization, see [Design Your Own Theme](./design-your-theme.md). For detailed JSON palette configuration, see [JSON Theme Configuration Guide](./json-theme-config.md).
+    Built-in theme templates are in `src/widgets/resource/templates/` and palettes in `src/core/resource/palettes/`. Use them as a reference when writing custom themes. For full customization, see [Design Your Own Theme](./design-your-theme.md). For detailed JSON palette configuration, see [JSON Theme Configuration Guide](./json-theme-config.md).
 
 ## Post-QSS Internal Adjustment Mechanism
 
@@ -236,6 +252,13 @@ After `setStyleSheet()` is called, `setRibbonTheme()` performs three programmati
 | `RibbonThemeModernLight` | `QMargins(4, 0, 4, 0)` | `QColor(215, 231, 247)` | `QColor(15, 108, 189)` | Cleared |
 | `RibbonThemeModernDark` | `QMargins(4, 0, 4, 0)` | `QColor(47, 74, 95)` | `QColor(76, 194, 255)` | Cleared |
 | `RibbonThemeModernBlue` | `QMargins(4, 0, 4, 0)` | `QColor(215, 231, 247)` | `QColor(15, 108, 189)` | Cleared |
+| `RibbonThemeCadDark` | `QMargins(2, 0, 2, 0)` | `QColor(63, 91, 112)` | `makeColorVibrant()` | Cleared |
+| `RibbonThemeCadLight` | `QMargins(2, 0, 2, 0)` | `QColor(201, 216, 228)` | `QColor::darker()` | Cleared |
+| `RibbonThemeEngineeringLight` | `QMargins(0, 0, 0, 0)` | `QColor(220, 230, 240)` | `QColor::darker()` | Cleared |
+| `RibbonThemeHmiAmber` | `QMargins(2, 0, 2, 0)` | `QColor(90, 62, 20)` | `makeColorVibrant()` | Cleared |
+| `RibbonThemeBlueprint` | `QMargins(2, 0, 2, 0)` | `QColor(30, 74, 94)` | `makeColorVibrant()` | Cleared |
+| `RibbonThemeHighContrast` | `QMargins(0, 0, 0, 0)` | `QColor(255, 212, 0)` | `QColor::darker()` | Cleared |
+| `RibbonThemeDraftingPaper` | `QMargins(1, 0, 1, 0)` | `QColor(227, 213, 192)` | `QColor::darker()` | Cleared |
 | `RibbonThemeWindows7` | `QMargins(5, 0, 0, 0)` | Reset to default (empty list) | `makeColorVibrant()` | Cleared |
 | `RibbonThemeOffice2013` | `QMargins(5, 0, 0, 0)` | Reset to default (empty list) | `makeColorVibrant()` | `QColor(186, 201, 219)` |
 | `RibbonThemeOffice2016Blue` | `QMargins(5, 0, 0, 0)` | `QColor(18, 64, 120)` | `QColor::darker()` | Cleared |
@@ -249,9 +272,10 @@ After `setStyleSheet()` is called, `setRibbonTheme()` performs three programmati
 
 Key observations:
 - The modern family (Modern, Office2021, Dark, Dark2) uniformly uses `QMargins(4, 0, 4, 0)`, matching the 4px tab margin of `modern.qss`.
+- The industrial family uses `0/1/2px` tab margins, matching the square and dense tabs of `industrial.qss`.
 - Only `RibbonThemeOffice2013` sets a baseline color; all others clear it.
 - All three Office2016 variants (Blue, Green, Dark) use `QColor::darker()` as their highlight function.
-- The tables are centralized in core `SARibbonThemeData` (`src/core/SARibbonThemeData.cpp`) and shared by widgets and QML:
+- The descriptor table is centralized in core `SARibbonThemeData` (`src/core/SARibbonThemeData.cpp`) and shared by widgets and QML:
 
 ```cpp
 // Make colors more vibrant (used by Win7, Office2013, Dark, Dark2, Office2021Green/Dark)
@@ -303,30 +327,38 @@ SARibbonBar {
 }
 ```
 
-There are 4 template files. The modern family shares a single `modern.qss`, so structural polish lands once; the classic themes keep their period-specific look:
+There are 5 template files. The modern family shares a single `modern.qss`, the industrial family shares a single `industrial.qss`, so structural polish lands once; the classic themes keep their period-specific look:
 
 | Template File | Themes that use it |
 |---|---|
 | `modern.qss` | ModernLight, ModernDark, ModernBlue, Office2021Blue, Office2021Green, Office2021Dark, Dark, Dark2 |
+| `industrial.qss` | CadDark, CadLight, EngineeringLight, HmiAmber, Blueprint, HighContrast, DraftingPaper |
 | `office2016.qss` | Office2016Blue, Office2016Green, Office2016Dark |
 | `office2013.qss` | Office2013 |
 | `win7.qss` | Windows7 |
 
 ### Palettes
 
-Palettes are `.json` files located in `src/widgets/resource/palettes/` that define the color tokens used to fill `{{token}}` placeholders in templates. Each palette has three sections:
+Palettes are `.json` files located in `src/core/resource/palettes/` that define the color tokens used to fill `{{token}}` placeholders in templates. Each palette has three sections:
 
 - **`keyColors`** (required) — Primary design tokens: `accent`, `content-bg`, `text-color`, etc.
 - **`derived`** (optional) — Colors computed from key colors via lighten/darken rules, e.g. `accent-hover` derived from `accent` by `lighten(15)`
 - **`fixed`** (optional) — Absolute color values that don't depend on key colors
 
-There are 13 palette files, one per theme:
+There are 20 palette files, one per theme:
 
 | Palette File | Theme |
 |---|---|
 | `modern-light.json` | ModernLight |
 | `modern-dark.json` | ModernDark |
 | `modern-blue.json` | ModernBlue |
+| `cad-dark.json` | CadDark |
+| `cad-light.json` | CadLight |
+| `engineering-light.json` | EngineeringLight |
+| `hmi-amber.json` | HmiAmber |
+| `blueprint.json` | Blueprint |
+| `high-contrast.json` | HighContrast |
+| `drafting-paper.json` | DraftingPaper |
 | `office2016-blue.json` | Office2016Blue |
 | `office2016-green.json` | Office2016Green |
 | `office2016-dark.json` | Office2016Dark |
