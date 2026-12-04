@@ -55,6 +55,13 @@ enum class SARibbonTheme
     RibbonThemeModernLight,      ///< Modern light theme (Fluent-style neutral surfaces)
     RibbonThemeModernDark,       ///< Modern dark theme (Fluent-style neutral dark surfaces)
     RibbonThemeModernBlue,       ///< Modern blue theme (accent-colored title row, light content)
+    RibbonThemeCadDark,          ///< CAD-style graphite dark theme (industrial template)
+    RibbonThemeCadLight,         ///< CAD-style silver-blue light theme (industrial template)
+    RibbonThemeEngineeringLight, ///< Engineering toolstrip light theme (industrial template)
+    RibbonThemeHmiAmber,         ///< HMI/control-room dark theme with an amber accent (industrial template)
+    RibbonThemeBlueprint,        ///< Deep-navy blueprint dark theme (industrial template)
+    RibbonThemeHighContrast,     ///< Black/yellow high-contrast theme (industrial template)
+    RibbonThemeDraftingPaper,    ///< Warm drafting-paper light theme (industrial template)
     RibbonThemeUserDefine = 1000
 };
 Q_DECLARE_METATYPE(SARibbonTheme)

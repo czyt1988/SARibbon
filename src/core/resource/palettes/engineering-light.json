@@ -1,0 +1,64 @@
+{
+  "name": "Engineering Light",
+  "version": "1.0",
+  "isDark": false,
+
+  "keyColors": {
+    "accent":             "#ececec",
+    "accent-text":        "#1a1a1a",
+    "title-text":         "#1a1a1a",
+    "brand":              "#0072bd",
+    "brand-text":         "#ffffff",
+    "content-bg":         "#ffffff",
+    "text-color":         "#1a1a1a",
+    "bar-border":         "#d6d6d6",
+    "ribbon-text":        "#5a5a5a",
+    "separator":          "#d6d6d6",
+    "subtitle":           "#5a5a5a",
+    "panel-border":       "#d6d6d6",
+    "border-color":       "#d6d6d6",
+    "input-bg":           "#ffffff",
+    "input-border":       "#c8c8c8",
+    "input-focus":        "#0072bd",
+    "selection-bg":       "#cce4f5",
+    "menu-border":        "#cfcfcf",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#dcdcdc",
+    "sys-button-pressed": "#c8c8c8",
+    "titlebar-icon":      "#1a1a1a"
+  },
+
+  "derived": {
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 4  },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 8  },
+    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 4  },
+    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 8  },
+    "tab-accent-hover":   { "fn": "lighten", "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#0072bd",
+    "tab-bg":        "#ffffff",
+    "tab-text":      "#0072bd",
+    "radius":        "0px",
+    "border-width":  "1px",
+    "arrow-down":    ":/SARibbon/image/resource/ArrowDown.png",
+    "input-text":    "#1a1a1a",
+    "text-disabled": "#9a9a9a"
+  },
+
+  "comments": {
+    "accent":          "Neutral light-grey toolstrip chrome (MATLAB-like)",
+    "title-text":      "Dark text and glyphs on the light toolstrip",
+    "brand":           "MATLAB blue accent: selected tab text, checked buttons, focus",
+    "content-bg":      "Pure white work area",
+    "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
+    "tab-text":        "Selected tab text color",
+    "radius":          "Square corners for the engineering toolstrip",
+    "border-width":    "Border width token consumed by industrial.qss",
+    "arrow-down":      "Combo-box arrow asset (dark version for light surfaces)"
+  }
+}

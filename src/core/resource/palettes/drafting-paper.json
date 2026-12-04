@@ -1,0 +1,64 @@
+{
+  "name": "Drafting Paper",
+  "version": "1.0",
+  "isDark": false,
+
+  "keyColors": {
+    "accent":             "#e8e0d0",
+    "accent-text":        "#2b2a26",
+    "title-text":         "#2b2a26",
+    "brand":              "#8c3b2e",
+    "brand-text":         "#ffffff",
+    "content-bg":         "#f7f3e8",
+    "text-color":         "#2b2a26",
+    "bar-border":         "#d8cfbd",
+    "ribbon-text":        "#6b655a",
+    "separator":          "#d8cfbd",
+    "subtitle":           "#6b655a",
+    "panel-border":       "#d8cfbd",
+    "border-color":       "#d8cfbd",
+    "input-bg":           "#fffdf7",
+    "input-border":       "#cfc4b0",
+    "input-focus":        "#8c3b2e",
+    "selection-bg":       "#e8d5c8",
+    "menu-border":        "#d5cab8",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#ded5c4",
+    "sys-button-pressed": "#d0c5b2",
+    "titlebar-icon":      "#2b2a26"
+  },
+
+  "derived": {
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 4  },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 8  },
+    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 4  },
+    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 8  },
+    "tab-accent-hover":   { "fn": "lighten", "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#8c3b2e",
+    "tab-bg":        "#f7f3e8",
+    "tab-text":      "#8c3b2e",
+    "radius":        "1px",
+    "border-width":  "1px",
+    "arrow-down":    ":/SARibbon/image/resource/ArrowDown.png",
+    "input-text":    "#2b2a26",
+    "text-disabled": "#9a9286"
+  },
+
+  "comments": {
+    "accent":          "Warm drafting-paper header, the first warm light theme",
+    "title-text":      "Ink-dark text and glyphs on the warm header",
+    "brand":           "Oxide-red drafting accent: selected tab text, checked buttons, focus",
+    "content-bg":      "Cream paper work surface",
+    "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
+    "tab-text":        "Selected tab text color",
+    "radius":          "1px corner radius, nearly square like a drawing sheet",
+    "border-width":    "Border width token consumed by industrial.qss",
+    "arrow-down":      "Combo-box arrow asset (dark version for light surfaces)"
+  }
+}
