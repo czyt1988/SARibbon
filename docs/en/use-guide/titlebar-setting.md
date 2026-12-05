@@ -220,8 +220,10 @@ setFrameBorderColor(QColor(Qt::red)); // optional: custom color; pass an invalid
 
 - **Default off**: without setting anything, the window looks exactly like previous versions;
 - **Color resolution order**: custom `frameBorderColor` (if valid) → the current theme palette's `border-color` token → a fallback of the palette window color darkened;
-- **Theme synchronization**: when following the theme, switching themes triggers a repaint automatically;
-- **Visible range**: the left/right edges and the bottom edge are fully visible (drawn inside the main window's reserved content margins); the top edge is covered by the title bar (the ribbon), whose own boundary serves as the visual edge;
+- **Theme synchronization**: when following the theme, switching themes triggers a repaint (and the system border color is synced on Windows 11);
+- **Position**: the 1px border sits on the outermost pixels of the window (left/right/bottom are fully visible; the top overlaps the ribbon and is covered by it);
+- **No border when maximized/fullscreen**: the window touches the screen edges, where the line would be drawn right against them;
+- **Combined with the shadow (Windows 11)**: enabling the shadow makes the system draw its own 1px border; the same color is handed to the system through `DWMWA_BORDER_COLOR`, so the color and rounded corners are handled by the system and no double border appears;
 - **QWK path difference**: with QWindowKit enabled (`SARIBBON_USE_FRAMELESS_LIB=ON`) the window is handled by QWK's native frame mechanism and the self-drawn border may be covered by the system frame; prefer QWK's border capability on that path.
 
 Run the "window frame border" toggle in the **style** panel of the **other** tab in `example/MainWindowExample` to verify in real time.
@@ -260,13 +262,14 @@ setFrameShadowEnabled(true);  // effective on Windows (non-QWK path)
 
 | Platform / path | Shadow behavior |
 |-----------------|-----------------|
-| Windows (default path) | enabling turns on the DWM system shadow (implementation: adds `WS_THICKFRAME` + `DwmExtendFrameIntoClientArea`, with matching `WM_NCCALCSIZE`/`WM_NCACTIVATE` handling; the client area still covers the whole window) |
+| Windows (default path) | enabling turns on the DWM system shadow (implementation: adds `WS_THICKFRAME` + `DwmExtendFrameIntoClientArea`, with matching `WM_NCCALCSIZE`/`WM_NCACTIVATE` handling; the client area always equals the window rect, so no system border band is left over) |
 | Windows (QWindowKit path) | QWK provides its own shadow handling; `setFrameShadowEnabled` is a no-op |
 | macOS | the system provides shadows natively, nothing to set |
 | Linux | no universal solution (depends on the window manager) |
 
 ### Notes
 
-- **The system does not draw the shadow when the window is maximized** — this is Windows behavior, not a bug;
+- **No shadow when maximized/fullscreen**: Qt maximizes a frameless window by moving it to the work area, so the window itself is still an ordinary window and the system would draw the frame/shadow along the screen edges. `WS_THICKFRAME` is therefore dropped while maximized (and restored afterwards) and the system border color is hidden, letting the content truly fill the work area;
 - After enabling, the system resize cursors (at the window edges) are also provided by the system, coexisting with the original pure-Qt resizing;
+- The shadow and border do not change the client area: `QWidget::size()` / `geometry()` match the window rect;
 - Run the "window frame shadow" toggle in the **style** panel of the **other** tab in `example/MainWindowExample` to verify in real time.
