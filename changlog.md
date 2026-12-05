@@ -1,5 +1,11 @@
 # 版本更新记录(change log):
 
+## 2026-12-05 -> 2.10.1
+
+- 修复：开启 `setFrameShadowEnabled` 后 Windows 客户区被系统 frame 裁掉一圈、最大化时屏幕边缘仍留边框（感谢 @lonelyong，#166）。`WM_NCCALCSIZE` 不再转交 `DefWindowProc`，客户区始终等于窗口矩形；最大化/全屏时临时去掉 `WS_THICKFRAME` 并改用 `DWMWA_BORDER_COLOR` 隐藏系统边框色，内容铺满工作区，状态切换在 `changeEvent(WindowStateChange)` 中同步；1px 边框改为铺满窗口最外一圈像素，Win11 上交给系统绘制，与阴影叠加不再出现两圈边框，最大化/全屏不绘制；主题 `border-color` 解析结果增加缓存。新增 `SARibbonFrameShadowTest::testClientAreaCoversWholeWindow` 回归测试，中英文 titlebar-setting 文档同步更新。
+- 修复：单文件版最大化/还原按钮出现两套图形（感谢 @lonelyong，#167）。`tools/qrc_SARibbonResource_Datas.cpp` 是合并版内嵌资源快照，最后生成于 2026-09-06；此后资源已改为矢量图元方案，快照里旧 QSS 仍给系统按钮设置 `image: url(...Titlebar_*_Hover.svg)`，与现行 `qproperty-glyphColor` 代码绘制叠加后出现两套图形。已从 `SARibbonResource.qrc` 重新生成快照，合并版与源码构建的系统按钮条逐像素一致。
+- 构建：合并文件 `src/SARibbon.h` / `src/SARibbon.cpp` 已重新生成（版本宏刷新为 2.10.1）。
+
 ## 2026-12-02 -> 2.10.0
 
 - 修复：`MenuButtonPopup` 按钮上下两半的拼接缝与重复边框。`SARibbonToolButton::paintButton()` 此前对未悬停的那个分区再调用一次 `PE_PanelButtonTool` / `PE_PanelButtonBevel`，只传入该分区的子矩形，试图“擦除”悬停底色；而 `QStyleSheetStyle` 会把整份背景、边框和圆角都画进传入的 rect：悬停时上下/左右两块各自带一圈边框和圆角，接缝明显；`checked` 状态下两个分区各自绘制选中边框，鼠标移到任一分区时按钮内部会多出一圈边框；主题把常态背景设为 `transparent` 时无法靠重绘“擦除”悬停底色，文档此前被迫要求常态背景必须不透明。现在始终按一颗按钮绘制：`updateDrawRect()` 里缓存 `MenuButtonPopup` 的动作区与菜单区（大按钮＝上方图标区 / 下方整宽“文本+箭头”条带，小按钮＝“文本+图标”区 / 尾部整高箭头竖条，均按 RTL 镜像），悬停时把同一份整按钮尺寸的 `QStyleOption` 分别裁剪到两个区域绘制（悬停区带 `hover` 伪状态、另一区回到基础状态），外框与选中边框只绘制一份；按下、菜单弹出和键盘焦点一律整颗按钮绘制。命中区与绘制区共用同一份缓存矩形，顺带消除“看着高亮了却点出默认动作”的不一致。

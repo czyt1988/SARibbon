@@ -162,14 +162,14 @@
  * @def ribbon的数字版本 MAJ.MIN.{PAT}
  */
 #ifndef SA_RIBBON_BAR_VERSION_PAT
-#define SA_RIBBON_BAR_VERSION_PAT 0
+#define SA_RIBBON_BAR_VERSION_PAT 1
 #endif
 
 /**
  * @def 版本号（字符串）
  */
 #ifndef SARIBBON_VERSION
-#define SARIBBON_VERSION "2.10.0"
+#define SARIBBON_VERSION "2.10.1"
 #endif
 
 #endif // SARIBBONVERSIONINFO_H
@@ -6617,6 +6617,8 @@ protected:
 	SARibbonBar* createRibbonBar();
 	// Draw the optional 1px frame border when frameBorderEnabled is on
 	virtual void paintEvent(QPaintEvent* e) Q_DECL_OVERRIDE;
+	// Sync the native frame state and repaint when the window state changes
+	virtual void changeEvent(QEvent* e) Q_DECL_OVERRIDE;
 #if defined(Q_OS_WIN) && !SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
 	// Windows non-QWK path: return HTCAPTION for the title bar draggable area so that the
 	// system takes over title bar dragging and provides Aero Snap (half-screen/maximize)
