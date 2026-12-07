@@ -167,5 +167,7 @@ public:
     void applyGeometry(const QRect& rect) Q_DECL_OVERRIDE;
     QSize sizeHint() const Q_DECL_OVERRIDE;
     Qt::Orientations expandingDirections() const Q_DECL_OVERRIDE;
+    // Contract: content width ceiling of the expanding panel (forwards SARibbonPanel::maximumExpandedWidth, 0 = unlimited)
+    int maximumExpandedWidth() const Q_DECL_OVERRIDE;
 };
 #endif  // SARIBBONCATEGORYLAYOUT_H

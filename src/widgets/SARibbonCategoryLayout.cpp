@@ -1263,6 +1263,18 @@ void SARibbonCategoryLayoutItem::applyGeometry(const QRect& rect)
     setGeometry(rect);
 }
 
+// 契约实现——可扩展 panel 的内容宽度上限，直接转 SARibbonPanel::maximumExpandedWidth()
+// （0 表示不限宽；非 SARibbonPanel 的 item 按不限宽处理，保持既有“吃满剩余宽度”行为）
+int SARibbonCategoryLayoutItem::maximumExpandedWidth() const
+{
+    // Qt5 QLayoutItem::widget() is non-const (Qt6 adds a const overload)
+    QWidget* w = const_cast< SARibbonCategoryLayoutItem* >(this)->widget();
+    if (SARibbonPanel* p = qobject_cast< SARibbonPanel* >(w)) {
+        return p->maximumExpandedWidth();
+    }
+    return 0;
+}
+
 // plan-02 S6：双基类同名虚函数消歧（转 QWidgetItem 实现）
 QSize SARibbonCategoryLayoutItem::sizeHint() const
 {

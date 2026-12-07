@@ -95,6 +95,32 @@ Qt::Orientations SARibbonPanelItem::expandingDirections() const
 
 /**
  * \if ENGLISH
+ * @brief Contract maximumWidth: the wrapped widget's ceiling
+ * @details 2.x read item->widget()->maximumWidth() directly (QLayoutItem has no
+ * maximumWidth virtual); the contract must expose the same value, otherwise the engine
+ * sees "unlimited" and the expanding panel is stretched past what its content
+ * (e.g. a gallery with setMaximumWidth) can absorb.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 契约 maximumWidth：包裹控件的宽度上限
+ * @details 2.x 直接读 item->widget()->maximumWidth()（QLayoutItem 没有 maximumWidth 虚函数）；
+ * 契约必须暴露同一个值，否则引擎看到的是“不限宽”，可扩展 panel 会被拉伸到超出内容
+ * （如 setMaximumWidth 限宽的 gallery）能吸收的宽度。
+ * \endif
+ */
+int SARibbonPanelItem::maximumWidth() const
+{
+    // Qt5 QLayoutItem::widget() is non-const (Qt6 adds a const overload)
+    QWidget* w = const_cast< SARibbonPanelItem* >(this)->widget();
+    if (!w) {
+        return SARibbon::Core::SARibbonAbstractLayoutItem::UnlimitedWidth;
+    }
+    return w->maximumWidth();
+}
+
+/**
+ * \if ENGLISH
  * @brief Contract stretchFactor: forward to SARibbonGallery when the wrapped widget is one (plan-02 S5.1-1)
  * \endif
  *

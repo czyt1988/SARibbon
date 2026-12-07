@@ -2,6 +2,9 @@
 
 ## 2026-10-12 -> 未发布
 
+- 修复：可扩展面板（`SARibbonPanel::setExpanding()`，`addGallery()` 传入 `expanding=true` 时自动开启）会把 category 的剩余宽度整块吃掉，即使面板内容自身有宽度上限（例如 `SARibbonGallery::setMaximumWidth()`）。超出内容上限的宽度只能在面板内部变成空白，表现为「图库没多宽，面板却一直拉到窗口右边」。修复在 core 落位：`SARibbonPanelLayoutEngine` 新增 `Result::maximumExpandedWidth`（按列统计可扩展 item 的 `maximumWidth` 上限，任一可扩展列不受限时返回 0），`SARibbonAbstractCategoryItem` 新增 `maximumExpandedWidth()` 契约（0 表示不限宽），`SARibbonCategoryLayoutEngine` 分配扩展增量时按该上限截断，返回 0 时保持原有「吃满剩余宽度」行为；`SARibbonPanelItem` 补 `maximumWidth()` 覆写（此前契约默认值把控件上限藏成「不限宽」，既是本 bug 的一环，也让引擎的列宽上限失效）。该修复同步自 2.x 维护线的 `fix/expanding-panel-max-width`（基于 v2.9.9 的提交 dd5e887，已在 `dev-2.0` 落地）；
+- 测试：`tst_panelLayoutEngine` 新增引擎级用例（内容上限时 `maximumExpandedWidth` = 提示宽度 + 可增长量；不限宽时为 0；内容无法再扩展时等于提示宽度；category 引擎按上限截断）；widgets 回归 `SARibbonExpandingPanelWidthTest`（限宽画廊时面板不被过度拉伸且 ≥ 画廊宽度；画廊不限宽时面板仍吃满 category）。
+
 - 新增：七套工业风主题 `RibbonThemeCadDark` / `RibbonThemeCadLight` / `RibbonThemeEngineeringLight` / `RibbonThemeHmiAmber` / `RibbonThemeBlueprint` / `RibbonThemeHighContrast` / `RibbonThemeDraftingPaper`（`cad-dark` / `cad-light` / `engineering-light` / `hmi-amber` / `blueprint` / `high-contrast` / `drafting-paper` 七套调色板）：CAD 石墨/银蓝、MATLAB 风工程浅色、HMI 琥珀、深海军蓝、高对比与暖色绘图纸；共用新的 `industrial.qss`（直角、紧凑页签、选中页签填充并与内容区连成一体、深色下拉箭头）；
 - 变更：主题数据收敛为 `SARibbonThemeData` 内的一张 `ThemeDescriptor` 表（调色板/模板/明暗/页签边距/上下文色/高亮/基线一行描述），删除五张 map 与两个 switch；新增主题只需追加一行表项与一套调色板；
 - 修复：QML 模块 `saribbon_qml.qrc` 漏注册 `modern-light` / `modern-dark` / `modern-blue` 三套调色板，QML-only 应用切这三套主题时颜色加载不到；本次一并补齐并加入工业主题调色板；

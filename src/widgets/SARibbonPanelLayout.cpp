@@ -435,6 +435,40 @@ QSize SARibbonPanelLayout::sizeHint() const
 
 /**
  * \if ENGLISH
+ * @brief Calculates the maximum width this layout can use when the panel is expanding
+ *
+ * The expanding panel is stretched by @ref SARibbonCategoryLayout to the whole leftover
+ * space of the category. Layout content however may have its own width ceiling
+ * (`QWidget::maximumWidth()`), e.g. a gallery limited by @ref SARibbonGallery::setMaximumWidth.
+ * Width beyond that ceiling only becomes blank space inside the panel, so the category
+ * layout needs this value to know how much width the content can really absorb.
+ *
+ * @return Maximum usable width, or 0 when at least one expandable column is unlimited
+ *         (default `QWidget::maximumWidth()`), which keeps the legacy behavior
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 计算 panel 扩展时本布局最多能用到的宽度
+ *
+ * 可扩展 panel 的宽度会被 @ref SARibbonCategoryLayout 拉伸到 category 的全部剩余空间，
+ * 但布局内容自身可能有宽度上限（`QWidget::maximumWidth()`，例如用
+ * @ref SARibbonGallery::setMaximumWidth 限宽的 gallery）。超出上限的宽度只会在 panel
+ * 内部变成空白，因此 category 布局需要这个值来判断内容还能吸收多少宽度。
+ *
+ * @return 可用的最大宽度；只要有一个可扩展列不受限（`QWidget::maximumWidth()` 为默认值）
+ *         就返回 0，表示不限宽（保持既有行为）
+ * \endif
+ */
+int SARibbonPanelLayout::maximumExpandedWidth() const
+{
+    if (mDirty) {
+        const_cast< SARibbonPanelLayout* >(this)->updateGeomArray();
+    }
+    return mMaximumExpandedWidth;
+}
+
+/**
+ * \if ENGLISH
  * @brief Retrieves the SARibbonPanelItem associated with an action
  * @param action The action to query
  * @return The associated item, or nullptr if not found
@@ -859,6 +893,7 @@ void SARibbonPanelLayout::updateGeomArray(const QRect& setrect)
     mSizeHint               = r.sizeHint;
     mColumnCount            = r.columnCount;
     mLargeHeight            = r.largeHeight;
+    mMaximumExpandedWidth   = r.maximumExpandedWidth;
     // 本次大按钮高度是否来自一次有效尺寸的布局（2.9.7：大按钮 minW 不能基于无效几何推算）
     mHasLayoutGeometry      = (setrect.width() > 0 && setrect.height() > 0);
     mTitleLabelGeometry     = r.titleGeometry;
