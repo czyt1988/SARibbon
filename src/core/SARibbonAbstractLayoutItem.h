@@ -23,13 +23,15 @@ namespace Core
 class SA_RIBBON_CORE_EXPORT SARibbonAbstractLayoutItem
 {
 public:
+    // QWIDGETSIZE_MAX value (QtWidgets macro, core forbids the include)
+    static constexpr int UnlimitedWidth = 16777215;
     virtual ~SARibbonAbstractLayoutItem();
     // -- provided by the front end (engine inputs, pure virtual) --
     virtual QSize sizeHint() const = 0;
     virtual bool isHidden() const = 0;
     virtual Qt::Orientations expandingDirections() const = 0;
     // -- provided by the front end (defaults, override as needed) --
-    virtual int maximumWidth() const { return 16777215; }  // QWIDGETSIZE_MAX value (QtWidgets macro, core forbids the include)
+    virtual int maximumWidth() const { return UnlimitedWidth; }
     virtual int stretchFactor() const { return 0; }        // only the Gallery adapter overrides
     virtual QString debugName() const { return {}; }       // diagnostics name for golden-test dumps
     // -- implemented by the front end (engine output application) --
@@ -52,6 +54,9 @@ public:
     ~SARibbonAbstractCategoryItem() override;
     QRect resultSeparatorGeometry;      // corresponds to 2.x mWillSetSeparatorGeometry
     bool isSeparatorHidden = false;    // engine output, adapter hides/shows separatorWidget accordingly
+    // Maximum width the panel body can absorb when expanding, 0 means unlimited (2.x
+    // SARibbonPanel::maximumExpandedWidth; the adapter forwards it from the panel)
+    virtual int maximumExpandedWidth() const { return 0; }
 };
 
 }

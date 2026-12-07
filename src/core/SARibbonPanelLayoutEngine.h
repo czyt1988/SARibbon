@@ -60,6 +60,7 @@ public:
         int columnCount { 0 };
         int largeHeight { 0 };
         int totalWidth { 0 };
+        int maximumExpandedWidth { 0 };  ///< Content width ceiling in expanding mode, 0 = unlimited (2.x SARibbonPanelLayout::maximumExpandedWidth)
         QRect titleGeometry;
         QRect optionBtnGeometry;
     };
@@ -84,6 +85,10 @@ private:
     void recalcExpandGeomArray(QVector< SARibbonAbstractLayoutItem* >& items,
                                const QRect& setrect,
                                const Input& input);
+
+    // Per-column width ceiling of the content (moved from 2.x SARibbonPanelLayout::maximumExpandedWidth):
+    // sizeHintWidth plus what the expandable columns can still grow, 0 when any of them is unlimited
+    static int computeMaximumExpandedWidth(const QVector< SARibbonAbstractLayoutItem* >& items, int sizeHintWidth);
 
     QHash< const SARibbonAbstractLayoutItem*, QSize > mButtonSizeHintCache;
     int mButtonSizeHintCacheLargeHeight { -1 };

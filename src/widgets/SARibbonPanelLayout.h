@@ -116,6 +116,8 @@ public:
 
     // Check if word wrap is enabled
     bool isEnableWordWrap() const;
+    // Maximum width this layout can use when its panel expands, 0 means unlimited
+    int maximumExpandedWidth() const;
     // Maximum aspect ratio of buttons, this coefficient determines the maximum width of buttons
     qreal buttonMaximumAspectRatio() const;
     // Minimum width ratio of large buttons (relative to button height), this coefficient determines the minimum width of large buttons
@@ -181,6 +183,7 @@ private:
     QList< SARibbonPanelItem* > mItems;
     int mColumnCount { 0 };                       ///< 记录有多少列
     QSize mSizeHint;                              ///< sizeHint返回的尺寸
+    int mMaximumExpandedWidth { 0 };               ///< 扩展时内容能吸收的最大宽度，0 表示不限宽
     SARibbon::Core::SARibbonPanelLayoutEngine mPanelLayoutEngine;  // plan-02 S5 Step B: algorithm + sizeHint cache moved into the core engine
     QSize mSmallToolButtonIconSize { 22, 22 };    ///< 记录小按钮图标尺寸
     QSize mLargeToolButtonIconSize { 32, 32 };    ///< 记录大按钮图标尺寸

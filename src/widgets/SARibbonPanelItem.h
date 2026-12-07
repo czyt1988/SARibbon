@@ -56,6 +56,10 @@ public:
 	// the two base declarations (no unique final overrider otherwise), plan-02 S5.1-1
 	QSize sizeHint() const Q_DECL_OVERRIDE;
 	Qt::Orientations expandingDirections() const Q_DECL_OVERRIDE;
+	// Contract maximumWidth == wrapped widget's maximumWidth() (2.x item->widget()->maximumWidth()).
+	// Without the override the contract default (unlimited) would hide the widget's ceiling and
+	// defeat both the column cap in recalcExpandGeomArray and the expanding-panel width ceiling
+	int maximumWidth() const Q_DECL_OVERRIDE;
 	// Contract: Panel-side isHidden == action not visible (2.x isEmpty semantics, plan-02 S5.1-1)
 	bool isHidden() const Q_DECL_OVERRIDE;
 	// Contract: engine geometry application (widgets: QWidgetItem::setGeometry path)

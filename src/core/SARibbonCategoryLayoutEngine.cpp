@@ -104,7 +104,14 @@ SARibbonCategoryLayoutEngine::Result SARibbonCategoryLayoutEngine::layout(QVecto
         if (item->expandingDirections() & Qt::Horizontal) {
             // 可扩展，就把panel扩展到最大（2.x 经 SARibbonPanel::isExpanding 判定，
             // 经契约 expandingDirections 泛化——仅 widgets 适配器实现该语义）
-            panelSize.setWidth(panelSize.width() + expandWidth);
+            // 但内容可能有宽度上限（如限宽的 gallery），超过内容上限的部分只会在 panel
+            // 内部留白，所以增量要按内容能吸收的上限截断（maximumExpandedWidth() 返回 0
+            // 表示内容不受限，保持原有的“吃满剩余宽度”行为）
+            int extraWidth = expandWidth;
+            if (const int maximumWidth = item->maximumExpandedWidth()) {
+                extraWidth = qBound(0, maximumWidth - panelSize.width(), expandWidth);
+            }
+            panelSize.setWidth(panelSize.width() + extraWidth);
         }
         int w = panelSize.width();
 

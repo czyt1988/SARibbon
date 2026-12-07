@@ -417,7 +417,87 @@ SARibbonPanelLayoutEngine::Result SARibbonPanelLayoutEngine::layout(QVector< SAR
     int heightHint     = panelHeightHint(input.fontMetrics, input.rowCount, titleH);
     result.sizeHint    = QSize(totalWidth, heightHint);
     result.totalWidth  = totalWidth;
+    // 内容可用宽度上限（2.x SARibbonPanelLayout::maximumExpandedWidth 的移植）：category 布局
+    // 据此截断可扩展 panel 吃掉的剩余宽度，避免内容有宽度上限时 panel 内部留白
+    result.maximumExpandedWidth = computeMaximumExpandedWidth(items, result.sizeHint.width());
     return result;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Computes the maximum width this layout can use when its panel is expanding
+ *
+ * The expanding panel is stretched by @ref SARibbonCategoryLayoutEngine to the whole
+ * leftover space of the category. Layout content however may have its own width ceiling
+ * (`QWidget::maximumWidth()`, e.g. a gallery limited by @ref SARibbonGallery::setMaximumWidth).
+ * Width beyond that ceiling only becomes blank space inside the panel, so the category
+ * layout needs this value to know how much width the content can really absorb.
+ *
+ * @param items Items of the panel, their columnIndex must have been written by layout()
+ * @param sizeHintWidth Width of the layout sizeHint produced by the same layout() pass
+ * @return Maximum usable width, or 0 when at least one expandable column is unlimited
+ *         (default `QWidget::maximumWidth()`), which keeps the legacy behavior
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 计算 panel 扩展时本布局最多能用到的宽度
+ *
+ * 可扩展 panel 的宽度会被 @ref SARibbonCategoryLayoutEngine 拉伸到 category 的全部剩余空间，
+ * 但布局内容自身可能有宽度上限（`QWidget::maximumWidth()`，例如用
+ * @ref SARibbonGallery::setMaximumWidth 限宽的 gallery）。超出上限的宽度只会在 panel
+ * 内部变成空白，因此 category 布局需要这个值来判断内容还能吸收多少宽度。
+ *
+ * @param items panel 的 item，其 columnIndex 必须已由 layout() 写入
+ * @param sizeHintWidth 同一次 layout() 产生的布局 sizeHint 宽度
+ * @return 可用的最大宽度；只要有一个可扩展列不受限（`QWidget::maximumWidth()` 为默认值）
+ *         就返回 0，表示不限宽（保持既有行为）
+ * \endif
+ */
+int SARibbonPanelLayoutEngine::computeMaximumExpandedWidth(const QVector< SARibbonAbstractLayoutItem* >& items,
+                                                           int sizeHintWidth)
+{
+    // 按列汇总：提示布局下的列宽 + 该列内容能达到的最大宽度（与 recalcExpandGeomArray 同口径）
+    struct _columnLimit
+    {
+        int hintWidth { 0 };       ///< 该列在提示布局下的宽度
+        int maxWidth { 0 };        ///< 该列内容能达到的最大宽度
+        bool canExpand { false };  ///< 该列是否含可水平扩展的 item
+    };
+    QMap< int, _columnLimit > columns;
+    for (const SARibbonAbstractLayoutItem* item : items) {
+        if (item->isHidden() || item->columnIndex < 0) {
+            continue;
+        }
+        _columnLimit& c = columns[ item->columnIndex ];
+        // 列宽必须取稳定的 sizeHint：resultGeometry（2.x 的 itemWillSetGeometry）会被上一次重排
+        // 写成“扩展后”的宽度，用它当作提示宽度会让上限在两次布局之间来回抖动
+        // （扩展 → 上限变小 → 收回 → 再扩展）
+        c.hintWidth = qMax(c.hintWidth, item->sizeHint().width());
+        c.maxWidth  = qMax(c.maxWidth, item->maximumWidth());
+        if (item->expandingDirections() & Qt::Horizontal) {
+            c.canExpand = true;
+        }
+    }
+    if (columns.isEmpty()) {
+        return 0;
+    }
+    int extraWidth = 0;
+    for (const _columnLimit& c : columns) {
+        if (!c.canExpand) {
+            continue;
+        }
+        if (c.maxWidth >= SARibbonAbstractLayoutItem::UnlimitedWidth) {
+            // 有不受限的可扩展列：panel 想多宽就能多宽
+            return 0;
+        }
+        extraWidth += qMax(0, c.maxWidth - c.hintWidth);
+    }
+    if (extraWidth <= 0) {
+        // 内容无法再扩展，返回提示宽度，调用方据此不会再分配额外宽度
+        return sizeHintWidth;
+    }
+    // sizeHint 已含边距、间隔与标题占位，这里只叠加「列还能长多少」
+    return sizeHintWidth + extraWidth;
 }
 
 void SARibbonPanelLayoutEngine::recalcExpandGeomArray(QVector< SARibbonAbstractLayoutItem* >& items,

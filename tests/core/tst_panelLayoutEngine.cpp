@@ -25,11 +25,13 @@ public:
     QSize sizeHint() const override { return mHint; }
     bool isHidden() const override { return mHidden; }
     Qt::Orientations expandingDirections() const override { return mExp; }
+    int maximumWidth() const override { return mMaxWidth; }
     void applyGeometry(const QRect& rect) override { mApplied = rect; }
     QString debugName() const override { return mName; }
 
     QSize mHint;
     Qt::Orientations mExp;
+    int mMaxWidth = SARibbon::Core::SARibbonAbstractLayoutItem::UnlimitedWidth;
     bool mHidden = false;
     QString mName;
     QRect mApplied;
@@ -43,11 +45,14 @@ public:
     }
     QSize sizeHint() const override { return mPanelHint; }
     bool isHidden() const override { return mHidden; }
-    Qt::Orientations expandingDirections() const override { return Qt::Orientations(); }
+    Qt::Orientations expandingDirections() const override { return mExp; }
+    int maximumExpandedWidth() const override { return mMaxExpandedWidth; }
     void applyGeometry(const QRect& rect) override { mApplied = rect; }
     QString debugName() const override { return mName; }
 
     QSize mPanelHint;
+    Qt::Orientations mExp;
+    int mMaxExpandedWidth = 0;
     bool mHidden = false;
     QString mName;
     QRect mApplied;
@@ -85,6 +90,8 @@ class TestPanelLayoutEngine : public QObject
 private Q_SLOTS:
     void threeRowMixed();
     void hiddenItemSkipped();
+    void panelMaximumExpandedWidthCeiling();
+    void categoryExpandingPanelStopsAtContentCeiling();
     void categoryScrollFlagsAndClamp();
     void categoryLayoutKeepsScrollBaseWhenScrolling();
     void categoryLayoutResetsScrollBaseWhenContentFits();
@@ -158,6 +165,94 @@ void TestPanelLayoutEngine::hiddenItemSkipped()
     QCOMPARE(hidden->columnIndex, -1);
     QVERIFY(!hidden->resultGeometry.isValid());
     QCOMPARE(visible->rowIndex, 0);
+    qDeleteAll(items);
+}
+
+/**
+ * @brief Regression: the panel engine reports how wide its content can get (2.x
+ *        SARibbonPanelLayout::maximumExpandedWidth semantics)
+ * @details Zero when an expandable column is unlimited (keeps "eat all leftover width"),
+ *          sizeHint + growth when every expandable column has a ceiling, and the plain
+ *          sizeHint when the content cannot grow at all.
+ */
+void TestPanelLayoutEngine::panelMaximumExpandedWidthCeiling()
+{
+    using namespace SARibbon::Core;
+    SARibbonPanelLayoutEngine engine;
+    SARibbonPanelLayoutEngine::Input input;
+    input.rowCount        = 3;
+    input.showPanelTitle  = true;
+    input.hasTitleLabel   = true;
+    input.hasOptionAction = false;
+    input.isRTL           = false;
+    input.contentsMargins = QMargins(1, 1, 1, 1);
+    input.spacing         = 2;
+    input.titleTextWidth  = -1;
+    input.titleHeight     = 15;
+    input.titleSpace      = 2;
+
+    QVector< SARibbonAbstractLayoutItem* > items;
+    auto* item = new FakePanelItem(QSize(50, 100), SARibbonRowProportion::Large, Qt::Horizontal);
+    item->mMaxWidth = 400;
+    items << item;
+
+    auto r = engine.layout(items, QRect(0, 0, 200, 160), input);
+    // 单列且内容上限 400：可用宽度 = 布局提示宽度 + 该列还能增长的 350
+    QCOMPARE(r.maximumExpandedWidth, r.sizeHint.width() + (400 - 50));
+
+    // 内容不受限（契约默认值）：返回 0，调用方保持“吃满剩余宽度”
+    item->mMaxWidth = SARibbonAbstractLayoutItem::UnlimitedWidth;
+    r               = engine.layout(items, QRect(0, 0, 200, 160), input);
+    QCOMPARE(r.maximumExpandedWidth, 0);
+
+    // 上限等于提示宽度（内容无法再扩展）：返回布局提示宽度本身
+    item->mMaxWidth = 50;
+    r               = engine.layout(items, QRect(0, 0, 200, 160), input);
+    QCOMPARE(r.maximumExpandedWidth, r.sizeHint.width());
+
+    qDeleteAll(items);
+}
+
+/**
+ * @brief Regression: an expanding panel is not stretched past its content ceiling
+ * @details 2.x fix on the dev-2.0 line: SARibbonCategoryLayout truncated the expand share
+ *          by SARibbonPanel::maximumExpandedWidth(); the core category engine must apply
+ *          the same truncation through the contract (0 keeps the legacy full-stretch).
+ */
+void TestPanelLayoutEngine::categoryExpandingPanelStopsAtContentCeiling()
+{
+    using namespace SARibbon::Core;
+    SARibbonCategoryLayoutEngine engine;
+
+    auto* expanding = new FakeCategoryItem(200);
+    expanding->mExp = Qt::Horizontal;
+    expanding->mMaxExpandedWidth = 300;  // 内容最多用到 300
+    auto* fixed = new FakeCategoryItem(100);
+
+    QVector< SARibbonAbstractCategoryItem* > items;
+    items << expanding << fixed;
+
+    SARibbonCategoryLayoutEngine::Input input;
+    input.categoryWidth      = 1000;
+    input.height             = 90;
+    input.y                  = 0;
+    input.margins            = QMargins(1, 1, 1, 1);
+    input.alignment          = SARibbonAlignment::AlignLeft;
+    input.isRTL              = false;
+    input.xBase              = 0;
+    input.sizeHints          = collectFakeCategoryHints(items, input.margins);
+    input.sizeHints.canExpandingCount = 1;  // collectFakeCategoryHints 只收集尺寸，可扩展个数由适配器统计
+
+    auto r = engine.layout(items, input);
+    QCOMPARE(expanding->resultGeometry.width(), 300);
+    QCOMPARE(fixed->resultGeometry.width(), 100);
+
+    // 上限放宽到不限宽：恢复“吃满剩余宽度”
+    expanding->mMaxExpandedWidth = 0;
+    r                            = engine.layout(items, input);
+    const int expandWidth        = (input.categoryWidth - input.sizeHints.totalWidth) / 1;
+    QCOMPARE(expanding->resultGeometry.width(), 200 + expandWidth);
+
     qDeleteAll(items);
 }
 
