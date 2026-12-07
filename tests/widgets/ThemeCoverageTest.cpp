@@ -32,26 +32,15 @@ private:
 
 QList<SARibbonTheme> ThemeCoverageTest::allThemes() const
 {
-    return { SARibbonTheme::RibbonThemeOffice2013,
-             SARibbonTheme::RibbonThemeOffice2016Blue,
-             SARibbonTheme::RibbonThemeOffice2016Green,
-             SARibbonTheme::RibbonThemeOffice2016Dark,
-             SARibbonTheme::RibbonThemeOffice2021Blue,
-             SARibbonTheme::RibbonThemeOffice2021Green,
-             SARibbonTheme::RibbonThemeOffice2021Dark,
-             SARibbonTheme::RibbonThemeWindows7,
-             SARibbonTheme::RibbonThemeDark,
-             SARibbonTheme::RibbonThemeDark2,
-             SARibbonTheme::RibbonThemeModernLight,
-             SARibbonTheme::RibbonThemeModernDark,
-             SARibbonTheme::RibbonThemeModernBlue,
-             SARibbonTheme::RibbonThemeCadDark,
-             SARibbonTheme::RibbonThemeCadLight,
-             SARibbonTheme::RibbonThemeEngineeringLight,
-             SARibbonTheme::RibbonThemeHmiAmber,
-             SARibbonTheme::RibbonThemeBlueprint,
-             SARibbonTheme::RibbonThemeHighContrast,
-             SARibbonTheme::RibbonThemeDraftingPaper };
+    // Drive the coverage from the core family table: a theme added to any family
+    // is covered automatically, and a family that stops resolving its palettes
+    // fails here instead of silently disappearing from the list.
+    QList<SARibbonTheme> themes;
+    const QList<SARibbonThemeFamily> families = SARibbon::Core::SARibbonThemeData::families();
+    for (SARibbonThemeFamily family : families) {
+        themes += SARibbon::Core::SARibbonThemeData::themesOfFamily(family);
+    }
+    return themes;
 }
 
 QString ThemeCoverageTest::resourceDir() const
@@ -185,71 +174,33 @@ void ThemeCoverageTest::testAllThemesLoad()
 
 void ThemeCoverageTest::testSelectorCoverage()
 {
-    // For template-supported themes, load template QSS from filesystem and verify key selectors
-    QString rdir = resourceDir();
-    struct ThemeTemplatePair {
-        SARibbonTheme theme;
-        QString templateFile;
-        QString paletteFile;
-    };
-
-    QVector<ThemeTemplatePair> templatePairs = {
-        { SARibbonTheme::RibbonThemeOffice2016Blue,
-          "templates/office2016.qss", "palettes/office2016-blue.json" },
-        { SARibbonTheme::RibbonThemeOffice2016Green,
-          "templates/office2016.qss", "palettes/office2016-green.json" },
-        { SARibbonTheme::RibbonThemeOffice2016Dark,
-          "templates/office2016.qss", "palettes/office2016-dark.json" },
-        { SARibbonTheme::RibbonThemeOffice2021Blue,
-          "templates/modern.qss", "palettes/office2021-blue.json" },
-        { SARibbonTheme::RibbonThemeOffice2021Green,
-          "templates/modern.qss", "palettes/office2021-green.json" },
-        { SARibbonTheme::RibbonThemeOffice2021Dark,
-          "templates/modern.qss", "palettes/office2021-dark.json" },
-        { SARibbonTheme::RibbonThemeDark,
-          "templates/modern.qss", "palettes/dark-default.json" },
-        { SARibbonTheme::RibbonThemeDark2,
-          "templates/modern.qss", "palettes/dark2-default.json" },
-        { SARibbonTheme::RibbonThemeModernLight,
-          "templates/modern.qss", "palettes/modern-light.json" },
-        { SARibbonTheme::RibbonThemeModernDark,
-          "templates/modern.qss", "palettes/modern-dark.json" },
-        { SARibbonTheme::RibbonThemeModernBlue,
-          "templates/modern.qss", "palettes/modern-blue.json" },
-        { SARibbonTheme::RibbonThemeCadDark,
-          "templates/industrial.qss", "palettes/cad-dark.json" },
-        { SARibbonTheme::RibbonThemeCadLight,
-          "templates/industrial.qss", "palettes/cad-light.json" },
-        { SARibbonTheme::RibbonThemeEngineeringLight,
-          "templates/industrial.qss", "palettes/engineering-light.json" },
-        { SARibbonTheme::RibbonThemeHmiAmber,
-          "templates/industrial.qss", "palettes/hmi-amber.json" },
-        { SARibbonTheme::RibbonThemeBlueprint,
-          "templates/industrial.qss", "palettes/blueprint.json" },
-        { SARibbonTheme::RibbonThemeHighContrast,
-          "templates/industrial.qss", "palettes/high-contrast.json" },
-        { SARibbonTheme::RibbonThemeDraftingPaper,
-          "templates/industrial.qss", "palettes/drafting-paper.json" },
-    };
-
-    for (const auto& pair : templatePairs) {
-        QString templatePath = rdir + "/" + pair.templateFile;
+    // Resolve every theme's template/palette through the same core mapping the
+    // runtime uses, then load the file from the source tree. This keeps the test
+    // honest when a palette or template is renamed: no second hand-written map.
+    const QString rdir    = resourceDir();
+    const QString prefix  = QStringLiteral(":/SARibbonTheme/resource/");
+    const QList<SARibbonTheme> themes = allThemes();
+    for (SARibbonTheme theme : themes) {
+        const QString templateRel = SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme).mid(prefix.size());
+        QVERIFY2(!templateRel.isEmpty(),
+                 QString("No template path for theme %1").arg(static_cast<int>(theme)).toUtf8().constData());
+        const QString templatePath = rdir + "/" + templateRel;
         QFile templateFile(templatePath);
         QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
                  QString("Failed to open template for theme %1: %2")
-                     .arg(static_cast<int>(pair.theme))
+                     .arg(static_cast<int>(theme))
                      .arg(templatePath).toUtf8().constData());
 
         QString templateQss = QString::fromUtf8(templateFile.readAll());
         QVERIFY2(!templateQss.isEmpty(),
                  QString("Template should not be empty for theme %1")
-                     .arg(static_cast<int>(pair.theme)).toUtf8().constData());
+                     .arg(static_cast<int>(theme)).toUtf8().constData());
 
         // Verify key selectors exist in the template QSS
         for (const auto& selector : keySelectors()) {
             QVERIFY2(templateQss.contains(selector),
                      QString("Theme %1 missing selector: %2")
-                         .arg(static_cast<int>(pair.theme))
+                         .arg(static_cast<int>(theme))
                          .arg(selector).toUtf8().constData());
         }
     }
@@ -308,11 +259,14 @@ void ThemeCoverageTest::testAllThemeContrast()
 
         const QColor barBg = extractBackgroundColor(qss, QStringLiteral("SARibbonBar"));
         const QColor barFg = extractForegroundColor(qss, QStringLiteral("SARibbonBar"));
-        // The 4.5:1 gate is the contract for the industrial family; some legacy
-        // Office palettes predate it and are intentionally left untouched.
-        const bool industrial = (theme >= SARibbonTheme::RibbonThemeCadDark)
-                                && (theme <= SARibbonTheme::RibbonThemeDraftingPaper);
-        if (industrial && barBg.isValid() && barFg.isValid()) {
+        // The 4.5:1 gate is the contract for the modern families (Modern,
+        // Engineering, High Contrast, Classic, Tonal). The legacy Office and
+        // Windows 7 palettes predate it and are intentionally left untouched.
+        const SARibbonThemeFamily family = SARibbon::Core::SARibbonThemeData::themeFamily(theme);
+        const bool modernFamilies = (family != SARibbonThemeFamily::Windows7)
+                                    && (family != SARibbonThemeFamily::Office2013)
+                                    && (family != SARibbonThemeFamily::Office2016);
+        if (modernFamilies && barBg.isValid() && barFg.isValid()) {
             const double ratio = contrastRatio(barFg, barBg);
             QVERIFY2(ratio >= 4.5,
                      QString("Theme %1 header contrast %2 is below 4.5:1")
@@ -324,7 +278,7 @@ void ThemeCoverageTest::testAllThemeContrast()
 
         const QColor categoryBg = extractBackgroundColor(qss, QStringLiteral("SARibbonCategory"));
         const QColor toolFg     = extractForegroundColor(qss, QStringLiteral("SARibbonToolButton"));
-        if (industrial && categoryBg.isValid() && toolFg.isValid()) {
+        if (modernFamilies && categoryBg.isValid() && toolFg.isValid()) {
             const double ratio = contrastRatio(toolFg, categoryBg);
             QVERIFY2(ratio >= 4.5,
                      QString("Theme %1 panel text contrast %2 is below 4.5:1")

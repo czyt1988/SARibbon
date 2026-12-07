@@ -58,7 +58,7 @@
     "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
     "tab-text":        "Selected tab text color",
     "radius":          "Square corners for the engineering toolstrip",
-    "border-width":    "Border width token consumed by industrial.qss",
+    "border-width":    "Border width token consumed by engineering.qss",
     "arrow-down":      "Combo-box arrow asset (dark version for light surfaces)"
   }
 }

@@ -32,6 +32,8 @@
   },
 
   "fixed": {
+    "tab-bg": "#f1f1f1",
+    "tab-text": "#333333",
     "white":         "#ffffff",
     "black":         "#000000",
     "bar-border":    "#707070",

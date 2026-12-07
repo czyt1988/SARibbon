@@ -39,26 +39,29 @@ struct ThemeEntry {
 };
 
 static const ThemeEntry s_builtinThemes[] = {
-    { SARibbonTheme::RibbonThemeModernLight,      "Modern Light",      ":/SARibbonTheme/resource/palettes/modern-light.json" },
-    { SARibbonTheme::RibbonThemeModernDark,       "Modern Dark",       ":/SARibbonTheme/resource/palettes/modern-dark.json" },
-    { SARibbonTheme::RibbonThemeModernBlue,       "Modern Blue",       ":/SARibbonTheme/resource/palettes/modern-blue.json" },
-    { SARibbonTheme::RibbonThemeCadDark,          "CAD Dark",          ":/SARibbonTheme/resource/palettes/cad-dark.json" },
-    { SARibbonTheme::RibbonThemeCadLight,         "CAD Light",         ":/SARibbonTheme/resource/palettes/cad-light.json" },
-    { SARibbonTheme::RibbonThemeEngineeringLight, "Engineering Light", ":/SARibbonTheme/resource/palettes/engineering-light.json" },
-    { SARibbonTheme::RibbonThemeHmiAmber,         "HMI Amber",         ":/SARibbonTheme/resource/palettes/hmi-amber.json" },
-    { SARibbonTheme::RibbonThemeBlueprint,        "Blueprint",         ":/SARibbonTheme/resource/palettes/blueprint.json" },
-    { SARibbonTheme::RibbonThemeHighContrast,     "High Contrast",     ":/SARibbonTheme/resource/palettes/high-contrast.json" },
-    { SARibbonTheme::RibbonThemeDraftingPaper,    "Drafting Paper",    ":/SARibbonTheme/resource/palettes/drafting-paper.json" },
-    { SARibbonTheme::RibbonThemeWindows7,         "Windows 7",         ":/SARibbonTheme/resource/palettes/win7-default.json" },
-    { SARibbonTheme::RibbonThemeOffice2013,       "Office 2013",       ":/SARibbonTheme/resource/palettes/office2013-default.json" },
-    { SARibbonTheme::RibbonThemeOffice2016Blue,  "Office 2016 Blue",  ":/SARibbonTheme/resource/palettes/office2016-blue.json" },
-    { SARibbonTheme::RibbonThemeOffice2016Green, "Office 2016 Green", ":/SARibbonTheme/resource/palettes/office2016-green.json" },
-    { SARibbonTheme::RibbonThemeOffice2016Dark,  "Office 2016 Dark",  ":/SARibbonTheme/resource/palettes/office2016-dark.json" },
-    { SARibbonTheme::RibbonThemeOffice2021Blue,  "Office 2021 Blue",  ":/SARibbonTheme/resource/palettes/office2021-blue.json" },
-    { SARibbonTheme::RibbonThemeOffice2021Green, "Office 2021 Green", ":/SARibbonTheme/resource/palettes/office2021-green.json" },
-    { SARibbonTheme::RibbonThemeOffice2021Dark,  "Office 2021 Dark",  ":/SARibbonTheme/resource/palettes/office2021-dark.json" },
-    { SARibbonTheme::RibbonThemeDark,            "Dark",              ":/SARibbonTheme/resource/palettes/dark-default.json" },
-    { SARibbonTheme::RibbonThemeDark2,           "Dark2",             ":/SARibbonTheme/resource/palettes/dark2-default.json" },
+    { SARibbonTheme::RibbonThemeModernLight,          "Modern Light",          ":/SARibbonTheme/resource/palettes/modern-light.json" },
+    { SARibbonTheme::RibbonThemeModernBlue,           "Modern Blue",           ":/SARibbonTheme/resource/palettes/modern-blue.json" },
+    { SARibbonTheme::RibbonThemeModernGreen,          "Modern Green",          ":/SARibbonTheme/resource/palettes/modern-green.json" },
+    { SARibbonTheme::RibbonThemeModernDark,           "Modern Dark",           ":/SARibbonTheme/resource/palettes/modern-dark.json" },
+    { SARibbonTheme::RibbonThemeModernMidnight,       "Modern Midnight",       ":/SARibbonTheme/resource/palettes/modern-midnight.json" },
+    { SARibbonTheme::RibbonThemeEngineeringLight,     "Engineering Light",     ":/SARibbonTheme/resource/palettes/engineering-light.json" },
+    { SARibbonTheme::RibbonThemeEngineeringDark,      "Engineering Dark",      ":/SARibbonTheme/resource/palettes/engineering-dark.json" },
+    { SARibbonTheme::RibbonThemeEngineeringSilver,    "Engineering Silver",    ":/SARibbonTheme/resource/palettes/engineering-silver.json" },
+    { SARibbonTheme::RibbonThemeEngineeringAmber,     "Engineering Amber",     ":/SARibbonTheme/resource/palettes/engineering-amber.json" },
+    { SARibbonTheme::RibbonThemeEngineeringBlueprint, "Engineering Blueprint", ":/SARibbonTheme/resource/palettes/engineering-blueprint.json" },
+    { SARibbonTheme::RibbonThemeEngineeringDrafting,  "Engineering Drafting",  ":/SARibbonTheme/resource/palettes/engineering-drafting.json" },
+    { SARibbonTheme::RibbonThemeHighContrastYellow,   "High Contrast Yellow",  ":/SARibbonTheme/resource/palettes/high-contrast-yellow.json" },
+    { SARibbonTheme::RibbonThemeHighContrastCyan,     "High Contrast Cyan",    ":/SARibbonTheme/resource/palettes/high-contrast-cyan.json" },
+    { SARibbonTheme::RibbonThemeHighContrastWhite,    "High Contrast White",   ":/SARibbonTheme/resource/palettes/high-contrast-white.json" },
+    { SARibbonTheme::RibbonThemeWindows7Aero,         "Windows 7 Aero",        ":/SARibbonTheme/resource/palettes/win7-aero.json" },
+    { SARibbonTheme::RibbonThemeOffice2013White,      "Office 2013 White",     ":/SARibbonTheme/resource/palettes/office2013-white.json" },
+    { SARibbonTheme::RibbonThemeOffice2016Blue,       "Office 2016 Blue",      ":/SARibbonTheme/resource/palettes/office2016-blue.json" },
+    { SARibbonTheme::RibbonThemeOffice2016Green,      "Office 2016 Green",     ":/SARibbonTheme/resource/palettes/office2016-green.json" },
+    { SARibbonTheme::RibbonThemeOffice2016Dark,       "Office 2016 Dark",      ":/SARibbonTheme/resource/palettes/office2016-dark.json" },
+    { SARibbonTheme::RibbonThemeClassicBlue,          "Classic Blue",          ":/SARibbonTheme/resource/palettes/classic-blue.json" },
+    { SARibbonTheme::RibbonThemeClassicSilver,        "Classic Silver",        ":/SARibbonTheme/resource/palettes/classic-silver.json" },
+    { SARibbonTheme::RibbonThemeTonalLight,           "Tonal Light",           ":/SARibbonTheme/resource/palettes/tonal-light.json" },
+    { SARibbonTheme::RibbonThemeTonalDark,            "Tonal Dark",            ":/SARibbonTheme/resource/palettes/tonal-dark.json" },
 };
 static constexpr int s_builtinThemesCount = sizeof(s_builtinThemes) / sizeof(s_builtinThemes[0]);
 
@@ -151,7 +154,7 @@ MainWindow::MainWindow(QWidget* parent)
     , m_builtinQssEdit(nullptr)
     , m_customJsonEdit(nullptr)
     , m_customQssEdit(nullptr)
-    , m_currentBaseTheme(SARibbonTheme::RibbonThemeOffice2021Blue)
+    , m_currentBaseTheme(SARibbonTheme::RibbonThemeModernLight)
     , m_contextCategory(nullptr)
 {
     setWindowTitle(tr("Theme Designer Example"));

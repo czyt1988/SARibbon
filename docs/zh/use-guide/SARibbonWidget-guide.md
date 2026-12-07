@@ -70,7 +70,7 @@ Q_PROPERTY(SARibbonTheme ribbonTheme READ ribbonTheme WRITE setRibbonTheme)
 
 | 属性名 | 类型 | 访问器 | 说明 |
 |--------|------|--------|------|
-| `ribbonTheme` | `SARibbonTheme` | `ribbonTheme()` / `setRibbonTheme()` | Ribbon 主题（支持 20 种内置主题） |
+| `ribbonTheme` | `SARibbonTheme` | `ribbonTheme()` / `setRibbonTheme()` | Ribbon 主题（支持 8 个系列 23 套内置主题） |
 
 ### 关键方法
 
@@ -340,7 +340,7 @@ SARibbonWidget::MyRibbonWidget(QWidget* parent) : SARibbonWidget(parent)
 
     // 延迟设置主题确保完全生效
     QTimer::singleShot(0, this, [this]() {
-        setRibbonTheme(SARibbonTheme::RibbonThemeDark);
+        setRibbonTheme(SARibbonTheme::RibbonThemeModernDark);
     });
 }
 ```

@@ -7,6 +7,6 @@ int main()
 {
     SARibbon::Core::SARibbonMetrics m;
     m.setStylePixelMetrics(0, 0, 0, 0);
-    SARibbonTheme theme = SARibbonTheme::RibbonThemeDark;
-    return (theme == SARibbonTheme::RibbonThemeDark) ? 0 : 1;
+    SARibbonTheme theme = SARibbonTheme::RibbonThemeModernDark;
+    return (theme == SARibbonTheme::RibbonThemeModernDark) ? 0 : 1;
 }

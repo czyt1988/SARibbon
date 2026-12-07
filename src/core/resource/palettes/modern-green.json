@@ -1,13 +1,13 @@
 {
-  "name": "Office 2021 Blue",
+  "name": "Modern Green",
   "version": "2.0",
   "isDark": false,
 
   "keyColors": {
-    "accent":             "#e5e3e5",
+    "accent":             "#eef4ea",
     "accent-text":        "#242424",
     "title-text":         "#242424",
-    "brand":              "#2760a7",
+    "brand":              "#2f7a33",
     "brand-text":         "#ffffff",
     "content-bg":         "#ffffff",
     "text-color":         "#242424",
@@ -19,8 +19,8 @@
     "border-color":       "#e3e5e8",
     "input-bg":           "#ffffff",
     "input-border":       "#d1d5db",
-    "input-focus":        "#2760a7",
-    "selection-bg":       "#cfe4fa",
+    "input-focus":        "#2f7a33",
+    "selection-bg":       "#cfe8cf",
     "menu-border":        "#d9dce1",
     "close-bg":           "#c42b1c",
     "close-bg-pressed":   "#e81123",
@@ -40,22 +40,19 @@
   "fixed": {
     "white":         "#ffffff",
     "black":         "#000000",
-    "tab-accent":    "#2760a7",
+    "tab-accent":    "#2f7a33",
     "input-text":    "#242424",
     "text-disabled": "#9aa0a6"
   },
 
   "comments": {
-    "accent":          "Title and tab row background (the ribbon header)",
+    "accent":          "Title and tab row background (green-tinted header)",
     "title-text":      "Text and icon color on the ribbon header",
     "brand":           "Brand accent: selected tab, underline, checked buttons, focus",
-    "brand-text":      "Text on top of the brand accent",
     "content-bg":      "Category/Panel/ToolButton/Gallery/Menu background",
     "content-hover-bg":"Hover state for buttons, scroll buttons, menu items",
-    "content-pressed-bg":"Pressed/checked state for tool buttons, menu items",
     "text-color":      "Primary text color",
-    "tab-accent":      "Tab selected text color and underline",
-    "tab-accent-hover":"Tab hover underline, derived from brand",
+    "tab-accent":      "Tab selected text color and underline (green theme)",
     "titlebar-icon":   "Window system button glyph color"
   }
 }

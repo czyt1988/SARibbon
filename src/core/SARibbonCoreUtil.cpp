@@ -257,7 +257,7 @@ static bool& systemDarkModeAutoSwitchFlag()
  * @brief Enable or disable automatic theme switching by system dark mode
  * @details SARibbonMainWindow and SARibbonWidget check the operating system color scheme
  * during construction: when the system is in dark mode and the theme is still the default
- * RibbonThemeOffice2021Blue, the theme is automatically switched to RibbonThemeDark.
+ * RibbonThemeModernLight, the theme is automatically switched to RibbonThemeModernDark.
  * Call this function with @c false before constructing the window to keep the default
  * theme regardless of the system color scheme.
  * @param on true to enable the automatic switching (default), false to disable it
@@ -267,9 +267,9 @@ static bool& systemDarkModeAutoSwitchFlag()
  * \if CHINESE
  * @brief 开启或关闭系统暗色模式触发的自动主题切换
  * @details SARibbonMainWindow 和 SARibbonWidget 在构造时会检测操作系统的颜色模式：
- * 当系统处于暗色模式且主题仍为默认的 RibbonThemeOffice2021Blue 时，会自动把主题切换为
- * RibbonThemeDark。若不希望此行为，可在构造窗口之前调用本函数并传入 @c false，
- * 此后无论系统处于何种颜色模式，默认主题都保持 RibbonThemeOffice2021Blue 不变。
+ * 当系统处于暗色模式且主题仍为默认的 RibbonThemeModernLight 时，会自动把主题切换为
+ * RibbonThemeModernDark。若不希望此行为，可在构造窗口之前调用本函数并传入 @c false，
+ * 此后无论系统处于何种颜色模式，默认主题都保持 RibbonThemeModernLight 不变。
  * @param on true 开启自动切换（默认），false 关闭自动切换
  * @sa isEnableSystemDarkModeAutoSwitch()
  * \endif

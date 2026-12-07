@@ -57,13 +57,42 @@ public:
     SARibbonThemePalette palette() const;
     void setPalette(const SARibbonThemePalette& palette);
 
-    // ---- Static theme data tables (moved verbatim from SARibbonThemeManager.cpp) ----
+    // ---- Family model -------------------------------------------------------
+
+    // The default theme of the library (Modern Light)
+    static SARibbonTheme defaultTheme();
+
+    // All built-in families in presentation order
+    static QList< SARibbonThemeFamily > families();
+
+    // Family of a built-in theme; user-defined themes report Modern
+    static SARibbonThemeFamily themeFamily(SARibbonTheme theme);
+
+    // English family name, suitable as a fallback when no translation is loaded
+    static QString familyDisplayName(SARibbonThemeFamily family);
+
+    // English theme name, suitable as a fallback when no translation is loaded
+    static QString themeDisplayName(SARibbonTheme theme);
+
+    // Themes of a family in presentation order
+    static QList< SARibbonTheme > themesOfFamily(SARibbonThemeFamily family);
+
+    // Default variant of a family (the first one in presentation order)
+    static SARibbonTheme defaultThemeOfFamily(SARibbonThemeFamily family);
+
+    // Whether the theme is one of the built-in themes
+    static bool isBuiltInTheme(SARibbonTheme theme);
+
+    // ---- Static theme data tables ----
 
     // Built-in palette resource path of a theme (empty for RibbonThemeUserDefine)
     static QString themePalettePath(SARibbonTheme theme);
 
     // Built-in QSS template resource path of a theme (empty for RibbonThemeUserDefine)
     static QString themeTemplatePath(SARibbonTheme theme);
+
+    // Selected-tab indicator painted by the tab bar (None for legacy families)
+    static SARibbonTabIndicator themeTabIndicator(SARibbonTheme theme);
 
     // Whether a built-in theme is a dark theme
     static bool isDarkTheme(SARibbonTheme theme);
@@ -88,7 +117,7 @@ Q_SIGNALS:
     void paletteChanged();
 
 private:
-    SARibbonTheme mTheme     = SARibbonTheme::RibbonThemeOffice2021Blue;
+    SARibbonTheme mTheme     = SARibbonTheme::RibbonThemeModernLight;
     SARibbonThemePalette mPalette;
 };
 

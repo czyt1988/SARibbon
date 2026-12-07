@@ -2,7 +2,7 @@ import QtQuick 2.12
 import QtQuick.Controls 2.12
 import SARibbon 3.0
 
-// RibbonBar default visual leaf: office-2021 flavored. Geometry authority
+// RibbonBar default visual leaf: modern flavored. Geometry authority
 // stays in the C++ host — the leaf only renders what barCpp publishes
 // (categoryRowY / applicationButtonRect) and the accent/content zones.
 // Colors via RibbonTheme tokens only (plan-04 S3 theme rule).
@@ -69,7 +69,7 @@ Rectangle {
     anchors.fill: parent
     color: RibbonTheme.accent
 
-    // category content zone below the tab row (office-2021: content-bg).
+    // category content zone below the tab row (modern: content-bg).
     // In the collapsed-mode preview the zone extends past the bar's (and this
     // leaf's) bottom edge by the preview height the host publishes — the bar
     // does not clip, and the raised bar z keeps it above the central content
@@ -196,7 +196,7 @@ Rectangle {
     }
 
     // application button (widgets: vertically expanding, spans title+tab row;
-    // office-2021: transparent, radius 2, hover/pressed 5px bottom underline)
+    // modern: transparent, radius 2, hover/pressed 5px bottom underline)
     Item {
         objectName: "appButtonArea"
         visible: root.appRect.width > 0

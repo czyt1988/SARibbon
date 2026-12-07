@@ -1,5 +1,5 @@
 {
-  "name": "CAD Light",
+  "name": "Engineering Silver",
   "version": "1.0",
   "isDark": false,
 
@@ -57,8 +57,8 @@
     "content-bg":      "Light-grey workbench surface (not pure white)",
     "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
     "tab-text":        "Selected tab text color",
-    "radius":          "Corner radius token consumed by industrial.qss",
-    "border-width":    "Border width token consumed by industrial.qss",
+    "radius":          "Corner radius token consumed by engineering.qss",
+    "border-width":    "Border width token consumed by engineering.qss",
     "arrow-down":      "Combo-box arrow asset (dark version for light surfaces)"
   }
 }

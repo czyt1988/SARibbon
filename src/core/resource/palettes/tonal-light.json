@@ -1,0 +1,54 @@
+{
+  "name": "Tonal Light",
+  "version": "1.0",
+  "isDark": false,
+
+  "keyColors": {
+    "accent":             "#6750a4",
+    "accent-text":        "#ffffff",
+    "title-text":         "#ffffff",
+    "brand":              "#6750a4",
+    "brand-text":         "#ffffff",
+    "content-bg":         "#fef7ff",
+    "text-color":         "#1d1b20",
+    "subtitle":           "#49454f",
+    "separator":          "#e7e0ec",
+    "border-color":       "#cac4d0",
+    "input-bg":           "#f3edf7",
+    "input-border":       "#79747e",
+    "input-focus":        "#6750a4",
+    "selection-bg":       "#e8def8",
+    "menu-border":        "#cac4d0",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#7a65b5",
+    "sys-button-pressed": "#5b478f",
+    "titlebar-icon":      "#ffffff"
+  },
+
+  "derived": {
+    "accent-hover":       { "fn": "lighten", "base": "accent",      "amount": 8  },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 10 },
+    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 6  },
+    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 12 },
+    "tab-accent-hover":   { "fn": "lighten", "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#ffffff",
+    "input-text":    "#1d1b20",
+    "text-disabled": "#9a939f"
+  },
+
+  "comments": {
+    "accent":          "Primary-container header (Material tonal palette)",
+    "title-text":      "White text and glyphs on the primary header",
+    "brand":           "Primary accent used only as a tint or focus ring",
+    "content-bg":      "Tonal surface; panels and buttons float on it without outlines",
+    "tab-accent":      "Selected tab text; the white pill indicator is painted by SARibbonTabBar",
+    "content-hover-bg":"Hover state derived from the surface (darken on light)",
+    "titlebar-icon":   "Window system button glyph color"
+  }
+}

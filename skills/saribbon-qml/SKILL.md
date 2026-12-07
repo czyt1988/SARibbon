@@ -229,8 +229,8 @@ two-way.
 ```js
 function applyBridgeTheme() {
     RibbonTheme.currentTheme = appTheme.variant === "dark"
-            ? Ribbon.RibbonThemeOffice2021Dark
-            : Ribbon.RibbonThemeOffice2021Blue
+            ? Ribbon.RibbonThemeModernDark
+            : Ribbon.RibbonThemeModernLight
     RibbonTheme.setAccentColor(appTheme.chromeBg)   // ← chrome, not accent!
     RibbonTheme.setContentBgColor(appTheme.surfaceBg)
     RibbonTheme.setTextColor(appTheme.textPrimary)

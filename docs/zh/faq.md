@@ -81,7 +81,7 @@ void MainWindow::initRibbon(){
 
 ```cpp
 QTimer::singleShot(0, this, [ this ]() { 
-    this->setRibbonTheme(SARibbonTheme::RibbonThemeDark); 
+    this->setRibbonTheme(SARibbonTheme::RibbonThemeModernDark);
     });
 ```
 
@@ -197,7 +197,7 @@ SARibbonBar_amalgamate
 
 ## 8、如何关闭系统暗色模式下的自动主题切换
 
-`SARibbonMainWindow` 和 `SARibbonWidget` 构造时会检测操作系统的颜色模式：若系统处于暗色模式且当前主题为默认的 `RibbonThemeOffice2021Blue`，会自动切换为 `RibbonThemeDark`。
+`SARibbonMainWindow` 和 `SARibbonWidget` 构造时会检测操作系统的颜色模式：若系统处于暗色模式且当前主题为默认的 `RibbonThemeModernLight`，会自动切换为 `RibbonThemeModernDark`。
 
 若不希望主题跟随系统颜色模式自动切换，在构造任何窗口之前调用：
 
@@ -207,6 +207,6 @@ SARibbonBar_amalgamate
 SA::setEnableSystemDarkModeAutoSwitch(false);
 ```
 
-该接口声明于 `SARibbonUtil.h` 的 `SA` 命名空间，默认开启。关闭后默认主题保持 `RibbonThemeOffice2021Blue`，显式的 `setRibbonTheme()` 调用不受影响。
+该接口声明于 `SARibbonCore/SARibbonCoreUtil.h` 的 `SA` 命名空间（`SARibbonUtil.h` 转发包含），默认开启。关闭后默认主题保持 `RibbonThemeModernLight`，显式的 `setRibbonTheme()` 调用不受影响。
 
 详细说明参见 [主题切换](./use-guide/SARibbon-theme.md)。

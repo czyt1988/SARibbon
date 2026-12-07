@@ -205,9 +205,9 @@ def main():
 
     def test_theme():
         win = saribbon.SARibbonMainWindow()
-        win.setRibbonTheme(saribbon.SARibbonTheme.RibbonThemeDark)
+        win.setRibbonTheme(saribbon.SARibbonTheme.RibbonThemeModernDark)
         theme = win.ribbonTheme()
-        assert theme == saribbon.SARibbonTheme.RibbonThemeDark
+        assert theme == saribbon.SARibbonTheme.RibbonThemeModernDark
     check("setRibbonTheme / ribbonTheme", test_theme)
 
     def test_ribbon_widget():

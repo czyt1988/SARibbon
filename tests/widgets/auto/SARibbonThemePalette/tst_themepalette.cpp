@@ -2,6 +2,7 @@
 #include "SARibbonThemePalette.h"
 #include "SARibbonUtil.h"
 #include "SARibbonGlobal.h"
+#include <SARibbonCore/SARibbonThemeData.h>
 #include <QFile>
 #include <QRegularExpression>
 #include <QSet>
@@ -128,115 +129,68 @@ void TestThemePalette::testOpacityModifier()
     QCOMPARE(result, QString("QToolButton { bg: #80225497; }"));
 }
 
+namespace
+{
+// Every built-in theme, in family/presentation order. Derived from the core
+// descriptor table so a new theme or family is covered without editing a list.
+QList< SARibbonTheme > allBuiltInThemes()
+{
+    QList< SARibbonTheme > themes;
+    const QList< SARibbonThemeFamily > families = SARibbon::Core::SARibbonThemeData::families();
+    for (SARibbonThemeFamily family : families) {
+        themes += SARibbon::Core::SARibbonThemeData::themesOfFamily(family);
+    }
+    return themes;
+}
+
+QList< SARibbonThemeFamily > legacyFamilies()
+{
+    return { SARibbonThemeFamily::Windows7, SARibbonThemeFamily::Office2013, SARibbonThemeFamily::Office2016 };
+}
+}  // namespace
+
 void TestThemePalette::testQssTokenCoverage()
 {
-    // Each palette maps to a template QSS; after token replacement, no {{ should remain
-    struct PaletteTemplate {
-        QString palettePath;
-        QString templatePath;
-    };
-
-    QVector<PaletteTemplate> cases = {
-        { ":/SARibbonTheme/resource/palettes/office2016-blue.json",
-          ":/SARibbonTheme/resource/templates/office2016.qss" },
-        { ":/SARibbonTheme/resource/palettes/office2016-green.json",
-          ":/SARibbonTheme/resource/templates/office2016.qss" },
-        { ":/SARibbonTheme/resource/palettes/office2016-dark.json",
-          ":/SARibbonTheme/resource/templates/office2016.qss" },
-        { ":/SARibbonTheme/resource/palettes/office2021-blue.json",
-          ":/SARibbonTheme/resource/templates/modern.qss" },
-        { ":/SARibbonTheme/resource/palettes/office2021-green.json",
-          ":/SARibbonTheme/resource/templates/modern.qss" },
-        { ":/SARibbonTheme/resource/palettes/office2021-dark.json",
-          ":/SARibbonTheme/resource/templates/modern.qss" },
-        { ":/SARibbonTheme/resource/palettes/dark-default.json",
-          ":/SARibbonTheme/resource/templates/modern.qss" },
-        { ":/SARibbonTheme/resource/palettes/dark2-default.json",
-          ":/SARibbonTheme/resource/templates/modern.qss" },
-        { ":/SARibbonTheme/resource/palettes/modern-light.json",
-          ":/SARibbonTheme/resource/templates/modern.qss" },
-        { ":/SARibbonTheme/resource/palettes/modern-dark.json",
-          ":/SARibbonTheme/resource/templates/modern.qss" },
-        { ":/SARibbonTheme/resource/palettes/modern-blue.json",
-          ":/SARibbonTheme/resource/templates/modern.qss" },
-        { ":/SARibbonTheme/resource/palettes/win7-default.json",
-          ":/SARibbonTheme/resource/templates/win7.qss" },
-        { ":/SARibbonTheme/resource/palettes/office2013-default.json",
-          ":/SARibbonTheme/resource/templates/office2013.qss" },
-    };
-
-    for (const auto& tc : cases) {
-        SA::SARibbonThemePalette palette;
-        QVERIFY2(palette.loadFromFile(tc.palettePath),
-                 ("Failed to load palette: " + tc.palettePath).toUtf8().constData());
-
-        QFile templateFile(tc.templatePath);
+    // Every built-in theme is rendered from its own template; after replacement
+    // no {{token}} may survive. This catches a missing palette token and a
+    // descriptor row pointing at the wrong template.
+    const QList< SARibbonTheme > themes = allBuiltInThemes();
+    QVERIFY(!themes.isEmpty());
+    for (SARibbonTheme theme : themes) {
+        const QString templatePath = SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme);
+        QFile templateFile(templatePath);
         QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
-                 ("Failed to open template: " + tc.templatePath).toUtf8().constData());
-        QString templateQss = QString::fromUtf8(templateFile.readAll());
+                 QString("Failed to open template for theme %1: %2")
+                     .arg(static_cast< int >(theme))
+                     .arg(templatePath)
+                     .toUtf8()
+                     .constData());
 
-        QString result = SA::replaceQssTokens(templateQss, palette);
-        QVERIFY2(!result.contains("{{"),
-                 ("Unreplaced tokens in palette: " + tc.palettePath).toUtf8().constData());
+        SA::SARibbonThemePalette palette;
+        const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
+        QVERIFY2(palette.loadFromFile(palettePath),
+                 QString("Failed to load palette for theme %1: %2")
+                     .arg(static_cast< int >(theme))
+                     .arg(palettePath)
+                     .toUtf8()
+                     .constData());
+
+        const QString qss = SA::replaceQssTokens(QString::fromUtf8(templateFile.readAll()), palette);
+        QVERIFY2(!qss.contains(QStringLiteral("{{")),
+                 QString("Unreplaced palette token in theme %1").arg(static_cast< int >(theme)).toUtf8().constData());
     }
 }
 
 void TestThemePalette::testPaletteAutoLoading()
 {
-    // Verify that template-supported themes have palette resource files at the expected paths
-    struct ThemePath {
-        SARibbonTheme theme;
-        QString path;
-    };
-    QVector<ThemePath> supported = {
-        { SARibbonTheme::RibbonThemeOffice2016Blue,
-          ":/SARibbonTheme/resource/palettes/office2016-blue.json" },
-        { SARibbonTheme::RibbonThemeOffice2016Green,
-          ":/SARibbonTheme/resource/palettes/office2016-green.json" },
-        { SARibbonTheme::RibbonThemeOffice2016Dark,
-          ":/SARibbonTheme/resource/palettes/office2016-dark.json" },
-        { SARibbonTheme::RibbonThemeOffice2021Blue,
-          ":/SARibbonTheme/resource/palettes/office2021-blue.json" },
-        { SARibbonTheme::RibbonThemeOffice2021Green,
-          ":/SARibbonTheme/resource/palettes/office2021-green.json" },
-        { SARibbonTheme::RibbonThemeOffice2021Dark,
-          ":/SARibbonTheme/resource/palettes/office2021-dark.json" },
-        { SARibbonTheme::RibbonThemeDark,
-          ":/SARibbonTheme/resource/palettes/dark-default.json" },
-        { SARibbonTheme::RibbonThemeDark2,
-          ":/SARibbonTheme/resource/palettes/dark2-default.json" },
-        { SARibbonTheme::RibbonThemeWindows7,
-          ":/SARibbonTheme/resource/palettes/win7-default.json" },
-        { SARibbonTheme::RibbonThemeOffice2013,
-          ":/SARibbonTheme/resource/palettes/office2013-default.json" },
-        { SARibbonTheme::RibbonThemeModernLight,
-          ":/SARibbonTheme/resource/palettes/modern-light.json" },
-        { SARibbonTheme::RibbonThemeModernDark,
-          ":/SARibbonTheme/resource/palettes/modern-dark.json" },
-        { SARibbonTheme::RibbonThemeModernBlue,
-          ":/SARibbonTheme/resource/palettes/modern-blue.json" },
-        { SARibbonTheme::RibbonThemeCadDark,
-          ":/SARibbonTheme/resource/palettes/cad-dark.json" },
-        { SARibbonTheme::RibbonThemeCadLight,
-          ":/SARibbonTheme/resource/palettes/cad-light.json" },
-        { SARibbonTheme::RibbonThemeEngineeringLight,
-          ":/SARibbonTheme/resource/palettes/engineering-light.json" },
-        { SARibbonTheme::RibbonThemeHmiAmber,
-          ":/SARibbonTheme/resource/palettes/hmi-amber.json" },
-        { SARibbonTheme::RibbonThemeBlueprint,
-          ":/SARibbonTheme/resource/palettes/blueprint.json" },
-        { SARibbonTheme::RibbonThemeHighContrast,
-          ":/SARibbonTheme/resource/palettes/high-contrast.json" },
-        { SARibbonTheme::RibbonThemeDraftingPaper,
-          ":/SARibbonTheme/resource/palettes/drafting-paper.json" }
-    };
-
-    for (const auto& tp : supported) {
-        QFile f(tp.path);
-        QVERIFY2(f.exists(),
+    for (SARibbonTheme theme : allBuiltInThemes()) {
+        const QString path = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
+        QVERIFY2(!path.isEmpty(),
+                 QString("No palette path for theme %1").arg(static_cast< int >(theme)).toUtf8().constData());
+        QVERIFY2(QFile::exists(path),
                  QString("Palette resource for theme %1 should exist at %2")
-                     .arg(static_cast<int>(tp.theme))
-                     .arg(tp.path)
+                     .arg(static_cast< int >(theme))
+                     .arg(path)
                      .toUtf8()
                      .constData());
     }
@@ -244,150 +198,103 @@ void TestThemePalette::testPaletteAutoLoading()
 
 void TestThemePalette::testPaletteAutoLoadingWin7()
 {
-    // Win7 and Office2013 now have palette and template support
-    QVector<QString> supportedPaths = {
-        ":/SARibbonTheme/resource/palettes/win7-default.json",
-        ":/SARibbonTheme/resource/palettes/office2013-default.json",
-        ":/SARibbonTheme/resource/templates/win7.qss",
-        ":/SARibbonTheme/resource/templates/office2013.qss"
-    };
-
-    for (const auto& path : supportedPaths) {
-        QFile f(path);
-        QVERIFY2(f.exists(),
-                 QString("Palette/template resource should exist at %1")
-                     .arg(path)
-                     .toUtf8()
-                     .constData());
+    // The legacy families keep their period-specific palette and template pairs.
+    for (SARibbonThemeFamily family : legacyFamilies()) {
+        for (SARibbonTheme theme : SARibbon::Core::SARibbonThemeData::themesOfFamily(family)) {
+            const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
+            const QString templatePath = SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme);
+            QVERIFY2(!palettePath.isEmpty() && QFile::exists(palettePath),
+                     QString("Legacy palette missing for theme %1").arg(static_cast< int >(theme)).toUtf8().constData());
+            QVERIFY2(!templatePath.isEmpty() && QFile::exists(templatePath),
+                     QString("Legacy template missing for theme %1").arg(static_cast< int >(theme)).toUtf8().constData());
+        }
     }
 }
 
 void TestThemePalette::testAllPalettesLoad()
 {
-    // Verify every palette JSON can be loaded successfully by SARibbonThemePalette::loadFromFile
-    QVector<QString> palettePaths = {
-        ":/SARibbonTheme/resource/palettes/office2016-blue.json",
-        ":/SARibbonTheme/resource/palettes/office2016-green.json",
-        ":/SARibbonTheme/resource/palettes/office2016-dark.json",
-        ":/SARibbonTheme/resource/palettes/office2021-blue.json",
-        ":/SARibbonTheme/resource/palettes/office2021-green.json",
-        ":/SARibbonTheme/resource/palettes/office2021-dark.json",
-        ":/SARibbonTheme/resource/palettes/dark-default.json",
-        ":/SARibbonTheme/resource/palettes/dark2-default.json",
-        ":/SARibbonTheme/resource/palettes/modern-light.json",
-        ":/SARibbonTheme/resource/palettes/modern-dark.json",
-        ":/SARibbonTheme/resource/palettes/modern-blue.json",
-        ":/SARibbonTheme/resource/palettes/win7-default.json",
-        ":/SARibbonTheme/resource/palettes/office2013-default.json",
-        ":/SARibbonTheme/resource/palettes/cad-dark.json",
-        ":/SARibbonTheme/resource/palettes/cad-light.json",
-        ":/SARibbonTheme/resource/palettes/engineering-light.json",
-        ":/SARibbonTheme/resource/palettes/hmi-amber.json",
-        ":/SARibbonTheme/resource/palettes/blueprint.json",
-        ":/SARibbonTheme/resource/palettes/high-contrast.json",
-        ":/SARibbonTheme/resource/palettes/drafting-paper.json"
-    };
-
-    for (const auto& path : palettePaths) {
+    // Verify every palette JSON can be loaded by SARibbonThemePalette::loadFromFile.
+    for (SARibbonTheme theme : allBuiltInThemes()) {
+        const QString path = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
         SA::SARibbonThemePalette palette;
         QVERIFY2(palette.loadFromFile(path),
-                 QString("Failed to load palette from %1").arg(path).toUtf8().constData());
+                 QString("Failed to load palette from %1 (theme %2)")
+                     .arg(path)
+                     .arg(static_cast< int >(theme))
+                     .toUtf8()
+                     .constData());
     }
 }
 
 void TestThemePalette::testNewPalettesContainAllTokens()
 {
-    // Extract all token names from the shared modern template
-    QFile templateFile(":/SARibbonTheme/resource/templates/modern.qss");
-    QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
-             "Failed to open modern.qss template");
-    QString templateQss = QString::fromUtf8(templateFile.readAll());
+    // Generalised token gate: every palette must define every token its own
+    // template uses. A renamed or added token shows up here, not as a silent
+    // empty QSS value at runtime.
+    const QRegularExpression tokenRe("\\{\\{([^}|]+)");
+    for (SARibbonTheme theme : allBuiltInThemes()) {
+        QFile templateFile(SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme));
+        QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
+                 QString("Failed to open template for theme %1").arg(static_cast< int >(theme)).toUtf8().constData());
+        const QString templateQss = QString::fromUtf8(templateFile.readAll());
 
-    QRegularExpression tokenRe("\\{\\{([^}|]+)");
-    QSet<QString> requiredTokens;
-    QRegularExpressionMatchIterator it = tokenRe.globalMatch(templateQss);
-    while (it.hasNext()) {
-        QRegularExpressionMatch match = it.next();
-        requiredTokens.insert(match.captured(1));
-    }
-    QVERIFY2(requiredTokens.size() > 0, "Template should contain at least one token");
+        QSet< QString > requiredTokens;
+        QRegularExpressionMatchIterator it = tokenRe.globalMatch(templateQss);
+        while (it.hasNext()) {
+            requiredTokens.insert(it.next().captured(1));
+        }
+        QVERIFY2(!requiredTokens.isEmpty(),
+                 QString("Template for theme %1 has no tokens").arg(static_cast< int >(theme)).toUtf8().constData());
 
-    // Every palette rendered through modern.qss must define every token
-    QVector<QString> newPalettePaths = {
-        ":/SARibbonTheme/resource/palettes/office2021-blue.json",
-        ":/SARibbonTheme/resource/palettes/office2021-green.json",
-        ":/SARibbonTheme/resource/palettes/office2021-dark.json",
-        ":/SARibbonTheme/resource/palettes/dark-default.json",
-        ":/SARibbonTheme/resource/palettes/dark2-default.json",
-        ":/SARibbonTheme/resource/palettes/modern-light.json",
-        ":/SARibbonTheme/resource/palettes/modern-dark.json",
-        ":/SARibbonTheme/resource/palettes/modern-blue.json"
-    };
-
-    for (const auto& path : newPalettePaths) {
+        const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
         SA::SARibbonThemePalette palette;
-        QVERIFY2(palette.loadFromFile(path),
-                 QString("Failed to load palette: %1").arg(path).toUtf8().constData());
+        QVERIFY2(palette.loadFromFile(palettePath),
+                 QString("Failed to load palette: %1").arg(palettePath).toUtf8().constData());
 
-        QHash<QString, QString> vars = palette.variables();
+        const QHash< QString, QString > vars = palette.variables();
         for (const QString& token : requiredTokens) {
             QVERIFY2(vars.contains(token),
-                     QString("Palette %1 missing required token '%2'")
-                         .arg(path)
-                         .arg(token)
-                         .toUtf8()
-                         .constData());
+                     QString("Palette %1 missing required token '%2'").arg(palettePath).arg(token).toUtf8().constData());
         }
     }
 }
 
 void TestThemePalette::testWin7AndOffice2013TokenCoverage()
 {
-    struct TemplatePalette {
-        QString templatePath;
-        QString palettePath;
-    };
+    // Named regression guard for the legacy templates: they use a different
+    // token vocabulary than the modern families, so keep an explicit check even
+    // though testNewPalettesContainAllTokens covers them generically.
+    const QRegularExpression tokenRe("\\{\\{([^}|]+)");
+    for (SARibbonThemeFamily family : legacyFamilies()) {
+        for (SARibbonTheme theme : SARibbon::Core::SARibbonThemeData::themesOfFamily(family)) {
+            QFile templateFile(SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme));
+            QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
+                     QString("Failed to open template for theme %1").arg(static_cast< int >(theme)).toUtf8().constData());
+            const QString templateQss = QString::fromUtf8(templateFile.readAll());
 
-    QVector< TemplatePalette > cases = {
-        { ":/SARibbonTheme/resource/templates/win7.qss",
-          ":/SARibbonTheme/resource/palettes/win7-default.json" },
-        { ":/SARibbonTheme/resource/templates/office2013.qss",
-          ":/SARibbonTheme/resource/palettes/office2013-default.json" }
-    };
+            QSet< QString > requiredTokens;
+            QRegularExpressionMatchIterator it = tokenRe.globalMatch(templateQss);
+            while (it.hasNext()) {
+                requiredTokens.insert(it.next().captured(1));
+            }
 
-    QRegularExpression tokenRe("\\{\\{([^}|]+)");
-
-    for (const auto& tc : cases) {
-        QFile templateFile(tc.templatePath);
-        QVERIFY2(templateFile.open(QIODevice::ReadOnly | QIODevice::Text),
-                 QString("Failed to open template: %1").arg(tc.templatePath).toUtf8().constData());
-        QString templateQss = QString::fromUtf8(templateFile.readAll());
-
-        QSet< QString > requiredTokens;
-        QRegularExpressionMatchIterator it = tokenRe.globalMatch(templateQss);
-        while (it.hasNext()) {
-            QRegularExpressionMatch match = it.next();
-            requiredTokens.insert(match.captured(1));
-        }
-        QVERIFY2(requiredTokens.size() > 0,
-                 QString("Template %1 should contain at least one token").arg(tc.templatePath).toUtf8().constData());
-
-        SA::SARibbonThemePalette palette;
-        QVERIFY2(palette.loadFromFile(tc.palettePath),
-                 QString("Failed to load palette: %1").arg(tc.palettePath).toUtf8().constData());
-
-        QHash< QString, QString > vars = palette.variables();
-        for (const QString& token : requiredTokens) {
-            QVERIFY2(vars.contains(token),
-                     QString("Palette %1 missing token '%2' required by template %3")
-                         .arg(tc.palettePath)
-                         .arg(token)
-                         .arg(tc.templatePath)
-                         .toUtf8()
-                         .constData());
+            const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
+            SA::SARibbonThemePalette palette;
+            QVERIFY2(palette.loadFromFile(palettePath),
+                     QString("Failed to load palette: %1").arg(palettePath).toUtf8().constData());
+            const QHash< QString, QString > vars = palette.variables();
+            for (const QString& token : requiredTokens) {
+                QVERIFY2(vars.contains(token),
+                         QString("Palette %1 missing token '%2' required by the legacy template")
+                             .arg(palettePath)
+                             .arg(token)
+                             .toUtf8()
+                             .constData());
+            }
         }
     }
 }
+
 
 void TestThemePalette::testSetterRecalculateDerived()
 {

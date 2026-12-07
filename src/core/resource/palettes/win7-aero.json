@@ -1,5 +1,5 @@
 {
-  "name": "Windows 7",
+  "name": "Windows 7 Aero",
   "version": "1.0",
   "isDark": false,
 
@@ -13,6 +13,8 @@
   "derived": {},
 
   "fixed": {
+    "tab-bg": "#ffffff",
+    "tab-text": "#000000",
     "white":               "#ffffff",
     "black":               "#000000",
     "hover-bg":            "#fdeeb3",

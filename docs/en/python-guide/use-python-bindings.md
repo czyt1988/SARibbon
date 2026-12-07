@@ -125,8 +125,8 @@ win = saribbon.SARibbonMainWindow()
 # Get the ribbon bar
 ribbon = win.ribbonBar()
 
-# Set ribbon theme (20 built-in themes)
-win.setRibbonTheme(saribbon.SARibbonTheme.RibbonThemeOffice2021Blue)
+# Set ribbon theme (23 built-in themes in 8 families)
+win.setRibbonTheme(saribbon.SARibbonTheme.RibbonThemeModernLight)
 
 # Set central widget (same as QMainWindow)
 win.setCentralWidget(editor)
@@ -338,24 +338,35 @@ menu.addAction("Item")
 
 ### SARibbonTheme
 
-| Value | Description |
-|-------|-------------|
-| `RibbonThemeWindows7` | Windows 7 theme |
-| `RibbonThemeOffice2013` | Office 2013 theme |
-| `RibbonThemeOffice2016Blue` | Office 2016 Blue theme |
-| `RibbonThemeOffice2021Blue` | Office 2021 Blue theme (default) |
-| `RibbonThemeDark` | Dark theme |
-| `RibbonThemeDark2` | Dark theme 2 |
-| `RibbonThemeModernLight` | Modern light theme |
-| `RibbonThemeModernDark` | Modern dark theme |
-| `RibbonThemeModernBlue` | Modern blue-header theme |
-| `RibbonThemeCadDark` | CAD graphite dark theme |
-| `RibbonThemeCadLight` | CAD silver-blue light theme |
-| `RibbonThemeEngineeringLight` | Engineering toolstrip light theme |
-| `RibbonThemeHmiAmber` | HMI amber dark theme |
-| `RibbonThemeBlueprint` | Blueprint dark theme |
-| `RibbonThemeHighContrast` | High-contrast theme |
-| `RibbonThemeDraftingPaper` | Drafting-paper warm light theme |
+The 23 built-in themes are grouped into 8 families. `RibbonThemeModernLight` is the default; the system dark-mode auto-switch targets `RibbonThemeModernDark`.
+
+| Family | Value | Description |
+|--------|-------|-------------|
+| Modern | `RibbonThemeModernLight` | Modern Light theme (default) |
+| Modern | `RibbonThemeModernBlue` | Modern Blue header theme |
+| Modern | `RibbonThemeModernGreen` | Modern Green theme |
+| Modern | `RibbonThemeModernDark` | Modern Dark theme |
+| Modern | `RibbonThemeModernMidnight` | Modern Midnight theme |
+| Engineering | `RibbonThemeEngineeringLight` | Engineering toolstrip light theme |
+| Engineering | `RibbonThemeEngineeringDark` | Engineering graphite dark theme |
+| Engineering | `RibbonThemeEngineeringSilver` | Engineering silver-blue light theme |
+| Engineering | `RibbonThemeEngineeringAmber` | Engineering amber dark theme |
+| Engineering | `RibbonThemeEngineeringBlueprint` | Engineering blueprint dark theme |
+| Engineering | `RibbonThemeEngineeringDrafting` | Engineering drafting-paper light theme |
+| High Contrast | `RibbonThemeHighContrastYellow` | High-contrast black/yellow theme |
+| High Contrast | `RibbonThemeHighContrastCyan` | High-contrast black/cyan theme |
+| High Contrast | `RibbonThemeHighContrastWhite` | High-contrast white theme |
+| Windows 7 | `RibbonThemeWindows7Aero` | Windows 7 Aero theme |
+| Office 2013 | `RibbonThemeOffice2013White` | Office 2013 White theme |
+| Office 2016 | `RibbonThemeOffice2016Blue` | Office 2016 Blue theme |
+| Office 2016 | `RibbonThemeOffice2016Green` | Office 2016 Green theme |
+| Office 2016 | `RibbonThemeOffice2016Dark` | Office 2016 Dark theme |
+| Classic | `RibbonThemeClassicBlue` | Classic glossy blue theme |
+| Classic | `RibbonThemeClassicSilver` | Classic glossy silver theme |
+| Tonal | `RibbonThemeTonalLight` | Tonal light theme |
+| Tonal | `RibbonThemeTonalDark` | Tonal dark theme |
+
+Enum values are not contiguous, so never cast a combo-box index to `SARibbonTheme`; store the enum value in the item data and read it back.
 
 ### SARibbonBar.RibbonMode
 

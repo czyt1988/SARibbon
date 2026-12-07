@@ -3,8 +3,8 @@
 - ✅ **QSS完全自定义**：通过 Qt StyleSheet 深度定制界面颜色、边框、字体等所有视觉元素
 - ✅ **原生边框模式**：UseNativeFrame 标志启用系统边框，适合无自定义标题栏的场景
 - ✅ **样式合并机制**：内置主题 QSS 与自定义 QSS 可合并叠加，不互相覆盖
-- ✅ **83种QSS选择器**：覆盖 SARibbonBar/Category/Panel/ToolButton/TabBar 等所有核心组件，20种内置主题（5模板+20调色板）可用性对照
-- ✅ **内置主题参考**：`src/widgets/resource/templates/` 目录提供5套 QSS 模板，`src/core/resource/palettes/` 目录提供20套调色板 JSON 文件
+- ✅ **83种QSS选择器**：覆盖 SARibbonBar/Category/Panel/ToolButton/TabBar 等所有核心组件，8 个系列 23 套内置主题（7 模板+23 调色板）可用性对照
+- ✅ **内置主题参考**：`src/widgets/resource/templates/` 目录提供 7 套 QSS 模板，`src/core/resource/palettes/` 目录提供 23 套调色板 JSON 文件
 - ✅ **JSON调色板自定义**：无需编辑QSS即可更改颜色，详见 [JSON主题配置指南](./json-theme-config.md) 了解完整调色板规范和示例
 
 ## QSS选择器与组件对应关系
@@ -358,11 +358,12 @@ QComboBox {
 
 ## QSS 自定义主题的后处理调整
 
-纯 QSS 无法覆盖所有视觉方面的定制，某些 Ribbon 特有的布局参数和颜色属性需要在 C++ 端进行额外设置。内置主题的后处理调整集中在 `SARibbonThemeManager.cpp` 的四个静态映射中：
+纯 QSS 无法覆盖所有视觉方面的定制，某些 Ribbon 特有的布局参数和颜色属性需要在 C++ 端进行额外设置。内置主题的后处理数据集中在 core 的 `SARibbonThemeData` 描述表（`src/core/SARibbonThemeData.cpp`），由 `SA::applyRibbonTheme()` 应用到 widgets：
 
 1. **Tab 边距**：`SARibbonTabBar::setTabMargin(QMargins)` — 补偿 QSS 中无法精确表达的 Tab 间距
-2. **上下文 Category 颜色**：`SARibbonBar::setContextCategoryColorList()` + `setContextCategoryColorHighLight()` — 设置运行时颜色方案
-3. **Tab 栏基线颜色**：`SARibbonBar::setTabBarBaseLineColor(QColor)` — 设置 Tab 栏底部的线条颜色
+2. **选中页签指示器**：`SARibbonTabBar::setTabIndicatorStyle()` / `setTabUnderlineColor()` — Modern 绘制下划线、Tonal 绘制胶囊，其余系列交给 QSS
+3. **上下文 Category 颜色**：`SARibbonBar::setContextCategoryColorList()` + `setContextCategoryColorHighLight()` — 设置运行时颜色方案
+4. **Tab 栏基线颜色**：`SARibbonBar::setTabBarBaseLineColor(QColor)` — 设置 Tab 栏底部的线条颜色
 
 自定义主题时，如果有类似需求，可以在加载 QSS 后添加相应的 C++ 调整代码：
 
@@ -384,4 +385,4 @@ bar->setTabBarBaseLineColor(QColor(186, 201, 219));          // 设置基线颜�
 ```
 
 !!! tip "参考"
-    内置主题的后处理逻辑定义在 `src/widgets/SARibbonThemeManager.cpp` 中的四个静态 `std::map` 对象：`s_themeMargins`、`s_themeContextHighlights`、`s_themeContextColorLists` 和 `s_themeBaselineColors`。
+    内置主题的后处理数据定义在 `src/core/SARibbonThemeData.cpp` 的 `ThemeDescriptor` 表中（Tab 边距、页签指示器、上下文颜色、高亮函数、基线颜色），widgets 与 QML 两个前端共用；`SA::applyRibbonTheme()` 负责把表中数据落到具体控件。

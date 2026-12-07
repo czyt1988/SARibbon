@@ -228,3 +228,4 @@ v2 D8 引用 KDDW 论证"不做自研 Action"，但结论用反了：KDDW 自研
 | [06-qml-action-ecosystem.md](06-qml-action-ecosystem.md) | 注册表/定制器 QAction 寻址、菜单树 QAction 化、Gallery、示例重写、跨端一致性、文档 | 待执行 | 05 |
 | [07-widgets-placement-cleanup.md](07-widgets-placement-cleanup.md) | 废除 `_sa_*` 动态属性通道、参数直达 PanelItem、isCanCustomize 归置 | 待执行 | 无（可与 05/06 并行） |
 | 08-bar-regions.md（原工作稿 `tmp/3.0-bar-regions-plan.md`，D11） | Bar 区域模型：4 区域 + `SARibbonButtonRow` + core `solve()`；S0 基线 → S7 文档/绑定 | 已完成 | 05/06/07 |
+| [09-theme-family-system.md](09-theme-family-system.md) | 主题系列模型：8 系列 23 套、页签指示器结构数据、Classic/Tonal 结构系列、默认主题迁移 | 已完成 | 无 |

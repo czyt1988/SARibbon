@@ -316,33 +316,40 @@ ApplicationWindow {
                     control: RibbonComboBox {
                         // index maps onto the RibbonEnums::Theme values below
                         property var themeValues: [
-                            Ribbon.RibbonThemeWindows7,
-                            Ribbon.RibbonThemeOffice2013,
-                            Ribbon.RibbonThemeOffice2016Blue,
-                            Ribbon.RibbonThemeOffice2021Blue,
-                            Ribbon.RibbonThemeOffice2021Green,
-                            Ribbon.RibbonThemeOffice2021Dark,
-                            Ribbon.RibbonThemeDark,
-                            Ribbon.RibbonThemeDark2,
                             Ribbon.RibbonThemeModernLight,
-                            Ribbon.RibbonThemeModernDark,
                             Ribbon.RibbonThemeModernBlue,
-                            Ribbon.RibbonThemeCadDark,
-                            Ribbon.RibbonThemeCadLight,
+                            Ribbon.RibbonThemeModernGreen,
+                            Ribbon.RibbonThemeModernDark,
+                            Ribbon.RibbonThemeModernMidnight,
                             Ribbon.RibbonThemeEngineeringLight,
-                            Ribbon.RibbonThemeHmiAmber,
-                            Ribbon.RibbonThemeBlueprint,
-                            Ribbon.RibbonThemeHighContrast,
-                            Ribbon.RibbonThemeDraftingPaper
+                            Ribbon.RibbonThemeEngineeringDark,
+                            Ribbon.RibbonThemeEngineeringSilver,
+                            Ribbon.RibbonThemeEngineeringAmber,
+                            Ribbon.RibbonThemeEngineeringBlueprint,
+                            Ribbon.RibbonThemeEngineeringDrafting,
+                            Ribbon.RibbonThemeHighContrastYellow,
+                            Ribbon.RibbonThemeHighContrastCyan,
+                            Ribbon.RibbonThemeHighContrastWhite,
+                            Ribbon.RibbonThemeWindows7Aero,
+                            Ribbon.RibbonThemeOffice2013White,
+                            Ribbon.RibbonThemeOffice2016Blue,
+                            Ribbon.RibbonThemeOffice2016Green,
+                            Ribbon.RibbonThemeOffice2016Dark,
+                            Ribbon.RibbonThemeClassicBlue,
+                            Ribbon.RibbonThemeClassicSilver,
+                            Ribbon.RibbonThemeTonalLight,
+                            Ribbon.RibbonThemeTonalDark
                         ]
                         model: [
-                            qsTr("Windows 7"), qsTr("Office 2013"), qsTr("Office 2016 Blue"),
-                            qsTr("Office 2021 Blue"), qsTr("Office 2021 Green"), qsTr("Office 2021 Dark"),
-                            qsTr("Dark"), qsTr("Dark 2"),
-                            qsTr("Modern Light"), qsTr("Modern Dark"), qsTr("Modern Blue"),
-                            qsTr("CAD Dark"), qsTr("CAD Light"), qsTr("Engineering Light"),
-                            qsTr("HMI Amber"), qsTr("Blueprint"), qsTr("High Contrast"),
-                            qsTr("Drafting Paper")
+                            qsTr("Modern Light"), qsTr("Modern Blue"), qsTr("Modern Green"),
+                            qsTr("Modern Dark"), qsTr("Modern Midnight"),
+                            qsTr("Engineering Light"), qsTr("Engineering Dark"), qsTr("Engineering Silver"),
+                            qsTr("Engineering Amber"), qsTr("Engineering Blueprint"), qsTr("Engineering Drafting"),
+                            qsTr("High Contrast Yellow"), qsTr("High Contrast Cyan"), qsTr("High Contrast White"),
+                            qsTr("Windows 7 Aero"), qsTr("Office 2013 White"),
+                            qsTr("Office 2016 Blue"), qsTr("Office 2016 Green"), qsTr("Office 2016 Dark"),
+                            qsTr("Classic Blue"), qsTr("Classic Silver"),
+                            qsTr("Tonal Light"), qsTr("Tonal Dark")
                         ]
                         onActivated: function(index) {
                             RibbonTheme.currentTheme = themeValues[index];
@@ -1689,16 +1696,16 @@ ApplicationWindow {
                 onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeModernDark
             }
             Button {
-                text: qsTr("Office 2021 Blue")
-                onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeOffice2021Blue
+                text: qsTr("Engineering Dark")
+                onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeEngineeringDark
             }
             Button {
                 text: qsTr("Office 2016 Blue")
                 onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeOffice2016Blue
             }
             Button {
-                text: qsTr("Dark")
-                onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeDark
+                text: qsTr("Tonal Dark")
+                onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeTonalDark
             }
         }
     }

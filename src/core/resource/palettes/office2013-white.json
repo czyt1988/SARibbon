@@ -1,5 +1,5 @@
 {
-  "name": "Office 2013",
+  "name": "Office 2013 White",
   "version": "1.0",
   "isDark": false,
 
@@ -16,6 +16,7 @@
   },
 
   "fixed": {
+    "tab-bg": "#ffffff",
     "white":                   "#ffffff",
     "black":                   "#000000",
     "bar-border":              "#707070",

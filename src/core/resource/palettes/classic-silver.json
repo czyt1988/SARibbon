@@ -1,0 +1,58 @@
+{
+  "name": "Classic Silver",
+  "version": "1.0",
+  "isDark": false,
+
+  "keyColors": {
+    "accent":             "#d7dade",
+    "content-bg":         "#ffffff",
+    "text-color":         "#1f1f1f",
+    "subtitle":           "#5f6368",
+    "title-text":         "#232629"
+  },
+
+  "derived": {},
+
+  "fixed": {
+    "white":              "#ffffff",
+    "black":              "#000000",
+    "header-bg":          "qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 #fbfbfc, stop:0.42 #e4e6e9, stop:0.43 #cfd3d8, stop:1 #b4b9bf)",
+    "header-border":      "#999fa6",
+    "hover-bg":           "#eef1f4",
+    "hover-border":       "#a7aeb6",
+    "tab-hover-border":   "#a7aeb6",
+    "tab-selected-bg":    "qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:0.7 #f8f9fa, stop:1 #eceef1)",
+    "tab-selected-border":"#9aa1a9",
+    "tab-bg":             "#ffffff",
+    "tab-text":           "#26292c",
+    "border-color":       "#c4c8cd",
+    "separator":          "#d0d3d7",
+    "focus-border":       "#5a6673",
+    "focus-bg":           "#e6eaee",
+    "selection-bg":       "#ccd6e0",
+    "menu-bg":            "#fafbfc",
+    "menu-border":        "#9aa1a9",
+    "menu-btn-hover":     "#ffe8a3",
+    "scroll-border":      "#c4c8cd",
+    "sys-button-hover":   "#eceef1",
+    "sys-button-pressed": "#d6dade",
+    "titlebar-icon":      "#232629",
+    "close-bg":           "#e81123",
+    "close-bg-pressed":   "#f1707a",
+    "app-btn-bg":         "qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:0.45 #b9bfc6, stop:0.46 #8d949c, stop:1 #5f666e)",
+    "app-btn-hover-bg":   "qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:0.45 #cfd5dc, stop:0.46 #a1a8b0, stop:1 #727a82)",
+    "app-btn-pressed-bg": "qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 #dfe3e7, stop:0.45 #a5acb3, stop:0.46 #7b828a, stop:1 #4f565e)",
+    "orb-radius":         "22px",
+    "orb-border":         "#6c737b",
+    "gallery-selected-bg":"qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 #f2f4f6, stop:1 #dbe0e5)"
+  },
+
+  "comments": {
+    "accent":          "Application-widget surface (light chrome around the application menu)",
+    "title-text":      "Text and glyphs on the glossy silver header",
+    "header-bg":       "Vertical glossy-header gradient, the 2007-era cue",
+    "tab-selected-bg": "Selected tab gradient; the tab joins the white content below",
+    "app-btn-bg":      "Round application orb gradient",
+    "orb-radius":      "22px turns the application button into the classic orb"
+  }
+}

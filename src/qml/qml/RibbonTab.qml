@@ -1,11 +1,15 @@
 import QtQuick 2.12
 import SARibbon 3.0
 
-// RibbonTab default visual leaf (office-2021): no background, no radius; the
-// selected tab carries a 4px tab-accent underline, hover a tab-accent-hover
-// one (widgets QSS SARibbonTabBar::tab). Click handling stays in the C++ host
-// (SARibbonQml::RibbonTab::mousePressEvent); the HoverHandler here only
-// drives the underline and never touches mouse events.
+// RibbonTab default visual leaf.
+//
+// The indicator style follows the theme family (RibbonTheme.tabIndicator):
+//   - Modern:  accent underline under the selected tab,
+//   - Tonal:   short centered pill,
+//   - Engineering / legacy / Classic: no C++ indicator; the selected tab is a
+//     filled surface (RibbonTheme.tabBg) because their QSS does the same.
+// Click handling stays in the C++ host (SARibbonQml::RibbonTab::mousePressEvent);
+// the HoverHandler here only drives the indicator and never touches mouse events.
 Rectangle {
     id: root
 
@@ -14,31 +18,65 @@ Rectangle {
 
     readonly property string label: cppHost ? cppHost.text : ""
     readonly property bool current: cppHost ? cppHost.current : false
+    readonly property int indicator: RibbonTheme.tabIndicator
+    readonly property color selectedFill: RibbonTheme.tabBg
+    readonly property bool hasSelectedFill: current && selectedFill.a > 0
+    // Modern (underline) and Tonal (pill) keep the accent-colored label; the
+    // QSS-filled families (Engineering / legacy / Classic) supply tab-text.
+    readonly property color selectedTextColor: indicator === Ribbon.IndicatorNone
+                                                ? RibbonTheme.tabText
+                                                : RibbonTheme.tabAccent
 
     anchors.fill: parent
     color: "transparent"
 
-    // widgets parity: context tabs keep the SAME text/underline colors as
+    // Filled selected tab: Engineering and the legacy families join the tab to
+    // the content surface; Modern/Tonal leave this transparent. No inset: the
+    // fill must reach the bottom edge, otherwise a 1px header-colored seam shows
+    // between the tab and the content (the same seam the widgets template
+    // removed).
+    Rectangle {
+        anchors.fill: parent
+        color: root.selectedFill
+        visible: root.hasSelectedFill
+    }
+
+    // widgets parity: context tabs keep the SAME text/indicator colors as
     // normal tabs (QSS SARibbonTabBar::tab uses text-color/tab-accent for
     // every tab). Painting the text in the context color would drop it
     // invisibly onto the same-colored band behind the tab row; the context
     // identity is carried by the band itself, which shows through the
     // transparent tab background.
     Text {
-        // keep the optical center of the text above the 4px underline
+        // keep the optical center of the text above the indicator
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -2
         text: root.label
-        color: root.current ? RibbonTheme.tabAccent : RibbonTheme.titleText
+        color: root.current ? root.selectedTextColor : RibbonTheme.titleText
     }
+
+    // Modern underline.
     Rectangle {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 4
+        height: 3
         color: root.current ? RibbonTheme.tabAccent : RibbonTheme.tabAccentHover
-        visible: root.current || tabHover.hovered
+        visible: root.indicator === Ribbon.IndicatorUnderline && (root.current || tabHover.hovered)
     }
+
+    // Tonal pill.
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 6
+        width: Math.max(18, Math.min(parent.width * 0.45, 40))
+        height: 4
+        radius: 2
+        color: RibbonTheme.tabAccent
+        visible: root.indicator === Ribbon.IndicatorPill && (root.current || tabHover.hovered)
+    }
+
     HoverHandler {
         id: tabHover
     }

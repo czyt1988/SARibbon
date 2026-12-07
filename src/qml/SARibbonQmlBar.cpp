@@ -28,8 +28,8 @@ RibbonBar::RibbonBar(QQuickItem* parent) : RibbonQuickHost(parent)
     // when the OS is dark and the theme is still the default, start on Dark.
     // Opt out with RibbonTheme.followSystemDarkMode = false before the bar exists
     if (SA::isEnableSystemDarkModeAutoSwitch() && SA::isOperatingSystemInDarkMode()
-        && SARibbon::Core::SARibbonThemeData::instance()->theme() == SARibbonTheme::RibbonThemeOffice2021Blue) {
-        RibbonTheme::instance()->setCurrentTheme(int(SARibbonTheme::RibbonThemeDark));
+        && SARibbon::Core::SARibbonThemeData::instance()->theme() == SARibbonTheme::RibbonThemeModernLight) {
+        RibbonTheme::instance()->setCurrentTheme(int(SARibbonTheme::RibbonThemeModernDark));
     }
     // band highlight follows the theme (same core fp the widgets ThemeManager
     // installs); recompute the published band data on theme switches
@@ -1464,7 +1464,7 @@ void RibbonBar::relayout()
     const int catH         = metrics->categoryHeight(styleRows >= 3, styleRows <= 1);
 
     // 0. application button: spans the title row + the tab row (widgets
-    // vertically-expanding app button), office-2021 tab-row-left placement;
+    // vertically-expanding app button), modern tab-row-left placement;
     // with tabs on the title (compact styles) it spans the title row only
     const bool hasAppButton = !mApplicationLabel.isEmpty();
     int appBtnW = 0;
@@ -1495,7 +1495,7 @@ void RibbonBar::relayout()
 
     // 2. tab row geometry: plain sequence (no Repeater), starting after the
     //    app button; text-driven width (widgets tabSizeHint: text width +
-    //    hspace, min 50, office-2021 QSS adds 5+5 margins). Compact styles
+    //    hspace, min 50, modern QSS adds 5+5 margins). Compact styles
     //    ride the title row (tabOnTitle, widgets parity). The row can be
     //    aligned left/center/right inside the free strip (widgets
     //    setRibbonAlignment parity; front-end tab-row geometry, core engine

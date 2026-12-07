@@ -439,6 +439,23 @@ QColor RibbonTheme::tabAccentHover() const
     return paletteColor("tab-accent-hover");
 }
 
+int RibbonTheme::tabIndicator() const
+{
+    return int(SARibbon::Core::SARibbonThemeData::themeTabIndicator(coreData()->theme()));
+}
+
+QColor RibbonTheme::tabBg() const
+{
+    const QColor c = paletteColor("tab-bg");
+    return c.isValid() ? c : QColor(Qt::transparent);
+}
+
+QColor RibbonTheme::tabText() const
+{
+    const QColor c = paletteColor("tab-text");
+    return c.isValid() ? c : textColor();
+}
+
 QColor RibbonTheme::accentHover() const
 {
     return paletteColor("accent-hover");

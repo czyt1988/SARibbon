@@ -73,7 +73,7 @@
     ![single-style-compact](./docs/assets/screenshot/single-style-compact.png)
   具体可参阅文档：[SARibbon布局方式](./docs/zh/use-guide/layout-of-SARibbon.md)
 
-- 支持qss对ribbon进行自定义设置，可实时切换主题，内置了20种不同风格的主题（Modern 浅色/深色/蓝、Industrial CAD/工程/HMI/蓝图/高对比/绘图纸、Office 2016/2021 系列、Dark/Dark2 以及经典 Win7/Office2013）
+- 支持qss对ribbon进行自定义设置，可实时切换主题，内置了 8 个系列 23 套不同风格的主题（Modern、Engineering、High Contrast、Windows 7、Office 2013、Office 2016、Classic、Tonal）
 
     ![SARibbon主题总览](./docs/assets/screenshot/theme-gallery.png)
 

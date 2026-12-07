@@ -29,25 +29,28 @@
          resource prefix. Identical files -> duplicate registrations in a
          mixed app resolve to identical content. -->
     <qresource prefix="/SARibbonTheme/resource">
+        <file alias="palettes/modern-light.json">../../core/resource/palettes/modern-light.json</file>
+        <file alias="palettes/modern-blue.json">../../core/resource/palettes/modern-blue.json</file>
+        <file alias="palettes/modern-green.json">../../core/resource/palettes/modern-green.json</file>
+        <file alias="palettes/modern-dark.json">../../core/resource/palettes/modern-dark.json</file>
+        <file alias="palettes/modern-midnight.json">../../core/resource/palettes/modern-midnight.json</file>
+        <file alias="palettes/engineering-light.json">../../core/resource/palettes/engineering-light.json</file>
+        <file alias="palettes/engineering-dark.json">../../core/resource/palettes/engineering-dark.json</file>
+        <file alias="palettes/engineering-silver.json">../../core/resource/palettes/engineering-silver.json</file>
+        <file alias="palettes/engineering-amber.json">../../core/resource/palettes/engineering-amber.json</file>
+        <file alias="palettes/engineering-blueprint.json">../../core/resource/palettes/engineering-blueprint.json</file>
+        <file alias="palettes/engineering-drafting.json">../../core/resource/palettes/engineering-drafting.json</file>
+        <file alias="palettes/high-contrast-yellow.json">../../core/resource/palettes/high-contrast-yellow.json</file>
+        <file alias="palettes/high-contrast-cyan.json">../../core/resource/palettes/high-contrast-cyan.json</file>
+        <file alias="palettes/high-contrast-white.json">../../core/resource/palettes/high-contrast-white.json</file>
+        <file alias="palettes/win7-aero.json">../../core/resource/palettes/win7-aero.json</file>
+        <file alias="palettes/office2013-white.json">../../core/resource/palettes/office2013-white.json</file>
         <file alias="palettes/office2016-blue.json">../../core/resource/palettes/office2016-blue.json</file>
         <file alias="palettes/office2016-green.json">../../core/resource/palettes/office2016-green.json</file>
         <file alias="palettes/office2016-dark.json">../../core/resource/palettes/office2016-dark.json</file>
-        <file alias="palettes/office2021-blue.json">../../core/resource/palettes/office2021-blue.json</file>
-        <file alias="palettes/office2021-green.json">../../core/resource/palettes/office2021-green.json</file>
-        <file alias="palettes/office2021-dark.json">../../core/resource/palettes/office2021-dark.json</file>
-        <file alias="palettes/dark-default.json">../../core/resource/palettes/dark-default.json</file>
-        <file alias="palettes/dark2-default.json">../../core/resource/palettes/dark2-default.json</file>
-        <file alias="palettes/win7-default.json">../../core/resource/palettes/win7-default.json</file>
-        <file alias="palettes/office2013-default.json">../../core/resource/palettes/office2013-default.json</file>
-        <file alias="palettes/modern-light.json">../../core/resource/palettes/modern-light.json</file>
-        <file alias="palettes/modern-dark.json">../../core/resource/palettes/modern-dark.json</file>
-        <file alias="palettes/modern-blue.json">../../core/resource/palettes/modern-blue.json</file>
-        <file alias="palettes/cad-dark.json">../../core/resource/palettes/cad-dark.json</file>
-        <file alias="palettes/cad-light.json">../../core/resource/palettes/cad-light.json</file>
-        <file alias="palettes/engineering-light.json">../../core/resource/palettes/engineering-light.json</file>
-        <file alias="palettes/hmi-amber.json">../../core/resource/palettes/hmi-amber.json</file>
-        <file alias="palettes/blueprint.json">../../core/resource/palettes/blueprint.json</file>
-        <file alias="palettes/high-contrast.json">../../core/resource/palettes/high-contrast.json</file>
-        <file alias="palettes/drafting-paper.json">../../core/resource/palettes/drafting-paper.json</file>
+        <file alias="palettes/classic-blue.json">../../core/resource/palettes/classic-blue.json</file>
+        <file alias="palettes/classic-silver.json">../../core/resource/palettes/classic-silver.json</file>
+        <file alias="palettes/tonal-light.json">../../core/resource/palettes/tonal-light.json</file>
+        <file alias="palettes/tonal-dark.json">../../core/resource/palettes/tonal-dark.json</file>
     </qresource>
 </RCC>

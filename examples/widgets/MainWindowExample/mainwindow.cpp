@@ -2136,32 +2136,21 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     mComboboxRibbonTheme = new QComboBox();
     mComboboxRibbonTheme->setWindowTitle(tr("RibbonTheme"));
     mComboboxRibbonTheme->setObjectName("RibbonTheme");
-    mComboboxRibbonTheme->addItem(tr("Modern Light"), static_cast< int >(SARibbonTheme::RibbonThemeModernLight));
-    mComboboxRibbonTheme->addItem(tr("Modern Dark"), static_cast< int >(SARibbonTheme::RibbonThemeModernDark));
-    mComboboxRibbonTheme->addItem(tr("Modern Blue"), static_cast< int >(SARibbonTheme::RibbonThemeModernBlue));
-    mComboboxRibbonTheme->addItem(tr("CAD Dark"), static_cast< int >(SARibbonTheme::RibbonThemeCadDark));
-    mComboboxRibbonTheme->addItem(tr("CAD Light"), static_cast< int >(SARibbonTheme::RibbonThemeCadLight));
-    mComboboxRibbonTheme->addItem(tr("Engineering Light"), static_cast< int >(SARibbonTheme::RibbonThemeEngineeringLight));
-    mComboboxRibbonTheme->addItem(tr("HMI Amber"), static_cast< int >(SARibbonTheme::RibbonThemeHmiAmber));
-    mComboboxRibbonTheme->addItem(tr("Blueprint"), static_cast< int >(SARibbonTheme::RibbonThemeBlueprint));
-    mComboboxRibbonTheme->addItem(tr("High Contrast"), static_cast< int >(SARibbonTheme::RibbonThemeHighContrast));
-    mComboboxRibbonTheme->addItem(tr("Drafting Paper"), static_cast< int >(SARibbonTheme::RibbonThemeDraftingPaper));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Windows 7"), static_cast< int >(SARibbonTheme::RibbonThemeWindows7));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Office 2013"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2013));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Office 2016 Blue"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2016Blue));
-    mComboboxRibbonTheme->addItem(tr("Office 2016 Green"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2016Green));
-    mComboboxRibbonTheme->addItem(tr("Office 2016 Dark"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2016Dark));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Office 2021 Blue"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Blue));
-    mComboboxRibbonTheme->addItem(tr("Office 2021 Green"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Green));
-    mComboboxRibbonTheme->addItem(tr("Office 2021 Dark"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Dark));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Dark"), static_cast< int >(SARibbonTheme::RibbonThemeDark));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Dark 2"), static_cast< int >(SARibbonTheme::RibbonThemeDark2));
+    // Family-grouped list driven by the core descriptor table: adding a theme or
+    // moving one between families does not require touching the example.
+    {
+        const QList< SARibbonThemeFamily > families = SARibbon::Core::SARibbonThemeData::families();
+        for (SARibbonThemeFamily family : families) {
+            if (mComboboxRibbonTheme->count() > 0) {
+                mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
+            }
+            const QList< SARibbonTheme > themes = SARibbon::Core::SARibbonThemeData::themesOfFamily(family);
+            for (SARibbonTheme theme : themes) {
+                mComboboxRibbonTheme->addItem(SARibbon::Core::SARibbonThemeData::themeDisplayName(theme),
+                                              static_cast< int >(theme));
+            }
+        }
+    }
     mComboboxRibbonTheme->setCurrentIndex(mComboboxRibbonTheme->findData(static_cast< int >(ribbonTheme())));
     mComboboxRibbonTheme->setSizeAdjustPolicy(QComboBox::AdjustToContentsOnFirstShow);
     connect(

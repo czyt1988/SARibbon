@@ -46,29 +46,45 @@ public:
     enum Alignment { AlignLeft = 0, AlignCenter = 1, AlignRight = 2 };
     Q_ENUM(Alignment)
     enum Theme {
-        RibbonThemeWindows7 = 0,
-        RibbonThemeOffice2013,
-        RibbonThemeOffice2016Blue,
+        RibbonThemeModernLight = 0,
+        RibbonThemeModernBlue,
+        RibbonThemeModernGreen,
+        RibbonThemeModernDark,
+        RibbonThemeModernMidnight,
+        RibbonThemeEngineeringLight = 10,
+        RibbonThemeEngineeringDark,
+        RibbonThemeEngineeringSilver,
+        RibbonThemeEngineeringAmber,
+        RibbonThemeEngineeringBlueprint,
+        RibbonThemeEngineeringDrafting,
+        RibbonThemeHighContrastYellow = 20,
+        RibbonThemeHighContrastCyan,
+        RibbonThemeHighContrastWhite,
+        RibbonThemeWindows7Aero = 30,
+        RibbonThemeOffice2013White = 40,
+        RibbonThemeOffice2016Blue = 50,
         RibbonThemeOffice2016Green,
         RibbonThemeOffice2016Dark,
-        RibbonThemeOffice2021Blue,
-        RibbonThemeOffice2021Green,
-        RibbonThemeOffice2021Dark,
-        RibbonThemeDark,
-        RibbonThemeDark2,
-        RibbonThemeModernLight,
-        RibbonThemeModernDark,
-        RibbonThemeModernBlue,
-        RibbonThemeCadDark,
-        RibbonThemeCadLight,
-        RibbonThemeEngineeringLight,
-        RibbonThemeHmiAmber,
-        RibbonThemeBlueprint,
-        RibbonThemeHighContrast,
-        RibbonThemeDraftingPaper,
+        RibbonThemeClassicBlue = 60,
+        RibbonThemeClassicSilver,
+        RibbonThemeTonalLight = 70,
+        RibbonThemeTonalDark,
         RibbonThemeUserDefine = 1000
     };
     Q_ENUM(Theme)
+    enum ThemeFamily {
+        FamilyModern = 0,
+        FamilyEngineering,
+        FamilyHighContrast,
+        FamilyWindows7,
+        FamilyOffice2013,
+        FamilyOffice2016,
+        FamilyClassic,
+        FamilyTonal
+    };
+    Q_ENUM(ThemeFamily)
+    enum TabIndicator { IndicatorNone = 0, IndicatorUnderline, IndicatorPill };
+    Q_ENUM(TabIndicator)
     // Tool button popup modes (values mirror QToolButton::ToolButtonPopupMode;
     // the QML counterpart of the widgets SARibbonToolButton popup modes)
     enum PopupMode { DelayedPopup = 0, MenuButtonPopup = 1, InstantPopup = 2 };

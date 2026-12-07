@@ -31,6 +31,8 @@
   "derived": {},
 
   "fixed": {
+    "tab-bg": "#2d2d2d",
+    "tab-text": "#e0e0e0",
     "white":         "#ffffff",
     "black":         "#000000",
     "input-base":    "#2d2d2d",

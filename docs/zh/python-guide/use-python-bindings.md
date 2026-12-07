@@ -125,8 +125,8 @@ win = saribbon.SARibbonMainWindow()
 # Get the ribbon bar
 ribbon = win.ribbonBar()
 
-# Set ribbon theme (20 built-in themes)
-win.setRibbonTheme(saribbon.SARibbonTheme.RibbonThemeOffice2021Blue)
+# Set ribbon theme (8 families, 23 built-in themes)
+win.setRibbonTheme(saribbon.SARibbonTheme.RibbonThemeModernLight)
 
 # Set central widget (same as QMainWindow)
 win.setCentralWidget(editor)
@@ -340,22 +340,32 @@ menu.addAction("Item")
 
 | 值 | 说明 |
 |------|------|
-| `RibbonThemeWindows7` | Windows 7 主题 |
-| `RibbonThemeOffice2013` | Office 2013 主题 |
-| `RibbonThemeOffice2016Blue` | Office 2016 蓝色主题 |
-| `RibbonThemeOffice2021Blue` | Office 2021 蓝色主题（默认） |
-| `RibbonThemeDark` | 深色主题 |
-| `RibbonThemeDark2` | 深色主题 2 |
-| `RibbonThemeModernLight` | 现代浅色主题 |
-| `RibbonThemeModernDark` | 现代深色主题 |
-| `RibbonThemeModernBlue` | 现代蓝标题栏主题 |
-| `RibbonThemeCadDark` | CAD 石墨深色主题 |
-| `RibbonThemeCadLight` | CAD 银蓝浅色主题 |
-| `RibbonThemeEngineeringLight` | 工程工具条浅色主题 |
-| `RibbonThemeHmiAmber` | HMI 琥珀深色主题 |
-| `RibbonThemeBlueprint` | 蓝图深色主题 |
-| `RibbonThemeHighContrast` | 高对比度主题 |
-| `RibbonThemeDraftingPaper` | 绘图纸暖色主题 |
+| `RibbonThemeModernLight` | Modern Light（默认主题） |
+| `RibbonThemeModernBlue` | Modern Blue |
+| `RibbonThemeModernGreen` | Modern Green |
+| `RibbonThemeModernDark` | Modern Dark（系统暗色模式自动切换目标） |
+| `RibbonThemeModernMidnight` | Modern Midnight |
+| `RibbonThemeEngineeringLight` | Engineering Light |
+| `RibbonThemeEngineeringDark` | Engineering Dark |
+| `RibbonThemeEngineeringSilver` | Engineering Silver |
+| `RibbonThemeEngineeringAmber` | Engineering Amber |
+| `RibbonThemeEngineeringBlueprint` | Engineering Blueprint |
+| `RibbonThemeEngineeringDrafting` | Engineering Drafting |
+| `RibbonThemeHighContrastYellow` | High Contrast Yellow |
+| `RibbonThemeHighContrastCyan` | High Contrast Cyan |
+| `RibbonThemeHighContrastWhite` | High Contrast White |
+| `RibbonThemeWindows7Aero` | Windows 7 Aero |
+| `RibbonThemeOffice2013White` | Office 2013 White |
+| `RibbonThemeOffice2016Blue` | Office 2016 Blue |
+| `RibbonThemeOffice2016Green` | Office 2016 Green |
+| `RibbonThemeOffice2016Dark` | Office 2016 Dark |
+| `RibbonThemeClassicBlue` | Classic Blue |
+| `RibbonThemeClassicSilver` | Classic Silver |
+| `RibbonThemeTonalLight` | Tonal Light |
+| `RibbonThemeTonalDark` | Tonal Dark |
+
+!!! note "默认主题与系列"
+    默认主题为 `RibbonThemeModernLight`；系统暗色模式下的自动切换目标为 `RibbonThemeModernDark`。系列分组、显示名与页签指示器由 core 的 `SARibbonThemeData` 提供；Python 示例或主题下拉框可按上表的系列顺序维护。
 
 ### SARibbonBar.RibbonMode
 
