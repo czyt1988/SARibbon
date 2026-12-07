@@ -1,5 +1,34 @@
 # 版本更新记录(change log):
 
+## 2026-12-07 -> 未发布
+
+- 变更：3.0 主题体系重组为 **8 个系列、23 套主题**——Modern（Modern Light/Blue/Green/Dark/Midnight，5 套）、Engineering（Light/Dark/Silver/Amber/Blueprint/Drafting，6 套）、High Contrast（Yellow/Cyan/White，3 套）、Windows 7（Aero，1 套）、Office 2013（White，1 套）、Office 2016（Blue/Green/Dark，3 套）、Classic（Blue/Silver，2 套）、Tonal（Light/Dark，2 套）；
+- 破坏性改名（旧枚举值已删除或改名，旧代码需要迁移）：
+  - `RibbonThemeOffice2021Blue` → `RibbonThemeModernLight`（与 Modern Light 视觉重复，旧值删除）
+  - `RibbonThemeOffice2021Dark` → `RibbonThemeModernDark`（与 Modern Dark 视觉重复，旧值删除）
+  - `RibbonThemeOffice2021Green` → `RibbonThemeModernGreen`
+  - `RibbonThemeDark` → `RibbonThemeModernDark`（深色语义并入 Modern）
+  - `RibbonThemeDark2` → `RibbonThemeModernMidnight`
+  - `RibbonThemeCadDark` → `RibbonThemeEngineeringDark`
+  - `RibbonThemeCadLight` → `RibbonThemeEngineeringSilver`
+  - `RibbonThemeHmiAmber` → `RibbonThemeEngineeringAmber`
+  - `RibbonThemeBlueprint` → `RibbonThemeEngineeringBlueprint`
+  - `RibbonThemeDraftingPaper` → `RibbonThemeEngineeringDrafting`
+  - `RibbonThemeHighContrast` → `RibbonThemeHighContrastYellow`
+  - `RibbonThemeWindows7` → `RibbonThemeWindows7Aero`
+  - `RibbonThemeOffice2013` → `RibbonThemeOffice2013White`
+- 调整（7 点）：
+  1. **主题枚举按系列分块**：Modern `0–4`、Engineering `10–15`、High Contrast `20–22`、Windows 7 `30`、Office 2013 `40`、Office 2016 `50–52`、Classic `60–61`、Tonal `70–71`；新增变体不再重排其他系列，主题选择器禁止再用下拉框行号强转 `SARibbonTheme`；
+  2. **默认主题变更**：`RibbonThemeModernLight` 取代 `RibbonThemeOffice2021Blue` 成为默认主题（`SARibbonThemeData::defaultTheme()`），系统暗色模式自动切换目标由 `RibbonThemeDark` 改为 `RibbonThemeModernDark`；
+  3. **旧系列合并**：Office2021 Blue/Green/Dark、Dark、Dark2 并入 Modern；Office2021 Blue/Dark 与 Modern Light/Dark 视觉重复而删除，Green 改为 Modern Green，Dark2 改为 Modern Midnight；
+  4. **工业系列归并为 Engineering**：CAD Dark/Light → Engineering Dark/Silver，HMI Amber → Engineering Amber，Blueprint → Engineering Blueprint，Drafting Paper → Engineering Drafting，High Contrast → High Contrast Yellow，并新增 High Contrast Cyan/White；
+  5. **模板收敛为 7 份**：`modern.qss`、`engineering.qss`（原 `industrial.qss` 改名，Engineering 与 High Contrast 共用）、`win7.qss`、`office2013.qss`、`office2016.qss`、`classic.qss`、`tonal.qss`；`engineering.qss` 去掉了 tab 行与内容区之间的分割线，选中页签用内容区背景填充并与面板连通；
+  6. **调色板同步改名/新增**：`modern-green.json`、`modern-midnight.json`、`engineering-dark.json`、`engineering-silver.json`、`engineering-amber.json`、`engineering-blueprint.json`、`engineering-drafting.json`、`high-contrast-yellow.json`、`high-contrast-cyan.json`、`high-contrast-white.json`、`win7-aero.json`、`office2013-white.json`、`classic-blue.json`、`classic-silver.json`、`tonal-light.json`、`tonal-dark.json`；`office2021-*`、`cad-*`、`hmi-amber`、`blueprint`、`drafting-paper`、`high-contrast`、`win7-default`、`office2013-default`、`dark-default`、`dark2-default` 旧文件删除；
+  7. **core 新增系列模型 API**：`SARibbonThemeData` 新增 `defaultTheme()`、`families()`、`themeFamily()`、`familyDisplayName()`、`themeDisplayName()`、`themesOfFamily()`、`defaultThemeOfFamily()`、`isBuiltInTheme()`、`themeTabIndicator()`；新增枚举 `SARibbonThemeFamily` 与 `SARibbonTabIndicator`（None/Underline/Pill）。页签指示器作为结构数据由 `SARibbonTabBar` 绘制：Modern 为 Underline，Tonal 为 Pill，其余系列（Engineering、High Contrast、Windows 7、Office 2013、Office 2016、Classic）为 None（由 QSS 填充选中页签）；
+- 新增：Classic 系列（Classic Blue/Classic Silver）——玻璃渐变标题栏、圆角页签、圆形应用按钮（orb）与渐变填充 hover，是 2007 风 Ribbon 的结构实现，不是 Modern 的换色；
+- 新增：Tonal 系列（Tonal Light/Tonal Dark）——色调分层表面、无描边控件、8–12px 大圆角、填充式输入框与 C++ 绘制的胶囊页签指示器，是 Material 风的结构实现；
+- 文档：中文主题文档、JSON 调色板指南、Python 绑定文档、架构文档、FAQ、索引与 README 同步更新主题数量、系列说明、枚举名、模板/调色板文件名及迁移对照。
+
 ## 2026-10-12 -> 未发布
 
 - 修复：可扩展面板（`SARibbonPanel::setExpanding()`，`addGallery()` 传入 `expanding=true` 时自动开启）会把 category 的剩余宽度整块吃掉，即使面板内容自身有宽度上限（例如 `SARibbonGallery::setMaximumWidth()`）。超出内容上限的宽度只能在面板内部变成空白，表现为「图库没多宽，面板却一直拉到窗口右边」。修复在 core 落位：`SARibbonPanelLayoutEngine` 新增 `Result::maximumExpandedWidth`（按列统计可扩展 item 的 `maximumWidth` 上限，任一可扩展列不受限时返回 0），`SARibbonAbstractCategoryItem` 新增 `maximumExpandedWidth()` 契约（0 表示不限宽），`SARibbonCategoryLayoutEngine` 分配扩展增量时按该上限截断，返回 0 时保持原有「吃满剩余宽度」行为；`SARibbonPanelItem` 补 `maximumWidth()` 覆写（此前契约默认值把控件上限藏成「不限宽」，既是本 bug 的一环，也让引擎的列宽上限失效）。该修复同步自 2.x 维护线的 `fix/expanding-panel-max-width`（基于 v2.9.9 的提交 dd5e887，已在 `dev-2.0` 落地）；

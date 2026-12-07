@@ -1,0 +1,65 @@
+{
+  "name": "High Contrast Cyan",
+  "version": "1.0",
+  "isDark": true,
+
+  "keyColors": {
+    "accent":             "#000000",
+    "accent-text":        "#ffffff",
+    "title-text":         "#ffffff",
+    "brand":              "#00d4ff",
+    "brand-text":         "#000000",
+    "content-bg":         "#000000",
+    "text-color":         "#ffffff",
+    "bar-border":         "#ffffff",
+    "ribbon-text":        "#e0e0e0",
+    "separator":          "#ffffff",
+    "subtitle":           "#e0e0e0",
+    "panel-border":       "#ffffff",
+    "border-color":       "#ffffff",
+    "input-bg":           "#000000",
+    "input-border":       "#ffffff",
+    "input-focus":        "#00d4ff",
+    "selection-bg":       "#004a66",
+    "menu-border":        "#ffffff",
+    "close-bg":           "#ff0000",
+    "close-bg-pressed":   "#ff8080",
+    "sys-button-hover":   "#333333",
+    "sys-button-pressed": "#555555",
+    "titlebar-icon":      "#ffffff"
+  },
+
+  "derived": {
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 20 },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 35 },
+    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 20 },
+    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 35 },
+    "tab-accent-hover":   { "fn": "darken",  "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":           "#ffffff",
+    "black":           "#000000",
+    "tab-accent":      "#00d4ff",
+    "tab-accent-hover":"#80eaff",
+    "tab-bg":          "#00d4ff",
+    "tab-text":        "#000000",
+    "radius":          "0px",
+    "border-width":    "2px",
+    "arrow-down":      ":/SARibbon/image/resource/ArrowDownDark.png",
+    "input-text":      "#ffffff",
+    "text-disabled":   "#999999"
+  },
+
+  "comments": {
+    "accent":          "Pure black header; cyan is the high-visibility cue",
+    "title-text":      "White text and glyphs on black",
+    "brand":           "Cyan accent, never used as body text on black",
+    "content-bg":      "Pure black work surface",
+    "tab-bg":          "Selected tab is a solid cyan block with black text",
+    "tab-text":        "Black text on the cyan selected tab",
+    "radius":          "Square corners; the 2px border width is the high-contrast cue",
+    "border-width":    "2px borders for every framed surface",
+    "arrow-down":      "Combo-box arrow asset (white version for dark surfaces)"
+  }
+}

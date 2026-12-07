@@ -41,7 +41,7 @@ Q_PROPERTY(SARibbonTheme ribbonTheme READ ribbonTheme WRITE setRibbonTheme)
 
 | Property Name | Type | Accessors | Description |
 |---------------|------|-----------|-------------|
-| `ribbonTheme` | `SARibbonTheme` | `ribbonTheme()` / `setRibbonTheme()` | Ribbon theme (supports 20 built-in themes) |
+| `ribbonTheme` | `SARibbonTheme` | `ribbonTheme()` / `setRibbonTheme()` | Ribbon theme (supports 23 built-in themes in 8 families) |
 
 ### Key Methods
 
@@ -311,7 +311,7 @@ SARibbonWidget::MyRibbonWidget(QWidget* parent) : SARibbonWidget(parent)
 
     // Delayed theme setting to ensure full effect
     QTimer::singleShot(0, this, [this]() {
-        setRibbonTheme(SARibbonTheme::RibbonThemeDark);
+        setRibbonTheme(SARibbonTheme::RibbonThemeModernDark);
     });
 }
 ```

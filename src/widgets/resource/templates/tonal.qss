@@ -1,37 +1,31 @@
 /*
- * SARibbon Industrial Theme Template
+ * SARibbon Tonal Theme Template
  *
- * Token-driven QSS shared by the industrial theme family (CAD / engineering /
- * HMI / blueprint / high-contrast / drafting-paper palettes). The industrial
- * idiom differs from modern.qss on purpose:
- *   - square corners by default (radius token, 0-2px),
- *   - the selected tab is filled with the content background and joins the
- *     panel area instead of carrying a 4px underline,
- *   - denser tab metrics and flat square system buttons,
- *   - hairline borders and a one-pixel checked frame.
- * Only colors, radii, border widths and the combo arrow asset come from the
- * palette, so one template covers the whole family.
+ * Token-driven QSS for the Tonal family: elevated tonal surfaces, a filled
+ * primary header, no hard outlines between controls, and a pill tab indicator
+ * painted by SARibbonTabBar (descriptor flag, not QSS). It is deliberately not
+ * a recolor of modern.qss:
+ *   - the selected tab carries a pill indicator instead of an underline,
+ *   - panel/button surfaces are outline-free and float on the content surface,
+ *   - radii are larger (8-12px) and inputs are filled rather than outlined.
  *
  * Required palette tokens:
  *   accent, accent-text, title-text, brand, brand-text, content-bg, text-color,
  *   subtitle, border-color, separator, menu-border, input-bg, input-border,
- *   input-focus, selection-bg, tab-bg, tab-text, radius, border-width,
- *   arrow-down, close-bg, close-bg-pressed, sys-button-hover,
- *   sys-button-pressed, titlebar-icon
+ *   input-focus, selection-bg, tab-accent, close-bg, close-bg-pressed,
+ *   sys-button-hover, sys-button-pressed, titlebar-icon
  * Derived:
- *   accent-hover, accent-pressed, content-hover-bg, content-pressed-bg,
- *   tab-accent-hover
+ *   accent-hover, accent-pressed, content-hover-bg, content-pressed-bg
  *
- * Contrast rules: text-color/subtitle on content-bg, title-text on accent,
- * tab-text on tab-bg, and brand-text on brand. Brand is a fill/line accent,
- * never body text on content-bg.
+ * Contrast rules: text-color/subtitle on content-bg, title-text on accent, and
+ * brand only as a tint or indicator.
  */
 
 /* == Application widget ================================================= */
 SARibbonApplicationWidget {
     background-color: {{content-bg}};
-    border: {{border-width}} solid {{border-color}};
-    border-radius: {{radius}};
+    border: none;
+    border-radius: 12px;
     color: {{text-color}};
 }
 
@@ -53,7 +47,7 @@ SARibbonButtonRow {
 SARibbonBar > SARibbonButtonRow > QToolButton {
     background-color: transparent;
     border: none;
-    border-radius: {{radius}};
+    border-radius: 8px;
     color: {{title-text}};
     padding: 1px;
 }
@@ -90,23 +84,24 @@ SARibbonBar > SARibbonButtonRow > QToolButton[popupMode="2"] {
     padding-right: 8px;
 }
 
-/* The search editor lives on the header and follows the same quiet styling. */
+/* The search editor lives on the colored header, so it is a translucent wash
+ * instead of a white box. */
 SARibbonQuickAccessBar QLineEdit {
-    background-color: {{input-bg}};
-    border: {{border-width}} solid {{input-border}};
-    border-radius: {{radius}};
-    color: {{text-color}};
+    background-color: {{title-text|opacity(0.14)}};
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: {{title-text}};
     padding: 2px 8px;
     selection-background-color: {{selection-bg}};
     selection-color: {{text-color}};
 }
 
 SARibbonQuickAccessBar QLineEdit:hover {
-    border-color: {{input-focus}};
+    border-color: {{title-text|opacity(0.30)}};
 }
 
 SARibbonQuickAccessBar QLineEdit:focus {
-    border-color: {{input-focus}};
+    border: 2px solid {{title-text}};
 }
 
 /* == Tabs =============================================================== */
@@ -114,30 +109,25 @@ SARibbonTabBar {
     background-color: transparent;
 }
 
+/* Pill indicator: the selected-tab marker is painted by SARibbonTabBar in C++
+ * (SARibbonTabIndicator::Pill), so QSS keeps the tab itself flat and only owns
+ * the text color and hover wash. */
 SARibbonTabBar::tab {
     background-color: transparent;
-    border: 1px solid transparent;
-    border-bottom: none;
+    border: none;
+    border-radius: 8px;
     color: {{title-text}};
-    margin: 0 2px;
-    min-width: 44px;
-    padding: 0 10px;
+    margin: 0 4px;
+    min-width: 48px;
+    padding: 0 12px;
 }
 
-/* Selected tab fill equals the content background, so the tab visually joins the
- * category below. A brand-colored top rule gives the selected tab a CAD/MATLAB
- * style identity without the modern family's bottom underline. */
 SARibbonTabBar::tab:selected {
-    background-color: {{tab-bg}};
-    border: 1px solid {{border-color}};
-    border-top: 2px solid {{brand}};
-    border-bottom-color: {{tab-bg}};
-    color: {{tab-text}};
+    color: {{tab-accent}};
 }
 
 SARibbonTabBar::tab:hover:!selected {
     background-color: {{title-text|opacity(0.08)}};
-    border-color: transparent;
     color: {{title-text}};
 }
 
@@ -147,19 +137,19 @@ SARibbonTabBar::tab:disabled {
 
 /* == Application button ================================================= */
 SARibbonApplicationButton {
-    background-color: {{brand}};
+    background-color: transparent;
     border: none;
-    border-radius: {{radius}};
-    color: {{brand-text}};
+    border-radius: 8px;
+    color: {{title-text}};
     padding: 2px 12px;
 }
 
 SARibbonApplicationButton:hover {
-    background-color: {{brand|opacity(0.85)}};
+    background-color: {{title-text|opacity(0.08)}};
 }
 
 SARibbonApplicationButton:pressed {
-    background-color: {{brand|opacity(0.70)}};
+    background-color: {{title-text|opacity(0.14)}};
 }
 
 SARibbonApplicationButton:focus {
@@ -185,7 +175,7 @@ SARibbonPanel {
     color: {{subtitle}};
 }
 
-/* No box around panel content: industrial groups are separated by hairlines,
+/* No box around panel content: Office-style groups are separated by hairlines,
  * not by a rectangle around every button row. */
 SARibbonPanel > SARibbonButtonRow {
     background-color: transparent;
@@ -200,7 +190,7 @@ SARibbonPanelLabel {
 SARibbonPanelOptionButton {
     background-color: transparent;
     border: none;
-    border-radius: {{radius}};
+    border-radius: 8px;
     color: {{subtitle}};
 }
 
@@ -239,36 +229,34 @@ SARibbonPanel > SARibbonSeparatorWidget {
  */
 SARibbonToolButton {
     background-color: {{content-bg}};
-    border: {{border-width}} solid transparent;
-    border-radius: {{radius}};
+    border: 1px solid transparent;
+    border-radius: 8px;
     color: {{text-color}};
 }
 
 SARibbonToolButton:hover {
     background-color: {{content-hover-bg}};
-    border-color: {{border-color}};
+    border-color: transparent;
 }
 
 SARibbonToolButton:pressed {
     background-color: {{content-pressed-bg}};
-    border-color: {{border-color}};
+    border-color: transparent;
 }
 
-/* Checked commands carry a one-pixel accent frame, the CAD "active tool"
- * treatment; the fill stays a light tint so icons keep their own colors. */
 SARibbonToolButton:checked {
-    background-color: {{brand|opacity(0.16)}};
-    border-color: {{brand}};
+    background-color: {{brand|opacity(0.14)}};
+    border-color: transparent;
     color: {{text-color}};
 }
 
 SARibbonToolButton:checked:hover {
-    background-color: {{brand|opacity(0.22)}};
-    border-color: {{brand}};
+    background-color: {{brand|opacity(0.20)}};
+    border-color: transparent;
 }
 
 SARibbonToolButton:focus {
-    border-color: {{brand|opacity(0.60)}};
+    border-color: {{brand|opacity(0.45)}};
 }
 
 SARibbonToolButton:disabled {
@@ -279,8 +267,8 @@ SARibbonToolButton:disabled {
 /* == Gallery ============================================================ */
 SARibbonGallery {
     background-color: transparent;
-    border: {{border-width}} solid {{border-color}};
-    border-radius: {{radius}};
+    border: none;
+    border-radius: 12px;
     color: {{text-color}};
 }
 
@@ -292,7 +280,7 @@ SARibbonGalleryGroup {
 }
 
 SARibbonGalleryGroup::item {
-    border-radius: {{radius}};
+    border-radius: 8px;
     color: {{text-color}};
 }
 
@@ -311,8 +299,8 @@ SARibbonGalleryViewport {
 
 SARibbonGalleryButton {
     background-color: transparent;
-    border: {{border-width}} solid transparent;
-    border-radius: {{radius}};
+    border: 1px solid transparent;
+    border-radius: 8px;
 }
 
 SARibbonGalleryButton:hover {
@@ -323,15 +311,15 @@ SARibbonGalleryButton:hover {
 /* == Menus ============================================================== */
 SARibbonMenu {
     background-color: {{content-bg}};
-    border: {{border-width}} solid {{menu-border}};
-    border-radius: {{radius}};
+    border: none;
+    border-radius: 12px;
     color: {{text-color}};
     padding: 4px;
 }
 
 SARibbonMenu::item {
     background-color: transparent;
-    border-radius: {{radius}};
+    border-radius: 8px;
     padding: 5px 10px;
 }
 
@@ -359,8 +347,8 @@ SARibbonMenu::icon {
 SARibbonPanel > QLineEdit,
 SARibbonPanel > QComboBox {
     background-color: {{input-bg}};
-    border: {{border-width}} solid {{input-border}};
-    border-radius: {{radius}};
+    border: 1px solid transparent;
+    border-radius: 8px;
     color: {{text-color}};
     padding: 1px 6px;
     selection-background-color: {{selection-bg}};
@@ -374,7 +362,7 @@ SARibbonPanel > QComboBox:hover {
 
 SARibbonPanel > QLineEdit:focus,
 SARibbonPanel > QComboBox:focus {
-    border-color: {{input-focus}};
+    border: 2px solid {{input-focus}};
 }
 
 SARibbonPanel > QComboBox:editable {
@@ -392,7 +380,7 @@ SARibbonPanel > QComboBox::drop-down {
 }
 
 SARibbonPanel > QComboBox::down-arrow {
-    image: url({{arrow-down}});
+    image: url(:/SARibbon/image/resource/ArrowDown.png);
 }
 
 SARibbonPanel > QCheckBox,
@@ -405,8 +393,8 @@ SARibbonPanel > QRadioButton {
 /* == Category paging buttons ============================================ */
 SARibbonCategoryScrollButton {
     background-color: {{content-bg}};
-    border: {{border-width}} solid {{border-color}};
-    border-radius: {{radius}};
+    border: none;
+    border-radius: 8px;
 }
 
 SARibbonCategoryScrollButton:hover {
@@ -416,7 +404,6 @@ SARibbonCategoryScrollButton:hover {
 /* == Stacked category container ========================================= */
 SARibbonStackedWidget {
     border: none;
-    border-top: {{border-width}} solid {{border-color}};
 }
 
 SARibbonStackedWidget:focus {
@@ -463,7 +450,7 @@ SARibbonSystemToolButton#SACloseWindowButton:pressed {
 SARibbonSystemButtonBar SARibbonButtonRow > QToolButton {
     background-color: transparent;
     border: none;
-    border-radius: {{radius}};
+    border-radius: 8px;
     color: {{title-text}};
     padding: 1px;
 }

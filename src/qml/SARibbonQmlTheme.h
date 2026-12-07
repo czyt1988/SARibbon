@@ -61,6 +61,9 @@ class SA_RIBBON_QML_EXPORT RibbonTheme : public QObject
     Q_PROPERTY(QColor borderColor READ borderColor NOTIFY paletteChanged)
     Q_PROPERTY(QColor tabAccent READ tabAccent NOTIFY paletteChanged)
     Q_PROPERTY(QColor tabAccentHover READ tabAccentHover NOTIFY paletteChanged)
+    Q_PROPERTY(int tabIndicator READ tabIndicator NOTIFY currentThemeChanged)
+    Q_PROPERTY(QColor tabBg READ tabBg NOTIFY paletteChanged)
+    Q_PROPERTY(QColor tabText READ tabText NOTIFY paletteChanged)
     Q_PROPERTY(QColor accentHover READ accentHover NOTIFY paletteChanged)
     Q_PROPERTY(QColor accentPressed READ accentPressed NOTIFY paletteChanged)
     Q_PROPERTY(QColor menuBorder READ menuBorder NOTIFY paletteChanged)
@@ -137,6 +140,9 @@ public:
     QColor borderColor() const;
     QColor tabAccent() const;
     QColor tabAccentHover() const;
+    int tabIndicator() const;
+    QColor tabBg() const;
+    QColor tabText() const;
     QColor accentHover() const;
     QColor accentPressed() const;
     QColor menuBorder() const;

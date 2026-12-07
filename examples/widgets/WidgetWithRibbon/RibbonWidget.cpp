@@ -1,4 +1,5 @@
 #include "RibbonWidget.h"
+#include <SARibbonCore/SARibbonThemeData.h>
 #include "InnerWidget.h"
 #include "SARibbonBar.h"
 #include "SARibbonCategory.h"
@@ -44,25 +45,21 @@ void RibbonWidget::buildRibbon(SARibbonBar* bar)
 	bar->addCategoryPage(page1);
 	// 加入主题
 	mComboTheme = new QComboBox();
-	mComboTheme->addItem("Theme Modern Light", static_cast< int >(SARibbonTheme::RibbonThemeModernLight));
-	mComboTheme->addItem("Theme Modern Dark", static_cast< int >(SARibbonTheme::RibbonThemeModernDark));
-	mComboTheme->addItem("Theme Modern Blue", static_cast< int >(SARibbonTheme::RibbonThemeModernBlue));
-	mComboTheme->addItem("Theme Win7", static_cast< int >(SARibbonTheme::RibbonThemeWindows7));
-	mComboTheme->addItem("Theme Office2013", static_cast< int >(SARibbonTheme::RibbonThemeOffice2013));
-	mComboTheme->addItem("Theme Office2016 Blue", static_cast< int >(SARibbonTheme::RibbonThemeOffice2016Blue));
-	mComboTheme->addItem("Theme Office2021 Blue", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Blue));
-	mComboTheme->addItem("Theme Dark", static_cast< int >(SARibbonTheme::RibbonThemeDark));
-	mComboTheme->addItem("Theme Dark2", static_cast< int >(SARibbonTheme::RibbonThemeDark2));
-	mComboTheme->addItem("Theme Office2021 Green", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Green));
-	mComboTheme->addItem("Theme Office2021 Dark", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Dark));
-	mComboTheme->addItem("Theme CAD Dark", static_cast< int >(SARibbonTheme::RibbonThemeCadDark));
-	mComboTheme->addItem("Theme CAD Light", static_cast< int >(SARibbonTheme::RibbonThemeCadLight));
-	mComboTheme->addItem("Theme Engineering Light", static_cast< int >(SARibbonTheme::RibbonThemeEngineeringLight));
-	mComboTheme->addItem("Theme HMI Amber", static_cast< int >(SARibbonTheme::RibbonThemeHmiAmber));
-	mComboTheme->addItem("Theme Blueprint", static_cast< int >(SARibbonTheme::RibbonThemeBlueprint));
-	mComboTheme->addItem("Theme High Contrast", static_cast< int >(SARibbonTheme::RibbonThemeHighContrast));
-	mComboTheme->addItem("Theme Drafting Paper", static_cast< int >(SARibbonTheme::RibbonThemeDraftingPaper));
-	mComboTheme->setCurrentIndex(mComboTheme->findData(static_cast< int >(SARibbonTheme::RibbonThemeOffice2013)));
+	{
+		const QList< SARibbonThemeFamily > families = SARibbon::Core::SARibbonThemeData::families();
+		bool firstFamily = true;
+		for (SARibbonThemeFamily family : families) {
+			if (!firstFamily) {
+				mComboTheme->insertSeparator(mComboTheme->count());
+			}
+			firstFamily = false;
+			const QList< SARibbonTheme > themes = SARibbon::Core::SARibbonThemeData::themesOfFamily(family);
+			for (SARibbonTheme theme : themes) {
+				mComboTheme->addItem(SARibbon::Core::SARibbonThemeData::themeDisplayName(theme), static_cast< int >(theme));
+			}
+		}
+		mComboTheme->setCurrentIndex(mComboTheme->findData(static_cast< int >(SARibbon::Core::SARibbonThemeData::defaultTheme())));
+	}
 	connect(mComboTheme,
 	        QOverload< int >::of(&QComboBox::currentIndexChanged),
 	        this,

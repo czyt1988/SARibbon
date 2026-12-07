@@ -84,7 +84,7 @@ int main(int argc, char* argv[])
 | 7 | [Ribbon按钮布局说明](./layout-of-ribbonbutton.md) | 理解按钮图标和文字的渲染方式 |
 | 8 | [Ribbon尺寸设置](./SARibbon-size-settings.md) | 调整标题栏、标签栏、面板等的高度和间距 |
 | 9 | [内容边距设置](./contents-margins-of-ribbon.md) | 设置窗口和 RibbonBar 的内容边距 |
-| 10 | [Ribbon主题](./SARibbon-theme.md) | 切换内置的20种主题样式 |
+| 10 | [Ribbon主题](./SARibbon-theme.md) | 切换 8 个系列 23 套内置主题 |
 | 11 | [自定义Ribbon主题](./design-your-theme.md) | 使用 QSS 深度定制界面风格 |
 | 12 | [Ribbon的用户配置化](./persistence-configuration-ribbon.md) | 实现用户自定义 Ribbon 并保存/加载配置 |
 

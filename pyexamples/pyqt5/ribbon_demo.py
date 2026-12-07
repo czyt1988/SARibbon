@@ -209,26 +209,33 @@ def main():
 
     theme_combo = QComboBox()
     themes = [
-        ("Windows 7",        saribbon.SARibbonTheme.RibbonThemeWindows7),
-        ("Office 2013",      saribbon.SARibbonTheme.RibbonThemeOffice2013),
-        ("Office 2016 Blue", saribbon.SARibbonTheme.RibbonThemeOffice2016Blue),
-        ("Office 2021 Blue", saribbon.SARibbonTheme.RibbonThemeOffice2021Blue),
-        ("Dark",             saribbon.SARibbonTheme.RibbonThemeDark),
-        ("Dark 2",           saribbon.SARibbonTheme.RibbonThemeDark2),
-        ("Modern Light",     saribbon.SARibbonTheme.RibbonThemeModernLight),
-        ("Modern Dark",      saribbon.SARibbonTheme.RibbonThemeModernDark),
-        ("Modern Blue",      saribbon.SARibbonTheme.RibbonThemeModernBlue),
-        ("CAD Dark",         saribbon.SARibbonTheme.RibbonThemeCadDark),
-        ("CAD Light",        saribbon.SARibbonTheme.RibbonThemeCadLight),
-        ("Engineering Light", saribbon.SARibbonTheme.RibbonThemeEngineeringLight),
-        ("HMI Amber",        saribbon.SARibbonTheme.RibbonThemeHmiAmber),
-        ("Blueprint",        saribbon.SARibbonTheme.RibbonThemeBlueprint),
-        ("High Contrast",    saribbon.SARibbonTheme.RibbonThemeHighContrast),
-        ("Drafting Paper",   saribbon.SARibbonTheme.RibbonThemeDraftingPaper),
+        ("Modern Light",          saribbon.SARibbonTheme.RibbonThemeModernLight),
+        ("Modern Blue",           saribbon.SARibbonTheme.RibbonThemeModernBlue),
+        ("Modern Green",          saribbon.SARibbonTheme.RibbonThemeModernGreen),
+        ("Modern Dark",           saribbon.SARibbonTheme.RibbonThemeModernDark),
+        ("Modern Midnight",       saribbon.SARibbonTheme.RibbonThemeModernMidnight),
+        ("Engineering Light",     saribbon.SARibbonTheme.RibbonThemeEngineeringLight),
+        ("Engineering Dark",      saribbon.SARibbonTheme.RibbonThemeEngineeringDark),
+        ("Engineering Silver",    saribbon.SARibbonTheme.RibbonThemeEngineeringSilver),
+        ("Engineering Amber",     saribbon.SARibbonTheme.RibbonThemeEngineeringAmber),
+        ("Engineering Blueprint", saribbon.SARibbonTheme.RibbonThemeEngineeringBlueprint),
+        ("Engineering Drafting",  saribbon.SARibbonTheme.RibbonThemeEngineeringDrafting),
+        ("High Contrast Yellow",  saribbon.SARibbonTheme.RibbonThemeHighContrastYellow),
+        ("High Contrast Cyan",    saribbon.SARibbonTheme.RibbonThemeHighContrastCyan),
+        ("High Contrast White",   saribbon.SARibbonTheme.RibbonThemeHighContrastWhite),
+        ("Windows 7 Aero",        saribbon.SARibbonTheme.RibbonThemeWindows7Aero),
+        ("Office 2013 White",     saribbon.SARibbonTheme.RibbonThemeOffice2013White),
+        ("Office 2016 Blue",      saribbon.SARibbonTheme.RibbonThemeOffice2016Blue),
+        ("Office 2016 Green",     saribbon.SARibbonTheme.RibbonThemeOffice2016Green),
+        ("Office 2016 Dark",      saribbon.SARibbonTheme.RibbonThemeOffice2016Dark),
+        ("Classic Blue",          saribbon.SARibbonTheme.RibbonThemeClassicBlue),
+        ("Classic Silver",        saribbon.SARibbonTheme.RibbonThemeClassicSilver),
+        ("Tonal Light",           saribbon.SARibbonTheme.RibbonThemeTonalLight),
+        ("Tonal Dark",            saribbon.SARibbonTheme.RibbonThemeTonalDark),
     ]
     for label, _ in themes:
         theme_combo.addItem(label)
-    theme_combo.setCurrentIndex(3)  # Office 2021 Blue is the default theme
+    theme_combo.setCurrentIndex(0)  # Modern Light is the default theme
     theme_combo.currentIndexChanged.connect(
         lambda idx: win.setRibbonTheme(themes[idx][1])
     )

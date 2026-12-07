@@ -88,7 +88,7 @@ In some Qt versions, setting the ribbon theme in the constructor may not fully a
 
 ```cpp
 QTimer::singleShot(0, this, [this]() {
-    this->setRibbonTheme(SARibbonTheme::RibbonThemeDark);
+    this->setRibbonTheme(SARibbonTheme::RibbonThemeModernDark);
 });
 ```
 
@@ -209,7 +209,7 @@ Verified on Qt 5.15.16 + Windows 10 with the recommended usage below: the contai
 
 ## 8. How to Disable the Automatic Theme Switch in System Dark Mode
 
-The constructors of `SARibbonMainWindow` and `SARibbonWidget` detect the operating system color scheme: when the system is in dark mode and the theme is still the default `RibbonThemeOffice2021Blue`, it is automatically switched to `RibbonThemeDark`.
+The constructors of `SARibbonMainWindow` and `SARibbonWidget` detect the operating system color scheme: when the system is in dark mode and the theme is still the default `RibbonThemeModernLight`, it is automatically switched to `RibbonThemeModernDark`.
 
 To prevent the theme from following the system color scheme, call the following before constructing any window:
 
@@ -219,6 +219,6 @@ To prevent the theme from following the system color scheme, call the following 
 SA::setEnableSystemDarkModeAutoSwitch(false);
 ```
 
-The function is declared in the `SA` namespace in `SARibbonUtil.h` and is enabled by default. Once disabled, the default theme stays `RibbonThemeOffice2021Blue`, and explicit `setRibbonTheme()` calls keep working as usual.
+The function is declared in the `SA` namespace in `SARibbonUtil.h` and is enabled by default. Once disabled, the default theme stays `RibbonThemeModernLight`, and explicit `setRibbonTheme()` calls keep working as usual.
 
 See [Theme Switching](use-guide/SARibbon-theme.md) for details.

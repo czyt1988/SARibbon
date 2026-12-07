@@ -68,6 +68,49 @@ void SARibbonTabBar::setTabMargin(const QMargins& tabMargin)
 
 /**
  * \if ENGLISH
+ * @brief Gets the selected-tab indicator style
+ * @return Indicator style; None means the theme QSS owns the selected tab
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取选中标签指示器样式
+ * @return 指示器样式；None 表示选中态完全交给主题 QSS
+ * \endif
+ */
+SARibbonTabIndicator SARibbonTabBar::tabIndicatorStyle() const
+{
+    return m_indicator;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Sets the selected-tab indicator style
+ * @details Modern themes ask for Underline, Tonal themes for Pill, and the
+ *          legacy / Engineering families for None because their QSS fills the
+ *          selected tab. The style is structural theme data
+ *          (SARibbonThemeData::themeTabIndicator), never a palette color.
+ * @param indicator Indicator style
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置选中标签指示器样式
+ * @details Modern 系列使用 Underline，Tonal 系列使用 Pill，经典/Engineering
+ *          系列使用 None（由 QSS 填充选中页签）。该样式属于结构主题数据
+ *          （SARibbonThemeData::themeTabIndicator），不是调色板颜色。
+ * @param indicator 指示器样式
+ * \endif
+ */
+void SARibbonTabBar::setTabIndicatorStyle(SARibbonTabIndicator indicator)
+{
+    if (m_indicator == indicator) {
+        return;
+    }
+    m_indicator = indicator;
+    update();
+}
+
+/**
+ * \if ENGLISH
  * @brief Gets the selected-tab underline color
  * @return Underline color; an invalid color means "no underline"
  * \endif
@@ -122,7 +165,7 @@ void SARibbonTabBar::setTabUnderlineColor(const QColor& color)
 void SARibbonTabBar::paintEvent(QPaintEvent* event)
 {
     QTabBar::paintEvent(event);
-    if (!m_tabUnderlineColor.isValid() || currentIndex() < 0) {
+    if (m_indicator == SARibbonTabIndicator::None || !m_tabUnderlineColor.isValid() || currentIndex() < 0) {
         return;
     }
     const QRect r = tabRect(currentIndex());
@@ -132,17 +175,28 @@ void SARibbonTabBar::paintEvent(QPaintEvent* event)
     // Use the widget height, not the cached tab rect bottom: QTabBar may keep a
     // tab-size hint from an earlier layout that is taller than the (fixed-height)
     // ribbon tab bar, and a line at that bottom would be clipped away.
-    const int inset  = 8;
-    const int width  = qMax(0, r.width() - 2 * inset);
-    const int lineH  = qMin(3, height());
+    const int inset = 8;
+    int lineH       = qMin(3, height());
+    int width       = qMax(0, r.width() - 2 * inset);
+    int y           = height() - lineH;
+    int radius      = 1.5;
+    if (m_indicator == SARibbonTabIndicator::Pill) {
+        // Material-style active indicator: a short rounded pill centered under
+        // the label, not a full-width rule. Clamp to the tab width so a narrow
+        // tab cannot paint outside its own rect.
+        lineH  = qMin(4, height());
+        width  = qMin(qBound(18, int(r.width() * 0.34), 48), qMax(0, r.width() - 8));
+        y      = qMax(0, height() - lineH - 6);
+        radius = lineH / 2.0;
+    }
     if (width <= 0 || lineH <= 0) {
         return;
     }
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
     QPainterPath path;
-    const QRectF line(r.left() + inset, height() - lineH, width, lineH);
-    path.addRoundedRect(line, 1.5, 1.5);
+    const QRectF line(r.center().x() - width / 2.0, y, width, lineH);
+    path.addRoundedRect(line, radius, radius);
     painter.fillPath(path, m_tabUnderlineColor);
 }
 

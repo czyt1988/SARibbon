@@ -23,7 +23,7 @@ MainWindowExample.exe --capture-themes out\themes.png --capture-width 1600
 ```
 
 Each row uses the same window geometry and differs only by theme, so the output is a
-fair visual comparison of the modern and classic families. `--capture-themes` exits
+fair visual comparison across all eight theme families. `--capture-themes` exits
 without entering the event loop.
 
 ## Key Classes
@@ -47,4 +47,4 @@ cmake --build . --target MainWindowExample
 
 ## What to Look For
 
-Run the executable and explore the ribbon tabs. Click the application button in the top-left corner to see the custom menu. Use the "Style" panel to switch between six layout styles (Loose/Compact, 1-3 rows). Try the theme dropdown to switch between the twenty built-in themes (Modern, Industrial CAD/Engineering/HMI/Blueprint/High Contrast/Drafting Paper, Office, Dark and classic families). Contextual categories appear when triggered from the ribbon. The "Customize" action opens a dialog to reorganize panels and actions.
+Run the executable and explore the ribbon tabs. Click the application button in the top-left corner to see the custom menu. Use the "Style" panel to switch between six layout styles (Loose/Compact, 1-3 rows). Try the theme dropdown to switch between the twenty-three built-in themes grouped by family (Modern, Engineering, High Contrast, Windows 7, Office 2013, Office 2016, Classic and Tonal). Contextual categories appear when triggered from the ribbon. The "Customize" action opens a dialog to reorganize panels and actions.

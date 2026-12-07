@@ -97,7 +97,7 @@ public:
 
 public:
     SARibbonMainWindowStyles mRibbonMainWindowStyle;
-    SARibbonTheme mCurrentRibbonTheme { SARibbonTheme::RibbonThemeOffice2021Blue };
+    SARibbonTheme mCurrentRibbonTheme { SARibbon::Core::SARibbonThemeData::defaultTheme() };
     QPointer< SARibbonSystemButtonBar > mWindowButtonGroup;
     bool mFrameBorderEnabled { false };                ///< 是否绘制 1px 窗口边框（默认关闭保持现行为）
     QColor mFrameBorderColor;                          ///< 自定义边框颜色，无效色表示跟随主题
@@ -245,8 +245,8 @@ SARibbonMainWindow::SARibbonMainWindow(QWidget* parent, SARibbonMainWindowStyles
         setRibbonBar(createRibbonBar());
         // 系统暗色模式自动切换，可通过 SA::setEnableSystemDarkModeAutoSwitch(false) 关闭
         if (SA::isEnableSystemDarkModeAutoSwitch() && SA::isOperatingSystemInDarkMode()
-            && d->mCurrentRibbonTheme == SARibbonTheme::RibbonThemeOffice2021Blue) {
-            d->mCurrentRibbonTheme = SARibbonTheme::RibbonThemeDark;
+            && d->mCurrentRibbonTheme == SARibbonTheme::RibbonThemeModernLight) {
+            d->mCurrentRibbonTheme = SARibbonTheme::RibbonThemeModernDark;
         }
         SARibbonTheme themeAtConstruction = d->mCurrentRibbonTheme;
         // 同步应用主题：确保 QSS 在窗口 show() 之前就挂载，避免首帧绘制默认灰底后重绘造成的闪现
@@ -699,7 +699,7 @@ void SARibbonMainWindow::updateWindowFlag(Qt::WindowFlags flags)
  *
  * Note that in some versions of Qt, setting the theme in the constructor may not take full effect. You can use QTimer to put it at the end of the queue, like:
  * @code
- * QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonMainWindow::RibbonThemeDark); });
+ * QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonTheme::RibbonThemeModernDark); });
  * @endcode
  *
  * @param theme The theme to set
@@ -710,7 +710,7 @@ void SARibbonMainWindow::updateWindowFlag(Qt::WindowFlags flags)
  *
  * 注意某些版本的qt，在构造函数设置主题会不完全生效，可以使用QTimer投放到队列最后执行，如：
  * @code
- * QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonMainWindow::RibbonThemeDark); });
+ * QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonTheme::RibbonThemeModernDark); });
  * @endcode
  *
  * @param theme 要设置的主题

@@ -10,7 +10,7 @@
  * 覆盖点：
  * 1. 开关默认处于开启状态
  * 2. 设置/查询接口往返一致
- * 3. 关闭开关后，无论系统处于何种颜色模式，构造出的窗口保持默认主题 Office2021Blue
+ * 3. 关闭开关后，无论系统处于何种颜色模式，构造出的窗口保持默认主题 ModernLight
  * 4. 开启开关时，构造行为跟随系统颜色模式（暗色模式切换为 Dark，浅色保持默认）
  */
 class SARibbonThemeAutoSwitchTest : public QObject
@@ -50,9 +50,9 @@ void SARibbonThemeAutoSwitchTest::testSetterGetterRoundTrip()
 void SARibbonThemeAutoSwitchTest::testDisabledKeepsDefaultTheme()
 {
     SA::setEnableSystemDarkModeAutoSwitch(false);
-    // 关闭开关后构造，即使系统处于暗色模式，主题也应保持默认的 Office2021Blue
+    // 关闭开关后构造，即使系统处于暗色模式，主题也应保持默认的 ModernLight
     SARibbonWidget w;
-    QCOMPARE(w.ribbonTheme(), SARibbonTheme::RibbonThemeOffice2021Blue);
+    QCOMPARE(w.ribbonTheme(), SARibbonTheme::RibbonThemeModernLight);
 }
 
 void SARibbonThemeAutoSwitchTest::testEnabledFollowsSystemDarkMode()
@@ -61,10 +61,10 @@ void SARibbonThemeAutoSwitchTest::testEnabledFollowsSystemDarkMode()
     SARibbonWidget w;
     if (SA::isOperatingSystemInDarkMode()) {
         // 系统为暗色模式：默认主题被自动切换为 Dark
-        QCOMPARE(w.ribbonTheme(), SARibbonTheme::RibbonThemeDark);
+        QCOMPARE(w.ribbonTheme(), SARibbonTheme::RibbonThemeModernDark);
     } else {
         // 系统为浅色模式：默认主题保持不变
-        QCOMPARE(w.ribbonTheme(), SARibbonTheme::RibbonThemeOffice2021Blue);
+        QCOMPARE(w.ribbonTheme(), SARibbonTheme::RibbonThemeModernLight);
     }
 }
 

@@ -5,7 +5,7 @@ import SARibbon 3.0
 // RibbonColorToolButton default visual leaf. Everything structural is the
 // RibbonToolButton leaf: the same host-published draw rects, the same ONE-button
 // MenuButtonPopup model (one rounded panel + one outer frame, a hovered hit
-// zone is a clipped fill — never a second panel), the same office-2021 state
+// zone is a clipped fill — never a second panel), the same modern state
 // colors, the same chevron indicator. The only addition is the swatch, and its
 // rectangle is not derived here — the host publishes colorRect from core
 // SA::calcColorUnderIconMetrics (ColorUnderIcon) or from the natural icon box
@@ -55,7 +55,7 @@ Rectangle {
     // long-press (DelayedPopup) suppresses the click that follows the hold
     property bool heldForMenu: false
 
-    // office-2021 state colors (widgets QSS SARibbonToolButton)
+    // modern state colors (widgets QSS SARibbonToolButton)
     // Pressed is one WHOLE-button state: either hit zone is held down, or the
     // color popup is open (widgets paints the menu-open button pressed).
     readonly property bool down: mouse.pressed || menuMouse.pressed || (cppHost ? cppHost.menuVisible : false)

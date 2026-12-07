@@ -48,7 +48,7 @@ class RibbonShortcutMatcher;
  * text follows the category title (the QML counterpart of the widgets
  * addCategoryPage pairing); clicking a tab — host-side mouse handling —
  * switches currentIndex which shows the paired category. The optional
- * application button (label + geometry + click signal, office-2021 look)
+ * application button (label + geometry + click signal, modern look)
  * is rendered by the bar leaf from the rect published here.
  * \endif
  *
@@ -59,7 +59,7 @@ class RibbonShortcutMatcher;
  *          会得到一个自动 tab（文字跟随 category 标题，对应 widgets 侧
  *          addCategoryPage 的配对语义）；点击 tab（宿主侧鼠标处理）切换
  *          currentIndex 并显示配对的 category。可选的应用按钮（文字+几何+
- *          点击信号，office-2021 外观）由 bar 叶子按本宿主发布的矩形渲染。
+ *          点击信号，modern 外观）由 bar 叶子按本宿主发布的矩形渲染。
  * \endif
  */
 class SA_RIBBON_QML_EXPORT RibbonBar : public RibbonQuickHost

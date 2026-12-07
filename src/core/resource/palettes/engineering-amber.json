@@ -1,5 +1,5 @@
 {
-  "name": "HMI Amber",
+  "name": "Engineering Amber",
   "version": "1.0",
   "isDark": true,
 
@@ -57,8 +57,8 @@
     "content-bg":      "Warm near-black work surface",
     "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
     "tab-text":        "Selected tab text color",
-    "radius":          "Corner radius token consumed by industrial.qss",
-    "border-width":    "Border width token consumed by industrial.qss",
+    "radius":          "Corner radius token consumed by engineering.qss",
+    "border-width":    "Border width token consumed by engineering.qss",
     "arrow-down":      "Combo-box arrow asset (white version for dark surfaces)"
   }
 }

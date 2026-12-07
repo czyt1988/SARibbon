@@ -141,7 +141,7 @@ public:
     // This function is only used to control the display of minimize, maximize and close buttons
     void updateWindowFlag(Qt::WindowFlags flags);
     // Note: Setting the theme in the constructor will not take full effect, use QTimer to put it at the end of the queue to execute
-    // QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonMainWindow::RibbonThemeDark); });
+    // QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonTheme::RibbonThemeModernDark); });
     void setRibbonTheme(SARibbonTheme theme);
     // Get ribbon theme
     SARibbonTheme ribbonTheme() const;

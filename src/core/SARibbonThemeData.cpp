@@ -34,8 +34,11 @@ static const SARibbonFpContextCategoryHighlight s_csVibrantHighlight = [](const 
 struct ThemeDescriptor
 {
     SARibbonTheme theme;
+    SARibbonThemeFamily family;
+    const char* displayName;
     const char* palettePath;
     const char* templatePath;
+    SARibbonTabIndicator tabIndicator;
     bool isDark;
     bool isDarkHeader;
     QMargins margins;
@@ -44,29 +47,219 @@ struct ThemeDescriptor
     QColor baseline;
 };
 
-// Order is informational only; lookups scan the table.
+// Presentation order: family order, then the variants of each family. The theme
+// values are allocated in blocks of ten per family (see SARibbonEnums.h); this
+// table is the single source of family membership, display name and structure.
 static const ThemeDescriptor s_themeDescriptors[] = {
-    { SARibbonTheme::RibbonThemeWindows7,
-      ":/SARibbonTheme/resource/palettes/win7-default.json",
+    // ---- Modern ----------------------------------------------------------
+    { SARibbonTheme::RibbonThemeModernLight,
+      SARibbonThemeFamily::Modern,
+      "Modern Light",
+      ":/SARibbonTheme/resource/palettes/modern-light.json",
+      ":/SARibbonTheme/resource/templates/modern.qss",
+      SARibbonTabIndicator::Underline,
+      false,
+      false,
+      QMargins(4, 0, 4, 0),
+      { QColor(215, 231, 247) },
+      [](const QColor&) -> QColor { return QColor(15, 108, 189); },
+      QColor() },
+    { SARibbonTheme::RibbonThemeModernBlue,
+      SARibbonThemeFamily::Modern,
+      "Modern Blue",
+      ":/SARibbonTheme/resource/palettes/modern-blue.json",
+      ":/SARibbonTheme/resource/templates/modern.qss",
+      SARibbonTabIndicator::Underline,
+      false,
+      true,
+      QMargins(4, 0, 4, 0),
+      { QColor(215, 231, 247) },
+      [](const QColor&) -> QColor { return QColor(15, 108, 189); },
+      QColor() },
+    { SARibbonTheme::RibbonThemeModernGreen,
+      SARibbonThemeFamily::Modern,
+      "Modern Green",
+      ":/SARibbonTheme/resource/palettes/modern-green.json",
+      ":/SARibbonTheme/resource/templates/modern.qss",
+      SARibbonTabIndicator::Underline,
+      false,
+      false,
+      QMargins(4, 0, 4, 0),
+      { QColor(180, 200, 180) },
+      s_csVibrantHighlight,
+      QColor() },
+    { SARibbonTheme::RibbonThemeModernDark,
+      SARibbonThemeFamily::Modern,
+      "Modern Dark",
+      ":/SARibbonTheme/resource/palettes/modern-dark.json",
+      ":/SARibbonTheme/resource/templates/modern.qss",
+      SARibbonTabIndicator::Underline,
+      true,
+      true,
+      QMargins(4, 0, 4, 0),
+      { QColor(47, 74, 95) },
+      [](const QColor&) -> QColor { return QColor(76, 194, 255); },
+      QColor() },
+    { SARibbonTheme::RibbonThemeModernMidnight,
+      SARibbonThemeFamily::Modern,
+      "Modern Midnight",
+      ":/SARibbonTheme/resource/palettes/modern-midnight.json",
+      ":/SARibbonTheme/resource/templates/modern.qss",
+      SARibbonTabIndicator::Underline,
+      true,
+      true,
+      QMargins(4, 0, 4, 0),
+      { QColor(42, 141, 181) },
+      s_csVibrantHighlight,
+      QColor() },
+
+    // ---- Engineering -----------------------------------------------------
+    { SARibbonTheme::RibbonThemeEngineeringLight,
+      SARibbonThemeFamily::Engineering,
+      "Engineering Light",
+      ":/SARibbonTheme/resource/palettes/engineering-light.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      false,
+      false,
+      QMargins(0, 0, 0, 0),
+      { QColor(220, 230, 240) },
+      s_csDarkerHighlight,
+      QColor() },
+    { SARibbonTheme::RibbonThemeEngineeringDark,
+      SARibbonThemeFamily::Engineering,
+      "Engineering Dark",
+      ":/SARibbonTheme/resource/palettes/engineering-dark.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      true,
+      true,
+      QMargins(2, 0, 2, 0),
+      { QColor(63, 91, 112) },
+      s_csVibrantHighlight,
+      QColor() },
+    { SARibbonTheme::RibbonThemeEngineeringSilver,
+      SARibbonThemeFamily::Engineering,
+      "Engineering Silver",
+      ":/SARibbonTheme/resource/palettes/engineering-silver.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      false,
+      false,
+      QMargins(2, 0, 2, 0),
+      { QColor(201, 216, 228) },
+      s_csDarkerHighlight,
+      QColor() },
+    { SARibbonTheme::RibbonThemeEngineeringAmber,
+      SARibbonThemeFamily::Engineering,
+      "Engineering Amber",
+      ":/SARibbonTheme/resource/palettes/engineering-amber.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      true,
+      true,
+      QMargins(2, 0, 2, 0),
+      { QColor(90, 62, 20) },
+      s_csVibrantHighlight,
+      QColor() },
+    { SARibbonTheme::RibbonThemeEngineeringBlueprint,
+      SARibbonThemeFamily::Engineering,
+      "Engineering Blueprint",
+      ":/SARibbonTheme/resource/palettes/engineering-blueprint.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      true,
+      true,
+      QMargins(2, 0, 2, 0),
+      { QColor(30, 74, 94) },
+      s_csVibrantHighlight,
+      QColor() },
+    { SARibbonTheme::RibbonThemeEngineeringDrafting,
+      SARibbonThemeFamily::Engineering,
+      "Engineering Drafting",
+      ":/SARibbonTheme/resource/palettes/engineering-drafting.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      false,
+      false,
+      QMargins(1, 0, 1, 0),
+      { QColor(227, 213, 192) },
+      s_csDarkerHighlight,
+      QColor() },
+
+    // ---- High Contrast ---------------------------------------------------
+    { SARibbonTheme::RibbonThemeHighContrastYellow,
+      SARibbonThemeFamily::HighContrast,
+      "High Contrast Yellow",
+      ":/SARibbonTheme/resource/palettes/high-contrast-yellow.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      true,
+      true,
+      QMargins(0, 0, 0, 0),
+      { QColor(255, 212, 0) },
+      s_csDarkerHighlight,
+      QColor() },
+    { SARibbonTheme::RibbonThemeHighContrastCyan,
+      SARibbonThemeFamily::HighContrast,
+      "High Contrast Cyan",
+      ":/SARibbonTheme/resource/palettes/high-contrast-cyan.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      true,
+      true,
+      QMargins(0, 0, 0, 0),
+      { QColor(0, 212, 255) },
+      s_csDarkerHighlight,
+      QColor() },
+    { SARibbonTheme::RibbonThemeHighContrastWhite,
+      SARibbonThemeFamily::HighContrast,
+      "High Contrast White",
+      ":/SARibbonTheme/resource/palettes/high-contrast-white.json",
+      ":/SARibbonTheme/resource/templates/engineering.qss",
+      SARibbonTabIndicator::None,
+      false,
+      false,
+      QMargins(0, 0, 0, 0),
+      { QColor(0, 90, 200) },
+      s_csDarkerHighlight,
+      QColor() },
+
+    // ---- Windows 7 -------------------------------------------------------
+    { SARibbonTheme::RibbonThemeWindows7Aero,
+      SARibbonThemeFamily::Windows7,
+      "Windows 7 Aero",
+      ":/SARibbonTheme/resource/palettes/win7-aero.json",
       ":/SARibbonTheme/resource/templates/win7.qss",
+      SARibbonTabIndicator::None,
       false,
       false,
       QMargins(5, 0, 0, 0),
       {},
       s_csVibrantHighlight,
       QColor() },
-    { SARibbonTheme::RibbonThemeOffice2013,
-      ":/SARibbonTheme/resource/palettes/office2013-default.json",
+
+    // ---- Office 2013 -----------------------------------------------------
+    { SARibbonTheme::RibbonThemeOffice2013White,
+      SARibbonThemeFamily::Office2013,
+      "Office 2013 White",
+      ":/SARibbonTheme/resource/palettes/office2013-white.json",
       ":/SARibbonTheme/resource/templates/office2013.qss",
+      SARibbonTabIndicator::None,
       false,
       false,
       QMargins(5, 0, 0, 0),
       {},
       s_csVibrantHighlight,
       QColor(186, 201, 219) },
+
+    // ---- Office 2016 -----------------------------------------------------
     { SARibbonTheme::RibbonThemeOffice2016Blue,
+      SARibbonThemeFamily::Office2016,
+      "Office 2016 Blue",
       ":/SARibbonTheme/resource/palettes/office2016-blue.json",
       ":/SARibbonTheme/resource/templates/office2016.qss",
+      SARibbonTabIndicator::None,
       false,
       true,
       QMargins(5, 0, 0, 0),
@@ -74,8 +267,11 @@ static const ThemeDescriptor s_themeDescriptors[] = {
       s_csDarkerHighlight,
       QColor() },
     { SARibbonTheme::RibbonThemeOffice2016Green,
+      SARibbonThemeFamily::Office2016,
+      "Office 2016 Green",
       ":/SARibbonTheme/resource/palettes/office2016-green.json",
       ":/SARibbonTheme/resource/templates/office2016.qss",
+      SARibbonTabIndicator::None,
       false,
       true,
       QMargins(5, 0, 0, 0),
@@ -83,148 +279,68 @@ static const ThemeDescriptor s_themeDescriptors[] = {
       s_csDarkerHighlight,
       QColor() },
     { SARibbonTheme::RibbonThemeOffice2016Dark,
+      SARibbonThemeFamily::Office2016,
+      "Office 2016 Dark",
       ":/SARibbonTheme/resource/palettes/office2016-dark.json",
       ":/SARibbonTheme/resource/templates/office2016.qss",
+      SARibbonTabIndicator::None,
       true,
       true,
       QMargins(5, 0, 0, 0),
       { QColor(60, 60, 60) },
       s_csDarkerHighlight,
       QColor() },
-    { SARibbonTheme::RibbonThemeOffice2021Blue,
-      ":/SARibbonTheme/resource/palettes/office2021-blue.json",
-      ":/SARibbonTheme/resource/templates/modern.qss",
+
+    // ---- Classic ---------------------------------------------------------
+    { SARibbonTheme::RibbonThemeClassicBlue,
+      SARibbonThemeFamily::Classic,
+      "Classic Blue",
+      ":/SARibbonTheme/resource/palettes/classic-blue.json",
+      ":/SARibbonTheme/resource/templates/classic.qss",
+      SARibbonTabIndicator::None,
       false,
-      false,
-      QMargins(4, 0, 4, 0),
-      { QColor(209, 207, 209) },
-      [](const QColor&) -> QColor { return QColor(39, 96, 167); },
-      QColor() },
-    { SARibbonTheme::RibbonThemeOffice2021Green,
-      ":/SARibbonTheme/resource/palettes/office2021-green.json",
-      ":/SARibbonTheme/resource/templates/modern.qss",
-      false,
-      false,
-      QMargins(4, 0, 4, 0),
-      { QColor(180, 200, 180) },
+      true,
+      QMargins(3, 0, 3, 0),
+      { QColor(170, 200, 235) },
       s_csVibrantHighlight,
       QColor() },
-    { SARibbonTheme::RibbonThemeOffice2021Dark,
-      ":/SARibbonTheme/resource/palettes/office2021-dark.json",
-      ":/SARibbonTheme/resource/templates/modern.qss",
-      true,
-      true,
-      QMargins(4, 0, 4, 0),
-      { QColor(80, 80, 80) },
-      s_csVibrantHighlight,
-      QColor() },
-    { SARibbonTheme::RibbonThemeDark,
-      ":/SARibbonTheme/resource/palettes/dark-default.json",
-      ":/SARibbonTheme/resource/templates/modern.qss",
-      true,
-      true,
-      QMargins(4, 0, 4, 0),
-      {},
-      s_csVibrantHighlight,
-      QColor() },
-    { SARibbonTheme::RibbonThemeDark2,
-      ":/SARibbonTheme/resource/palettes/dark2-default.json",
-      ":/SARibbonTheme/resource/templates/modern.qss",
-      true,
-      true,
-      QMargins(4, 0, 4, 0),
-      { QColor(42, 141, 181) },
-      s_csVibrantHighlight,
-      QColor() },
-    { SARibbonTheme::RibbonThemeModernLight,
-      ":/SARibbonTheme/resource/palettes/modern-light.json",
-      ":/SARibbonTheme/resource/templates/modern.qss",
+    { SARibbonTheme::RibbonThemeClassicSilver,
+      SARibbonThemeFamily::Classic,
+      "Classic Silver",
+      ":/SARibbonTheme/resource/palettes/classic-silver.json",
+      ":/SARibbonTheme/resource/templates/classic.qss",
+      SARibbonTabIndicator::None,
       false,
       false,
-      QMargins(4, 0, 4, 0),
-      { QColor(215, 231, 247) },
-      [](const QColor&) -> QColor { return QColor(15, 108, 189); },
-      QColor() },
-    { SARibbonTheme::RibbonThemeModernDark,
-      ":/SARibbonTheme/resource/palettes/modern-dark.json",
-      ":/SARibbonTheme/resource/templates/modern.qss",
-      true,
-      true,
-      QMargins(4, 0, 4, 0),
-      { QColor(47, 74, 95) },
-      [](const QColor&) -> QColor { return QColor(76, 194, 255); },
-      QColor() },
-    { SARibbonTheme::RibbonThemeModernBlue,
-      ":/SARibbonTheme/resource/palettes/modern-blue.json",
-      ":/SARibbonTheme/resource/templates/modern.qss",
-      false,
-      true,
-      QMargins(4, 0, 4, 0),
-      { QColor(215, 231, 247) },
-      [](const QColor&) -> QColor { return QColor(15, 108, 189); },
-      QColor() },
-    { SARibbonTheme::RibbonThemeCadDark,
-      ":/SARibbonTheme/resource/palettes/cad-dark.json",
-      ":/SARibbonTheme/resource/templates/industrial.qss",
-      true,
-      true,
-      QMargins(2, 0, 2, 0),
-      { QColor(63, 91, 112) },
-      s_csVibrantHighlight,
-      QColor() },
-    { SARibbonTheme::RibbonThemeCadLight,
-      ":/SARibbonTheme/resource/palettes/cad-light.json",
-      ":/SARibbonTheme/resource/templates/industrial.qss",
-      false,
-      false,
-      QMargins(2, 0, 2, 0),
-      { QColor(201, 216, 228) },
+      QMargins(3, 0, 3, 0),
+      { QColor(200, 205, 210) },
       s_csDarkerHighlight,
       QColor() },
-    { SARibbonTheme::RibbonThemeEngineeringLight,
-      ":/SARibbonTheme/resource/palettes/engineering-light.json",
-      ":/SARibbonTheme/resource/templates/industrial.qss",
+
+    // ---- Tonal -----------------------------------------------------------
+    { SARibbonTheme::RibbonThemeTonalLight,
+      SARibbonThemeFamily::Tonal,
+      "Tonal Light",
+      ":/SARibbonTheme/resource/palettes/tonal-light.json",
+      ":/SARibbonTheme/resource/templates/tonal.qss",
+      SARibbonTabIndicator::Pill,
       false,
-      false,
-      QMargins(0, 0, 0, 0),
-      { QColor(220, 230, 240) },
+      true,
+      QMargins(6, 0, 6, 0),
+      { QColor(231, 222, 248) },
       s_csDarkerHighlight,
       QColor() },
-    { SARibbonTheme::RibbonThemeHmiAmber,
-      ":/SARibbonTheme/resource/palettes/hmi-amber.json",
-      ":/SARibbonTheme/resource/templates/industrial.qss",
+    { SARibbonTheme::RibbonThemeTonalDark,
+      SARibbonThemeFamily::Tonal,
+      "Tonal Dark",
+      ":/SARibbonTheme/resource/palettes/tonal-dark.json",
+      ":/SARibbonTheme/resource/templates/tonal.qss",
+      SARibbonTabIndicator::Pill,
       true,
       true,
-      QMargins(2, 0, 2, 0),
-      { QColor(90, 62, 20) },
+      QMargins(6, 0, 6, 0),
+      { QColor(74, 55, 110) },
       s_csVibrantHighlight,
-      QColor() },
-    { SARibbonTheme::RibbonThemeBlueprint,
-      ":/SARibbonTheme/resource/palettes/blueprint.json",
-      ":/SARibbonTheme/resource/templates/industrial.qss",
-      true,
-      true,
-      QMargins(2, 0, 2, 0),
-      { QColor(30, 74, 94) },
-      s_csVibrantHighlight,
-      QColor() },
-    { SARibbonTheme::RibbonThemeHighContrast,
-      ":/SARibbonTheme/resource/palettes/high-contrast.json",
-      ":/SARibbonTheme/resource/templates/industrial.qss",
-      true,
-      true,
-      QMargins(0, 0, 0, 0),
-      { QColor(255, 212, 0) },
-      s_csDarkerHighlight,
-      QColor() },
-    { SARibbonTheme::RibbonThemeDraftingPaper,
-      ":/SARibbonTheme/resource/palettes/drafting-paper.json",
-      ":/SARibbonTheme/resource/templates/industrial.qss",
-      false,
-      false,
-      QMargins(1, 0, 1, 0),
-      { QColor(227, 213, 192) },
-      s_csDarkerHighlight,
       QColor() }
 };
 
@@ -239,6 +355,176 @@ const ThemeDescriptor* findDescriptor(SARibbonTheme theme)
 }
 
 }  // namespace
+
+/**
+ * \if ENGLISH
+ * @brief The default theme of the library
+ * @details Modern Light preserves the historical default appearance (neutral
+ *          light header with a blue accent) after the Office 2021 naming was
+ *          retired in 3.0.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 库的默认主题
+ * @details 3.0 移除 Office 2021 命名后，Modern Light 保持历史默认外观
+ *          （中性浅灰标题栏 + 蓝色强调）。
+ * \endif
+ */
+SARibbonTheme SARibbonThemeData::defaultTheme()
+{
+    return SARibbonTheme::RibbonThemeModernLight;
+}
+
+/**
+ * \if ENGLISH
+ * @brief All built-in families in presentation order
+ * @details This is the order a theme chooser should use: the recommended Modern
+ *          family first, then Engineering, accessibility, the three legacy
+ *          lineages, and finally the 3.0 structural additions (Classic, Tonal).
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 按展示顺序返回全部内置系列
+ * @details 主题选择器应使用该顺序：推荐的 Modern 首先，随后是 Engineering、
+ *          无障碍高对比、三个经典时代系列，最后是 3.0 新增的结构系列
+ *          （Classic、Tonal）。
+ * \endif
+ */
+QList< SARibbonThemeFamily > SARibbonThemeData::families()
+{
+    return { SARibbonThemeFamily::Modern,
+             SARibbonThemeFamily::Engineering,
+             SARibbonThemeFamily::HighContrast,
+             SARibbonThemeFamily::Windows7,
+             SARibbonThemeFamily::Office2013,
+             SARibbonThemeFamily::Office2016,
+             SARibbonThemeFamily::Classic,
+             SARibbonThemeFamily::Tonal };
+}
+
+/**
+ * \if ENGLISH
+ * @brief Resolve the family of a built-in theme
+ * @details User-defined themes report Modern because they keep the palette the
+ *          caller loaded and have no structural family of their own.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 解析内置主题所属系列
+ * @details 用户自定义主题返回 Modern：它保留调用方装入的调色板，本身没有
+ *          结构系列。
+ * \endif
+ */
+SARibbonThemeFamily SARibbonThemeData::themeFamily(SARibbonTheme theme)
+{
+    const ThemeDescriptor* descriptor = findDescriptor(theme);
+    return descriptor ? descriptor->family : SARibbonThemeFamily::Modern;
+}
+
+/**
+ * \if ENGLISH
+ * @brief English display name of a family
+ * @details A stable fallback for examples and diagnostics; applications that need
+ *          localization should translate the enum themselves.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 系列的英文显示名
+ * @details 供示例与诊断使用的稳定回退值；需要本地化的应用应自行翻译枚举。
+ * \endif
+ */
+QString SARibbonThemeData::familyDisplayName(SARibbonThemeFamily family)
+{
+    switch (family) {
+    case SARibbonThemeFamily::Modern:
+        return QStringLiteral("Modern");
+    case SARibbonThemeFamily::Engineering:
+        return QStringLiteral("Engineering");
+    case SARibbonThemeFamily::HighContrast:
+        return QStringLiteral("High Contrast");
+    case SARibbonThemeFamily::Windows7:
+        return QStringLiteral("Windows 7");
+    case SARibbonThemeFamily::Office2013:
+        return QStringLiteral("Office 2013");
+    case SARibbonThemeFamily::Office2016:
+        return QStringLiteral("Office 2016");
+    case SARibbonThemeFamily::Classic:
+        return QStringLiteral("Classic");
+    case SARibbonThemeFamily::Tonal:
+        return QStringLiteral("Tonal");
+    }
+    return QString();
+}
+
+/**
+ * \if ENGLISH
+ * @brief English display name of a built-in theme
+ * @details Mirrors the descriptor table; user-defined themes return
+ *          "User Defined".
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 内置主题的英文显示名
+ * @details 与描述表一致；用户自定义主题返回 "User Defined"。
+ * \endif
+ */
+QString SARibbonThemeData::themeDisplayName(SARibbonTheme theme)
+{
+    const ThemeDescriptor* descriptor = findDescriptor(theme);
+    return descriptor ? QString::fromLatin1(descriptor->displayName) : QStringLiteral("User Defined");
+}
+
+/**
+ * \if ENGLISH
+ * @brief Themes of a family in presentation order
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 按展示顺序返回某系列的主题
+ * \endif
+ */
+QList< SARibbonTheme > SARibbonThemeData::themesOfFamily(SARibbonThemeFamily family)
+{
+    QList< SARibbonTheme > themes;
+    for (const ThemeDescriptor& descriptor : s_themeDescriptors) {
+        if (descriptor.family == family) {
+            themes.append(descriptor.theme);
+        }
+    }
+    return themes;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Default variant of a family
+ * @details The first theme of the family in presentation order, or Modern Light
+ *          for an unknown family.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 系列默认变体
+ * @details 取该系列在展示顺序中的第一个主题；未知系列返回 Modern Light。
+ * \endif
+ */
+SARibbonTheme SARibbonThemeData::defaultThemeOfFamily(SARibbonThemeFamily family)
+{
+    const QList< SARibbonTheme > themes = themesOfFamily(family);
+    return themes.isEmpty() ? defaultTheme() : themes.first();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Whether the theme is one of the built-in themes
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 判断主题是否为内置主题
+ * \endif
+ */
+bool SARibbonThemeData::isBuiltInTheme(SARibbonTheme theme)
+{
+    return findDescriptor(theme) != nullptr;
+}
 
 SARibbonThemeData::SARibbonThemeData(QObject* parent) : QObject(parent)
 {
@@ -312,18 +598,21 @@ QString SARibbonThemeData::themePalettePath(SARibbonTheme theme)
 /**
  * \if ENGLISH
  * @brief Resolve the QSS template resource path of a theme
- * @details Single source of truth for the theme -> QSS template mapping. The modern
- *          theme family (Office 2021 / Dark / Dark2 / Modern) shares one token-driven
- *          modern.qss so structural polish lands once; the industrial family shares
- *          industrial.qss (square tabs, filled selected tab, denser chrome);
- *          Office 2016, Office 2013 and Windows 7 keep their period-specific templates.
+ * @details Single source of truth for the theme -> QSS template mapping. The
+ *          Modern family shares modern.qss (flat chrome, accent underline); the
+ *          Engineering family and the High Contrast family share engineering.qss
+ *          (square tabs, filled selected tab, denser chrome, no divider above the
+ *          content); the Classic and Tonal families own classic.qss and tonal.qss.
+ *          Office 2016, Office 2013 and Windows 7 keep their period-specific
+ *          templates.
  * \endif
  *
  * \if CHINESE
  * @brief 解析主题对应的 QSS 模板资源路径
- * @details 主题 -> QSS 模板映射的唯一来源。现代主题族（Office 2021 / Dark / Dark2 /
- *          Modern）共用一份 token 驱动的 modern.qss；工业主题族共用 industrial.qss
- *          （直角、选中页签填充、更紧凑的 chrome）；Office 2016、Office 2013 与
+ * @details 主题 -> QSS 模板映射的唯一来源。Modern 系列共用 modern.qss（扁平 chrome、
+ *          accent 下划线）；Engineering 系列与 High Contrast 系列共用 engineering.qss
+ *          （直角、选中页签填充、更紧凑的 chrome、内容区上方无分割线）；Classic 与
+ *          Tonal 系列分别使用 classic.qss 与 tonal.qss；Office 2016、Office 2013 与
  *          Windows 7 保留各自的时代风格模板。
  * \endif
  */
@@ -331,6 +620,26 @@ QString SARibbonThemeData::themeTemplatePath(SARibbonTheme theme)
 {
     const ThemeDescriptor* descriptor = findDescriptor(theme);
     return descriptor ? QString::fromLatin1(descriptor->templatePath) : QString();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Selected-tab indicator painted by the tab bar
+ * @details Structural identity, not a palette color: Modern paints an underline,
+ *          Tonal a pill, Engineering fills the selected tab from QSS, and the
+ *          legacy families leave the indicator to their own template.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 标签栏绘制的选中标签指示器
+ * @details 这是结构身份而非调色板颜色：Modern 绘制下划线，Tonal 绘制胶囊，
+ *          Engineering 由 QSS 填充选中页签，经典主题族则交给各自模板。
+ * \endif
+ */
+SARibbonTabIndicator SARibbonThemeData::themeTabIndicator(SARibbonTheme theme)
+{
+    const ThemeDescriptor* descriptor = findDescriptor(theme);
+    return descriptor ? descriptor->tabIndicator : SARibbonTabIndicator::None;
 }
 
 /**

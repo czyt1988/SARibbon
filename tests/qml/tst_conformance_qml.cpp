@@ -3662,11 +3662,11 @@ Item {
 
     // deterministic starting point: a built-in theme with its own palette loaded
     theme->setCustomPaletteSource(QUrl());
-    theme->setCurrentTheme(int(SARibbonTheme::RibbonThemeOffice2021Blue));
+    theme->setCurrentTheme(int(SARibbonTheme::RibbonThemeModernBlue));
     QVERIFY(!theme->hasCustomPalette());
     const QColor builtinAccent = theme->accent();
     QVERIFY(builtinAccent.isValid());
-    QTRY_VERIFY(theme->currentTheme() == int(SARibbonTheme::RibbonThemeOffice2021Blue));
+    QTRY_VERIFY(theme->currentTheme() == int(SARibbonTheme::RibbonThemeModernBlue));
 
     // ---- 1. the built-in accent really is what the leaf paints ----
     // grabWindow is polled: the palette notify has to travel through the QML
@@ -3696,10 +3696,10 @@ Item {
     QVERIFY(theme->hasCustomPalette());
     QCOMPARE(customSpy.count(), 1);
     QVERIFY(paletteSpy.count() >= 1);
-    // the derived tokens were recomputed from the new key color (office2021-blue
-    // derives accent-pressed with darken/8 on a light palette -> darker(108))
-    QCOMPARE(colorKey(theme->accentPressed()), colorKey(custom.darker(108)));
-    QVERIFY(colorKey(theme->accentPressed()) != colorKey(builtinAccent.darker(108)));
+    // the derived tokens were recomputed from the new key color (modern-blue
+    // derives accent-pressed with darken/10 on a light palette -> darker(110))
+    QCOMPARE(colorKey(theme->accentPressed()), colorKey(custom.darker(110)));
+    QVERIFY(colorKey(theme->accentPressed()) != colorKey(builtinAccent.darker(110)));
     frame = grabUntil(custom, 201);
     const int customPixels = countPixelsNear(frame, custom);
     QVERIFY2(customPixels > 200, "the overridden accent must reach the rendered leaf");
@@ -3765,7 +3765,7 @@ Item {
     QVERIFY(theme->hasCustomPalette());
 
     // a built-in theme takes the palette back and clears the custom flag ...
-    theme->setCurrentTheme(int(SARibbonTheme::RibbonThemeOffice2021Blue));
+    theme->setCurrentTheme(int(SARibbonTheme::RibbonThemeModernBlue));
     QVERIFY(!theme->hasCustomPalette());
     QCOMPARE(colorKey(theme->accent()), colorKey(builtinAccent));
     // ... and switching to user-define again re-applies the declared source
@@ -4274,7 +4274,7 @@ Item {
     // deterministic starting point (themeCustomization may have left a custom
     // palette behind): a built-in theme reloads its own palette
     theme->setCustomPaletteSource(QUrl());
-    theme->setCurrentTheme(int(SARibbonTheme::RibbonThemeOffice2021Blue));
+    theme->setCurrentTheme(int(SARibbonTheme::RibbonThemeModernBlue));
 
     auto* check           = rootItem->findChild< QQuickItem* >(QStringLiteral("check"));
     auto* combo           = rootItem->findChild< QQuickItem* >(QStringLiteral("combo"));
@@ -4297,7 +4297,7 @@ Item {
 
     // ---- theme switch: every visible binding re-resolves through the tokens ----
     const QColor lightBg = theme->contentBg();
-    theme->setCurrentTheme(int(SARibbonTheme::RibbonThemeDark));
+    theme->setCurrentTheme(int(SARibbonTheme::RibbonThemeModernDark));
     QVERIFY(colorKey(theme->contentBg()) != colorKey(lightBg));
     QTRY_COMPARE(colorKey(comboBg->property("color").value< QColor >()), colorKey(theme->contentBg()));
     QTRY_COMPARE(colorKey(spinBg->property("color").value< QColor >()), colorKey(theme->contentBg()));

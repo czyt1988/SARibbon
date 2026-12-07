@@ -1,5 +1,5 @@
 {
-  "name": "Drafting Paper",
+  "name": "Engineering Drafting",
   "version": "1.0",
   "isDark": false,
 
@@ -58,7 +58,7 @@
     "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
     "tab-text":        "Selected tab text color",
     "radius":          "1px corner radius, nearly square like a drawing sheet",
-    "border-width":    "Border width token consumed by industrial.qss",
+    "border-width":    "Border width token consumed by engineering.qss",
     "arrow-down":      "Combo-box arrow asset (dark version for light surfaces)"
   }
 }

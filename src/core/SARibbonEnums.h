@@ -27,41 +27,125 @@ Q_DECLARE_METATYPE(SARibbonAlignment)
 
 /**
  * \if ENGLISH
- * @brief Ribbon theme
- * @note Some QSS sizes cannot be obtained in C++ code, so for user-defined QSS themes, some sizes need to be set manually
- * @note For example, ribbon tab margin information cannot be obtained from QTabBar, which affects the drawing of SARibbonContextCategory
- * @note Therefore, after setting QSS, you need to reset the margin information into SARibbonTabBar
+ * @brief Ribbon theme family
+ * @details A family is one structural design language: its themes share a QSS
+ *          template and differ only by palette and (where documented) header
+ *          treatment. Family membership is never encoded in the theme value;
+ *          resolve it with SARibbon::Core::SARibbonThemeData::themeFamily().
  * \endif
  *
  * \if CHINESE
- * @brief ribbon主题
- * @note 由于有些qss的尺寸，在C++代码中无法获取到，因此针对用户自定义的qss主题，有些尺寸是需要手动设置进去的
- * @note 例如ribbon tab的margin信息，在QTabBar是无法获取到，而这个影响了SARibbonContextCategory的绘制，
- * @note 因此，在设置qss后需要针对margin信息重新设置进SARibbonTabBar中
+ * @brief ribbon 主题系列
+ * @details 一个系列是一种结构设计语言：系列内主题共用一份 QSS 模板，仅调色板与
+ *          （有文档说明的）标题栏处理不同。系列归属不编码进主题数值，统一用
+ *          SARibbon::Core::SARibbonThemeData::themeFamily() 解析。
+ * \endif
+ */
+enum class SARibbonThemeFamily
+{
+    Modern = 0,     ///< Fluent-like flat chrome with an accent tab underline
+    Engineering,    ///< Dense square industrial toolstrip
+    HighContrast,   ///< Accessibility-first black/yellow or black/cyan palettes
+    Windows7,       ///< Aero-era glossy ribbon
+    Office2013,     ///< Metro-era flat Office ribbon
+    Office2016,     ///< Colored-header Office ribbon
+    Classic,        ///< Glossy classic ribbon (2007-era orb and gradient tabs)
+    Tonal           ///< Tonal elevated surfaces with a pill tab indicator
+};
+Q_DECLARE_METATYPE(SARibbonThemeFamily)
+
+/**
+ * \if ENGLISH
+ * @brief Selected-tab indicator painted by the ribbon tab bar
+ * @details Part of the structural identity of a theme family, not a palette color:
+ *          Modern carries an underline, Tonal a pill, Engineering fills the tab,
+ *          and the legacy families leave the indicator to their QSS.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 由 ribbon 标签栏绘制的选中标签指示器
+ * @details 属于主题族的结构身份而非调色板颜色：Modern 使用下划线，Tonal 使用胶囊，
+ *          Engineering 使用选中页签填充，经典主题族则交给各自的 QSS。
+ * \endif
+ */
+enum class SARibbonTabIndicator
+{
+    None = 0,   ///< No indicator; the theme QSS draws the selected tab
+    Underline,  ///< Short rounded rule at the tab bottom
+    Pill        ///< Centered rounded pill at the tab bottom
+};
+Q_DECLARE_METATYPE(SARibbonTabIndicator)
+
+/**
+ * \if ENGLISH
+ * @brief Ribbon theme, grouped by family
+ * @details Values are allocated in blocks of ten per family so a new variant can
+ *          join a family without renumbering the others. Use
+ *          SARibbon::Core::SARibbonThemeData to resolve the family, the display
+ *          name and the themes of a family; do not derive the family from the
+ *          numeric value.
+ * @note The 3.0 theme reorganisation is a breaking change: the former
+ *       RibbonThemeOffice2021* / RibbonThemeDark / RibbonThemeDark2 values were
+ *       merged into the Modern family and the CAD / HMI / Blueprint /
+ *       DraftingPaper values were renamed into the Engineering family.
+ * @note Some QSS sizes cannot be read back in C++ (for example the ribbon tab
+ *       margins that SARibbonContextCategory depends on), so a user-defined QSS
+ *       theme must push those sizes into SARibbonTabBar manually.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief ribbon 主题，按系列分组
+ * @details 每个系列预留十个编号，新变体加入系列时无需重排其他值。系列、显示名和
+ *          系列内主题列表统一由 SARibbon::Core::SARibbonThemeData 解析，禁止从数值
+ *          反推系列。
+ * @note 3.0 主题体系重组是破坏性改动：原 RibbonThemeOffice2021* /
+ *       RibbonThemeDark / RibbonThemeDark2 已并入 Modern 系列，CAD / HMI /
+ *       Blueprint / DraftingPaper 已改名为 Engineering 系列。
+ * @note 有些 QSS 尺寸无法在 C++ 中读回（例如 SARibbonContextCategory 依赖的
+ *       ribbon tab 边距），用户自定义 QSS 主题必须手动把这些尺寸写回 SARibbonTabBar。
  * \endif
  */
 enum class SARibbonTheme
 {
-    RibbonThemeWindows7 = 0,     ///< Windows 7 theme
-    RibbonThemeOffice2013,       ///< Office 2013 theme
-    RibbonThemeOffice2016Blue,   ///< Office 2016 - Blue theme
-    RibbonThemeOffice2016Green,  ///< Office 2016 - Green theme
-    RibbonThemeOffice2016Dark,   ///< Office 2016 - Dark theme
-    RibbonThemeOffice2021Blue,   ///< Office 2021 - Blue theme
-    RibbonThemeOffice2021Green,  ///< Office 2021 - Green theme
-    RibbonThemeOffice2021Dark,   ///< Office 2021 - Dark theme
-    RibbonThemeDark,             ///< Dark theme
-    RibbonThemeDark2,            ///< Dark theme 2
-    RibbonThemeModernLight,      ///< Modern light theme (Fluent-style neutral surfaces)
-    RibbonThemeModernDark,       ///< Modern dark theme (Fluent-style neutral dark surfaces)
-    RibbonThemeModernBlue,       ///< Modern blue theme (accent-colored title row, light content)
-    RibbonThemeCadDark,          ///< CAD-style graphite dark theme (industrial template)
-    RibbonThemeCadLight,         ///< CAD-style silver-blue light theme (industrial template)
-    RibbonThemeEngineeringLight, ///< Engineering toolstrip light theme (industrial template)
-    RibbonThemeHmiAmber,         ///< HMI/control-room dark theme with an amber accent (industrial template)
-    RibbonThemeBlueprint,        ///< Deep-navy blueprint dark theme (industrial template)
-    RibbonThemeHighContrast,     ///< Black/yellow high-contrast theme (industrial template)
-    RibbonThemeDraftingPaper,    ///< Warm drafting-paper light theme (industrial template)
+    // ---- Modern family: flat chrome + accent tab underline ----------------
+    RibbonThemeModernLight = 0,     ///< Modern Light: neutral light header, blue accent
+    RibbonThemeModernBlue,          ///< Modern Blue: brand-blue header, light content
+    RibbonThemeModernGreen,         ///< Modern Green: green-tinted header, green accent
+    RibbonThemeModernDark,          ///< Modern Dark: near-black header, cyan accent
+    RibbonThemeModernMidnight,      ///< Modern Midnight: blue-grey dark chrome
+
+    // ---- Engineering family: dense square industrial toolstrip -----------
+    RibbonThemeEngineeringLight = 10,    ///< Engineering Light: white MATLAB-like toolstrip
+    RibbonThemeEngineeringDark,          ///< Engineering Dark: graphite header, steel-blue accent
+    RibbonThemeEngineeringSilver,        ///< Engineering Silver: silver-blue header, light workbench
+    RibbonThemeEngineeringAmber,         ///< Engineering Amber: control-room dark with amber accent
+    RibbonThemeEngineeringBlueprint,     ///< Engineering Blueprint: deep navy with cyan accent
+    RibbonThemeEngineeringDrafting,      ///< Engineering Drafting: warm drafting-paper light
+
+    // ---- High Contrast family: accessibility -----------------------------
+    RibbonThemeHighContrastYellow = 20,  ///< High Contrast Yellow: black surface, yellow accent
+    RibbonThemeHighContrastCyan,         ///< High Contrast Cyan: black surface, cyan accent
+    RibbonThemeHighContrastWhite,        ///< High Contrast White: white surface, black ink
+
+    // ---- Windows 7 family -------------------------------------------------
+    RibbonThemeWindows7Aero = 30,        ///< Windows 7 Aero: glossy light chrome
+
+    // ---- Office 2013 family ----------------------------------------------
+    RibbonThemeOffice2013White = 40,     ///< Office 2013 White: flat white chrome
+
+    // ---- Office 2016 family ----------------------------------------------
+    RibbonThemeOffice2016Blue = 50,      ///< Office 2016 Blue: deep-blue header
+    RibbonThemeOffice2016Green,          ///< Office 2016 Green: deep-green header
+    RibbonThemeOffice2016Dark,           ///< Office 2016 Dark: dark chrome
+
+    // ---- Classic family: glossy 2007-era ribbon ---------------------------
+    RibbonThemeClassicBlue = 60,         ///< Classic Blue: glossy blue header and orb
+    RibbonThemeClassicSilver,            ///< Classic Silver: glossy silver header
+
+    // ---- Tonal family: elevated flat surfaces + pill indicator ------------
+    RibbonThemeTonalLight = 70,          ///< Tonal Light: purple-tinted primary header
+    RibbonThemeTonalDark,                ///< Tonal Dark: dark tonal surfaces
+
     RibbonThemeUserDefine = 1000
 };
 Q_DECLARE_METATYPE(SARibbonTheme)

@@ -12,7 +12,7 @@ import SARibbon 3.0
 //   rounded panel — so the outer radius and the single 1px frame stay intact
 // - InstantPopup: the whole button opens the styled popup
 // - DelayedPopup: the whole button clicks; press-and-hold opens the popup
-// States follow the office-2021 QSS (radius 4): normal content-bg, hover
+// States follow the modern QSS (radius 4): normal content-bg, hover
 // content-hover-bg, pressed/checked content-pressed-bg (checked adds ONE 1px
 // text-color frame around the whole button). A disabled host greys the content
 // (opacity) and both zones swallow input. The popup itself is the shared
@@ -60,7 +60,7 @@ Rectangle {
     // normal-state background and border, only hover/pressed/checked tint
     readonly property bool flat: cppHost ? cppHost.flat : false
 
-    // office-2021 state colors (widgets QSS SARibbonToolButton): the caption
+    // modern state colors (widgets QSS SARibbonToolButton): the caption
     // keeps the theme text color in EVERY state — a hover/pressed background
     // is always a light tint of the content background, so recoloring the text
     // with a background token made it invisible on hover.
@@ -76,7 +76,7 @@ Rectangle {
     readonly property color stateBg: root.down ? RibbonTheme.contentPressedBg
                                      : (mouse.containsMouse && !root.split ? RibbonTheme.contentHoverBg
                                         : root.baseBg)
-    // Split-zone tint: checked:hover keeps the checked background (office-2021
+    // Split-zone tint: checked:hover keeps the checked background (modern
     // QSS `:checked:hover` equals `:checked`, so the visible state does not
     // change); an unchecked hover uses the normal hover tint.
     readonly property color zoneHoverBg: root.checked ? RibbonTheme.contentPressedBg : RibbonTheme.contentHoverBg

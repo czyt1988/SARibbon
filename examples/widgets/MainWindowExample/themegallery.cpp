@@ -1,6 +1,7 @@
 #include "themegallery.h"
 #include "mainwindow.h"
 #include "SARibbonBar.h"
+#include <SARibbonCore/SARibbonThemeData.h>
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -17,36 +18,27 @@ namespace
 struct GalleryTheme
 {
     SARibbonTheme theme;
-    const char* name;
-    const char* family;
+    QString name;
+    QString family;
 };
 
-// Order is intentional: the modern family first (the recommended look), then the
-// Office lineages, then the remaining classic themes.
+// Built from the core descriptor table so the gallery follows the family model
+// automatically when a theme is added, renamed or moved between families.
 const QVector< GalleryTheme >& themes()
 {
-    static const QVector< GalleryTheme > s_themes = {
-        { SARibbonTheme::RibbonThemeModernLight, "Modern Light", "modern" },
-        { SARibbonTheme::RibbonThemeModernDark, "Modern Dark", "modern" },
-        { SARibbonTheme::RibbonThemeModernBlue, "Modern Blue", "modern" },
-        { SARibbonTheme::RibbonThemeCadDark, "CAD Dark", "industrial" },
-        { SARibbonTheme::RibbonThemeCadLight, "CAD Light", "industrial" },
-        { SARibbonTheme::RibbonThemeEngineeringLight, "Engineering Light", "industrial" },
-        { SARibbonTheme::RibbonThemeHmiAmber, "HMI Amber", "industrial" },
-        { SARibbonTheme::RibbonThemeBlueprint, "Blueprint", "industrial" },
-        { SARibbonTheme::RibbonThemeHighContrast, "High Contrast", "industrial" },
-        { SARibbonTheme::RibbonThemeDraftingPaper, "Drafting Paper", "industrial" },
-        { SARibbonTheme::RibbonThemeOffice2021Blue, "Office 2021 Blue", "modern" },
-        { SARibbonTheme::RibbonThemeOffice2021Green, "Office 2021 Green", "modern" },
-        { SARibbonTheme::RibbonThemeOffice2021Dark, "Office 2021 Dark", "modern" },
-        { SARibbonTheme::RibbonThemeOffice2016Blue, "Office 2016 Blue", "classic" },
-        { SARibbonTheme::RibbonThemeOffice2016Green, "Office 2016 Green", "classic" },
-        { SARibbonTheme::RibbonThemeOffice2016Dark, "Office 2016 Dark", "classic" },
-        { SARibbonTheme::RibbonThemeDark, "Dark", "modern" },
-        { SARibbonTheme::RibbonThemeDark2, "Dark 2", "modern" },
-        { SARibbonTheme::RibbonThemeOffice2013, "Office 2013", "classic" },
-        { SARibbonTheme::RibbonThemeWindows7, "Windows 7", "classic" }
-    };
+    static const QVector< GalleryTheme > s_themes = []() {
+        QVector< GalleryTheme > list;
+        const QList< SARibbonThemeFamily > families = SARibbon::Core::SARibbonThemeData::families();
+        for (SARibbonThemeFamily family : families) {
+            const QList< SARibbonTheme > themes = SARibbon::Core::SARibbonThemeData::themesOfFamily(family);
+            for (SARibbonTheme theme : themes) {
+                list.append({ theme,
+                              SARibbon::Core::SARibbonThemeData::themeDisplayName(theme),
+                              SARibbon::Core::SARibbonThemeData::familyDisplayName(family) });
+            }
+        }
+        return list;
+    }();
     return s_themes;
 }
 
@@ -162,10 +154,10 @@ bool captureAll(const QString& outputPath, int width)
         const GalleryTheme& item = list.at(i);
         painter.setPen(QColor(0x37, 0x41, 0x51));
         painter.setFont(labelFont);
-        painter.drawText(QRect(pad, y, contentW - 80, labelH), Qt::AlignLeft | Qt::AlignVCenter, QString::fromLatin1(item.name));
+        painter.drawText(QRect(pad, y, contentW - 80, labelH), Qt::AlignLeft | Qt::AlignVCenter, item.name);
         painter.setPen(QColor(0x9A, 0xA1, 0xAA));
         painter.setFont(metaFont);
-        painter.drawText(QRect(pad, y, contentW, labelH), Qt::AlignRight | Qt::AlignVCenter, QString::fromLatin1(item.family));
+        painter.drawText(QRect(pad, y, contentW, labelH), Qt::AlignRight | Qt::AlignVCenter, item.family);
 
         const int rowY = y + labelH;
         painter.drawPixmap(pad, rowY, rows.at(i));

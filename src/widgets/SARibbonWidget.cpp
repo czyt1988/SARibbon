@@ -1,4 +1,5 @@
 #include "SARibbonWidget.h"
+#include <SARibbonCore/SARibbonThemeData.h>
 #include "SARibbonBar.h"
 #include "SARibbonTabBar.h"
 #include <QApplication>
@@ -19,7 +20,7 @@ public:
 	void installFrameless(SARibbonWidget* p);
 
 public:
-	SARibbonTheme mCurrentRibbonTheme { SARibbonTheme::RibbonThemeOffice2021Blue };
+	SARibbonTheme mCurrentRibbonTheme { SARibbon::Core::SARibbonThemeData::defaultTheme() };
 };
 
 SARibbonWidget::PrivateData::PrivateData(SARibbonWidget* p) : q_ptr(p)
@@ -53,8 +54,8 @@ SARibbonWidget::SARibbonWidget(QWidget* parent) : QWidget(parent), d_ptr(new SAR
 	SA_D(d);
 	// 系统暗色模式自动切换，可通过 SA::setEnableSystemDarkModeAutoSwitch(false) 关闭
 	if (SA::isEnableSystemDarkModeAutoSwitch() && SA::isOperatingSystemInDarkMode()
-		&& d->mCurrentRibbonTheme == SARibbonTheme::RibbonThemeOffice2021Blue) {
-		d->mCurrentRibbonTheme = SARibbonTheme::RibbonThemeDark;
+		&& d->mCurrentRibbonTheme == SARibbonTheme::RibbonThemeModernLight) {
+		d->mCurrentRibbonTheme = SARibbonTheme::RibbonThemeModernDark;
 	}
 	// 同步应用主题：确保 QSS 在窗口 show() 之前就挂载，避免首帧绘制默认灰底后重绘造成的闪现
 	SA::applyRibbonTheme(this, ribbonBar(), d->mCurrentRibbonTheme);
@@ -128,7 +129,7 @@ void SARibbonWidget::setRibbonBar(SARibbonBar* bar)
  *
  * Note that setting the theme in the constructor may not take full effect. Use QTimer to put it at the end of the queue:
  * @code
- * QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonMainWindow::RibbonThemeDark); });
+ * QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonTheme::RibbonThemeModernDark); });
  * @endcode
  * @param theme The theme to set
  * \endif
@@ -138,7 +139,7 @@ void SARibbonWidget::setRibbonBar(SARibbonBar* bar)
  *
  * 注意主题在构造函数设置主题会不完全生效，使用QTimer投放到队列最后执行即可
  * @code
- * QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonMainWindow::RibbonThemeDark); });
+ * QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonTheme::RibbonThemeModernDark); });
  * @endcode
  * @param theme 要设置的主题
  * \endif

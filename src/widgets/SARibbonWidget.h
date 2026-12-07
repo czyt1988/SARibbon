@@ -1,4 +1,4 @@
-﻿#ifndef SARIBBONWIDGET_H
+#ifndef SARIBBONWIDGET_H
 #define SARIBBONWIDGET_H
 #include "SARibbonGlobal.h"
 #include <QWidget>
@@ -28,7 +28,7 @@ public:
 	void setRibbonBar(SARibbonBar* bar);
 
 	// 注意主题在构造函数设置主题会不完全生效，使用QTimer投放到队列最后执行即可
-    // QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonTheme::RibbonThemeDark); });
+    // QTimer::singleShot(0, this, [ this ]() { this->setRibbonTheme(SARibbonTheme::RibbonThemeModernDark); });
 	void setRibbonTheme(SARibbonTheme theme);
 	SARibbonTheme ribbonTheme() const;
 	// 判断当前是否使用ribbon模式

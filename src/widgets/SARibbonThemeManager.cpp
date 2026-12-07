@@ -189,13 +189,15 @@ void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme,
     // 2. Adjust tab bar margins to match the theme's QSS layout (data from core, plan-02 S2)
     if (SARibbonTabBar* tab = bar->ribbonTabBar()) {
         tab->setTabMargin(SARibbon::Core::SARibbonThemeData::themeMargins(theme));
-        // Modern themes carry a "tab-accent" token; paint its underline in C++ so
-        // the 3px rule cannot be clipped by the tab shape. Industrial themes use a
-        // filled selected tab and deliberately carry no underline; the token still
-        // exists so QML's tab colour bindings can use it.
-        const QString templatePath = SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme);
-        const bool paintsUnderline  = templatePath.endsWith(QLatin1String("modern.qss"));
-        tab->setTabUnderlineColor(paintsUnderline ? palette.color(QStringLiteral("tab-accent")) : QColor());
+        // The indicator style is structural theme data, not a template-path
+        // guess: Modern asks for Underline, Tonal for Pill, Engineering and the
+        // legacy families for None (their QSS fills the selected tab). The
+        // palette still supplies the indicator color; None ignores it.
+        const SARibbonTabIndicator indicator = SARibbon::Core::SARibbonThemeData::themeTabIndicator(theme);
+        tab->setTabIndicatorStyle(indicator);
+        tab->setTabUnderlineColor(indicator == SARibbonTabIndicator::None
+                                      ? QColor()
+                                      : palette.color(QStringLiteral("tab-accent")));
     }
 
     // 3. Set context category color list (data from core, plan-02 S2)

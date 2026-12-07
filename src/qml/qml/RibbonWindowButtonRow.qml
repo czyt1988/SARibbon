@@ -5,7 +5,7 @@ import SARibbon 3.0
 
 // Frameless system button row (widgets SARibbonSystemButtonBar visual parity).
 // Rendered by the RibbonBar leaf's right edge: three flat glyph buttons with
-// the office-2021 hover shapes (sys-button-hover/pressed tokens; the close
+// the modern hover shapes (sys-button-hover/pressed tokens; the close
 // button paints the close-bg red family). Clicks drive the attached window
 // through ordinary Qt mouse events (client-area semantics, widgets default).
 // Set registerSystemButtons to also register each button with the QWK agent
