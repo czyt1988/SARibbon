@@ -82,6 +82,8 @@ public:
     QPointer< SARibbonTitleIconWidget > mTitleIconWidget;     ///< 标题栏图标
 
     QAction* mMinimumCategoryButtonAction { nullptr };  ///< 隐藏面板按钮action
+    QIcon mMinimumModeButtonNormalIcon;   ///< 正常模式下隐藏面板按钮的图标，为空时使用style的标准图标
+    QIcon mMinimumModeButtonMinimumIcon;  ///< 最小模式下隐藏面板按钮的图标，为空时使用style的标准图标
     QList< _SAContextCategoryManagerData > mCurrentShowingContextCategory;
     QList< SARibbonContextCategory* > mContextCategoryList;  ///< 存放所有的上下文标签
     QList< _SARibbonHiddenCategoryData > mHidedCategory;
@@ -154,6 +156,8 @@ public:
     void setMinimumMode();
 
     void setNormalMode();
+
+    void updateMinimumModeButtonIcon();
 
     QColor getContextCategoryColor();
 
@@ -746,6 +750,26 @@ void SARibbonBar::PrivateData::setMinimumMode()
     mStackedContainerWidget->hide();
     resetSize();
     layoutStackedContainerWidget();
+}
+
+/**
+ * @brief 按当前模式更新隐藏面板按钮的图标
+ *
+ * Updates the minimum mode button's icon for the current mode: the icon set by
+ * SARibbonBar::setMinimumModeButtonIcon, or the style's standard icon when none is set.
+ */
+void SARibbonBar::PrivateData::updateMinimumModeButtonIcon()
+{
+    if (!mMinimumCategoryButtonAction) {
+        return;
+    }
+    const bool isMinimum = q_ptr->isMinimumMode();
+    QIcon icon           = isMinimum ? mMinimumModeButtonMinimumIcon : mMinimumModeButtonNormalIcon;
+    if (icon.isNull()) {
+        icon = q_ptr->style()->standardIcon(isMinimum ? QStyle::SP_TitleBarUnshadeButton : QStyle::SP_TitleBarShadeButton,
+                                            nullptr);
+    }
+    mMinimumCategoryButtonAction->setIcon(icon);
 }
 
 /**
@@ -2047,6 +2071,8 @@ void SARibbonBar::setMinimumMode(bool isMinimum)
     } else {
         d_ptr->setNormalMode();
     }
+    // 任何途径（按钮、双击tab、代码调用）切换模式都更新按钮图标
+    d_ptr->updateMinimumModeButtonIcon();
     // 发射信号
     Q_EMIT ribbonModeChanged(isMinimum ? MinimumRibbonMode : NormalRibbonMode);
 }
@@ -2085,12 +2111,10 @@ void SARibbonBar::showMinimumModeButton(bool isShow)
         accessoryBar();
 
         d->mMinimumCategoryButtonAction = new QAction(this);
-        d->mMinimumCategoryButtonAction->setIcon(style()->standardIcon(
-            isMinimumMode() ? QStyle::SP_TitleBarUnshadeButton : QStyle::SP_TitleBarShadeButton, nullptr));
-        connect(d->mMinimumCategoryButtonAction, &QAction::triggered, this, [ this, d ]() {
+        d->updateMinimumModeButtonIcon();
+        // setMinimumMode updates the icon
+        connect(d->mMinimumCategoryButtonAction, &QAction::triggered, this, [ this ]() {
             this->setMinimumMode(!isMinimumMode());
-            d->mMinimumCategoryButtonAction->setIcon(style()->standardIcon(
-                isMinimumMode() ? QStyle::SP_TitleBarUnshadeButton : QStyle::SP_TitleBarShadeButton, nullptr));
         });
         if (d->mAccessoryBar) {
             d->mAccessoryBar->addAction(d->mMinimumCategoryButtonAction);
@@ -2132,6 +2156,33 @@ bool SARibbonBar::isMinimumModeButtonVisible() const
 QAction* SARibbonBar::minimumModeAction() const
 {
     return d_ptr->mMinimumCategoryButtonAction;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set the icons of the minimum mode button
+ *
+ * The button shows @a normalModeIcon while the ribbon is expanded (a click collapses it) and
+ * @a minimumModeIcon while it is collapsed (a click expands it).  The icon follows every mode
+ * change, including a double click on a tab.  A null icon keeps the style's standard icon.
+ * @param normalModeIcon Icon shown in normal mode
+ * @param minimumModeIcon Icon shown in minimum mode
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置隐藏面板按钮的图标
+ *
+ * 正常模式下显示@a normalModeIcon（点击后隐藏面板），最小模式下显示@a minimumModeIcon（点击后显示面板）。
+ * 任何模式切换（包括双击tab）都会更新图标。图标为空时使用style的标准图标
+ * @param normalModeIcon 正常模式下的图标
+ * @param minimumModeIcon 最小模式下的图标
+ * \endif
+ */
+void SARibbonBar::setMinimumModeButtonIcon(const QIcon& normalModeIcon, const QIcon& minimumModeIcon)
+{
+    d_ptr->mMinimumModeButtonNormalIcon  = normalModeIcon;
+    d_ptr->mMinimumModeButtonMinimumIcon = minimumModeIcon;
+    d_ptr->updateMinimumModeButtonIcon();
 }
 
 /**

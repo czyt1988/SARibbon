@@ -235,8 +235,10 @@ setFrameBorderColor(QColor(Qt::red)); // 可选：自定义颜色；传入无效
 
 - **默认关闭**：不设置时窗口外观与旧版本完全一致；
 - **颜色取值顺序**：自定义 `frameBorderColor`（有效色）→ 当前主题调色板的 `border-color` 色板 → palette 窗口色加深的兜底；
-- **主题联动**：边框色跟随主题时，切换主题会自动重绘；
-- **可见范围**：左右边与底边完整可见（落在主窗口预留的内容边距区）；顶边由标题栏（ribbon）覆盖，视觉上由 ribbon 自身的边界呈现；
+- **主题联动**：边框色跟随主题时，切换主题会自动重绘（Windows 11 上同时同步系统边框色）；
+- **位置**：1px 边框贴在窗口最外圈（左右与底边完整可见，顶边与 ribbon 重叠处由 ribbon 覆盖）；
+- **最大化/全屏时不绘制边框**：窗口贴屏幕边缘，画出来会是一圈贴着屏幕边的线；
+- **与阴影叠加（Windows 11）**：开启阴影后系统会绘制自己的 1px 边框，这里通过 `DWMWA_BORDER_COLOR` 把同一个颜色交给系统绘制，边框色与圆角都由系统处理，不会出现两圈边框；
 - **QWK 路径差异**：启用 QWindowKit（`SARIBBON_USE_FRAMELESS_LIB=ON`）时窗口由 QWK 的原生 frame 机制处理，自绘边框可能被系统 frame 覆盖，建议该路径下依赖 QWK 的边框能力。
 
 运行 `example/MainWindowExample` 的 **other** 标签页 **style** 面板 "window frame border" 开关可实时验证。
@@ -275,13 +277,14 @@ setFrameShadowEnabled(true);  // Windows（非 QWK 路径）下生效
 
 | 平台/路径 | 阴影行为 |
 |-----------|---------|
-| Windows（默认路径） | 开启后获得 DWM 系统阴影（实现：加 `WS_THICKFRAME` + `DwmExtendFrameIntoClientArea`，配套处理 `WM_NCCALCSIZE`/`WM_NCACTIVATE`，客户区仍铺满整窗） |
+| Windows（默认路径） | 开启后获得 DWM 系统阴影（实现：加 `WS_THICKFRAME` + `DwmExtendFrameIntoClientArea`，配套处理 `WM_NCCALCSIZE`/`WM_NCACTIVATE`，客户区始终等于窗口矩形，不会留出系统边框区） |
 | Windows（QWindowKit 路径） | QWK 自带阴影处理，`setFrameShadowEnabled` 为空操作 |
 | macOS | 系统自带阴影，无需设置 |
 | Linux | 无通用方案（依窗口管理器而定） |
 
 ### 注意
 
-- **窗口最大化时系统不绘制阴影**，这是 Windows 行为，不是 bug；
+- **最大化/全屏时没有阴影**：Qt 对无边框窗口的最大化是「把窗口铺到工作区」，窗口本身仍是普通窗口，系统会沿屏幕边缘画出边框和阴影。因此最大化时会临时去掉 `WS_THICKFRAME`（还原时恢复），同时隐藏系统边框色，窗口内容才能真正铺满工作区；
 - 开启阴影后系统 resize 光标（窗口边缘的调整尺寸光标）同样由系统提供，与原有纯 Qt 缩放行为并存；
+- 阴影与边框都不改变客户区大小，`QWidget::size()` / `geometry()` 与窗口矩形一致；
 - 运行 `example/MainWindowExample` 的 **other** 标签页 **style** 面板 "window frame shadow" 开关可实时验证。

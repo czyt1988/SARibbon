@@ -90,14 +90,20 @@ public:
     bool isUseRibbonFrame() const;
     bool isUseNativeFrame() const;
     void checkMainWindowFlag();
+    // Resolve the border color: custom color first, then the theme palette's border-color token
+    QColor resolvedFrameBorderColor() const;
+    // Apply the native frame state (WS_THICKFRAME / DWM shadow / DWM border color) to the window
+    void applyNativeFrameState();
 
 public:
     SARibbonMainWindowStyles mRibbonMainWindowStyle;
     SARibbonTheme mCurrentRibbonTheme { SARibbonTheme::RibbonThemeOffice2021Blue };
     QPointer< SARibbonSystemButtonBar > mWindowButtonGroup;
-    bool mFrameBorderEnabled { false };  ///< 是否绘制 1px 窗口边框（默认关闭保持现行为）
-    QColor mFrameBorderColor;            ///< 自定义边框颜色，无效色表示跟随主题
-    bool mFrameShadowEnabled { false };  ///< 是否启用 DWM 系统阴影（仅 Windows 非 QWK 路径）
+    bool mFrameBorderEnabled { false };                ///< 是否绘制 1px 窗口边框（默认关闭保持现行为）
+    QColor mFrameBorderColor;                          ///< 自定义边框颜色，无效色表示跟随主题
+    bool mFrameShadowEnabled { false };                ///< 是否启用 DWM 系统阴影（仅 Windows 非 QWK 路径）
+    mutable QColor mThemeBorderColor;                  ///< 主题 border-color 缓存（无效色表示主题未提供）
+    mutable bool mThemeBorderColorResolved { false };  ///< 主题 border-color 是否已解析
 #if SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
     QWK::WidgetWindowAgent* mFramelessHelper { nullptr };
 #else
@@ -153,6 +159,30 @@ void SARibbonMainWindow::PrivateData::checkMainWindowFlag()
         && !mRibbonMainWindowStyle.testFlag(SARibbonMainWindowStyleFlag::UseNativeMenuBar)) {
         mRibbonMainWindowStyle.setFlag(SARibbonMainWindowStyleFlag::UseRibbonMenuBar, true);
     }
+}
+
+/**
+ * @brief 解析边框颜色：自定义色优先，其次主题调色板的 border-color，最后退回窗口色加深
+ * @note 主题调色板解析结果会缓存，由 setRibbonTheme 在主题切换时失效；窗口色兜底每次都取当前 palette
+ */
+QColor SARibbonMainWindow::PrivateData::resolvedFrameBorderColor() const
+{
+    if (mFrameBorderColor.isValid()) {
+        return mFrameBorderColor;
+    }
+    if (!mThemeBorderColorResolved) {
+        mThemeBorderColorResolved = true;
+        mThemeBorderColor         = QColor();
+        SA::SARibbonThemePalette themePalette;
+        const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(mCurrentRibbonTheme);
+        if (!palettePath.isEmpty() && themePalette.loadFromFile(palettePath)) {
+            mThemeBorderColor = themePalette.color("border-color");
+        }
+    }
+    if (mThemeBorderColor.isValid()) {
+        return mThemeBorderColor;
+    }
+    return q_ptr->palette().color(QPalette::Window).darker(120);
 }
 
 //===================================================
@@ -689,11 +719,13 @@ void SARibbonMainWindow::updateWindowFlag(Qt::WindowFlags flags)
 void SARibbonMainWindow::setRibbonTheme(SARibbonTheme theme)
 {
     if (d_ptr->mCurrentRibbonTheme != theme) {
-        d_ptr->mCurrentRibbonTheme = theme;
+        d_ptr->mCurrentRibbonTheme       = theme;
+        d_ptr->mThemeBorderColorResolved = false;  // 主题变了，边框色缓存失效
         SA::applyRibbonTheme(this, ribbonBar(), theme);
         Q_EMIT ribbonThemeChanged(theme);
-        // 主题切换会重设样式表；边框色跟随主题时需重绘
+        // 主题切换会重设样式表；边框色跟随主题时需重绘并同步 DWM 边框色
         if (d_ptr->mFrameBorderEnabled && !d_ptr->mFrameBorderColor.isValid()) {
+            d_ptr->applyNativeFrameState();
             update();
         }
     }
@@ -720,13 +752,18 @@ bool SARibbonMainWindow::isFrameBorderEnabled() const
  * @brief Enables/disables drawing of the 1px window frame border
  * @param on true to draw the border, false to keep the default appearance
  * @details Useful for frameless windows placed over same-colored backgrounds where the
- *          window boundary is otherwise invisible. Default is off.
+ *          window boundary is otherwise invisible. Default is off. The border is not drawn
+ *          while the window is maximized/fullscreen. On Windows 11 the color is also handed to
+ *          the system (DWMWA_BORDER_COLOR) so that the DWM-drawn border (used when the system
+ *          shadow is on) matches it.
  * \endif
  *
  * \if CHINESE
  * @brief 开启/关闭 1px 窗口边框的绘制
  * @param on true 绘制边框，false 保持默认外观
- * @details 适用于无边框窗口落在同色背景（如同为白色的文档区或桌面）上边界不可辨的场景。默认关闭
+ * @details 适用于无边框窗口落在同色背景（如同为白色的文档区或桌面）上边界不可辨的场景。默认关闭。
+ *          窗口最大化/全屏时不绘制边框。Windows 11 上还会把颜色交给系统（DWMWA_BORDER_COLOR），
+ *          使开启阴影时由 DWM 绘制的边框使用同一个颜色
  * \endif
  */
 void SARibbonMainWindow::setFrameBorderEnabled(bool on)
@@ -736,6 +773,8 @@ void SARibbonMainWindow::setFrameBorderEnabled(bool on)
     }
     d_ptr->mFrameBorderEnabled = on;
     Q_EMIT frameBorderEnabledChanged(on);
+    // Win11 下边框由 DWM 绘制，需同步颜色（关闭时设为无边框色）
+    d_ptr->applyNativeFrameState();
     update();
 }
 
@@ -773,6 +812,8 @@ void SARibbonMainWindow::setFrameBorderColor(const QColor& color)
     }
     d_ptr->mFrameBorderColor = color;
     Q_EMIT frameBorderColorChanged(color);
+    // Win11 下边框由 DWM 绘制，需同步颜色
+    d_ptr->applyNativeFrameState();
     if (d_ptr->mFrameBorderEnabled) {
         update();
     }
@@ -783,6 +824,7 @@ namespace {
 // dwmapi 动态解析（照抄 QWK qwkwindowsextra_p.h 的做法，不引入链接期依赖）
 typedef HRESULT(WINAPI* DwmExtendFrameIntoClientAreaPtr)(HWND, const MARGINS*);
 typedef HRESULT(WINAPI* DwmIsCompositionEnabledPtr)(BOOL*);
+typedef HRESULT(WINAPI* DwmSetWindowAttributePtr)(HWND, DWORD, LPCVOID, DWORD);
 
 DwmExtendFrameIntoClientAreaPtr dwmExtendFrameIntoClientArea()
 {
@@ -794,6 +836,20 @@ DwmExtendFrameIntoClientAreaPtr dwmExtendFrameIntoClientArea()
         if (dwm) {
             fn = reinterpret_cast< DwmExtendFrameIntoClientAreaPtr >(
                 ::GetProcAddress(dwm, "DwmExtendFrameIntoClientArea"));
+        }
+    }
+    return fn;
+}
+
+DwmSetWindowAttributePtr dwmSetWindowAttribute()
+{
+    static DwmSetWindowAttributePtr fn = nullptr;
+    static bool resolved = false;
+    if (!resolved) {
+        resolved = true;
+        HMODULE dwm = ::LoadLibraryW(L"dwmapi.dll");
+        if (dwm) {
+            fn = reinterpret_cast< DwmSetWindowAttributePtr >(::GetProcAddress(dwm, "DwmSetWindowAttribute"));
         }
     }
     return fn;
@@ -813,11 +869,16 @@ bool isDwmCompositionEnabled()
     return SUCCEEDED(fn(&enabled)) && enabled;
 }
 
-// 给无边框窗口补 WS_THICKFRAME（可调整尺寸边框），DWM 阴影与系统 resize 光标依赖它；
-// 不加 WS_CAPTION，避免系统标题栏回来
+// Win11 22000+ 的 DWMWA_BORDER_COLOR / DWMWA_COLOR_NONE。旧 SDK 未定义，这里按值使用；
+// 旧系统上 DwmSetWindowAttribute 会返回失败，对外观没有影响
+constexpr DWORD DWM_BORDER_COLOR_ATTRIBUTE = 34;
+constexpr DWORD DWM_COLOR_NONE             = 0xFFFFFFFE;
+
+// 给无边框窗口补/去 WS_THICKFRAME（可调整尺寸边框）：DWM 阴影与系统 resize 光标依赖它，
+// 不加 WS_CAPTION 避免系统标题栏出现
 void applyShadowStyle(HWND hwnd, bool on)
 {
-    const LONG_PTR style = ::GetWindowLongPtrW(hwnd, GWL_STYLE);
+    const LONG_PTR style  = ::GetWindowLongPtrW(hwnd, GWL_STYLE);
     const LONG_PTR wanted = on ? (style | WS_THICKFRAME) : (style & ~WS_THICKFRAME);
     if (wanted != style) {
         ::SetWindowLongPtrW(hwnd, GWL_STYLE, wanted);
@@ -827,7 +888,7 @@ void applyShadowStyle(HWND hwnd, bool on)
     }
 }
 
-// 应用 DWM 阴影：DwmExtendFrameIntoClientArea 负责把 frame 扩入客户区（阴影随之出现）
+// 应用 DWM 阴影：DwmExtendFrameIntoClientArea 把 frame 扩入客户区（阴影随之出现）
 void applyDwmShadow(HWND hwnd, bool on)
 {
     auto fn = dwmExtendFrameIntoClientArea();
@@ -838,20 +899,66 @@ void applyDwmShadow(HWND hwnd, bool on)
                          : MARGINS { 0, 0, 0, 0 };
     fn(hwnd, &margins);
 }
+
+// 设置系统绘制的 1px 边框颜色（DWM_COLOR_NONE 表示不画）
+void applyDwmBorderColor(HWND hwnd, DWORD color)
+{
+    if (auto fn = dwmSetWindowAttribute()) {
+        fn(hwnd, DWM_BORDER_COLOR_ATTRIBUTE, &color, sizeof(color));
+    }
+}
 }  // namespace
 #endif
+
+/**
+ * @brief 按当前状态同步窗口的系统 frame（WS_THICKFRAME / DWM 阴影 / 系统边框色）
+ */
+void SARibbonMainWindow::PrivateData::applyNativeFrameState()
+{
+#if defined(Q_OS_WIN) && !SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
+    // 原生边框窗口的 frame 由系统维护，不能动
+    if (!isUseRibbonFrame()) {
+        return;
+    }
+    // 窗口未创建/未显示时由 showEvent 统一应用
+    if (!q_ptr->testAttribute(Qt::WA_WState_Created) || !q_ptr->testAttribute(Qt::WA_WState_Visible)) {
+        return;
+    }
+    const WId wid = q_ptr->winId();
+    if (!wid) {
+        return;
+    }
+    HWND hwnd            = reinterpret_cast< HWND >(wid);
+    const bool nativeMax = (::IsZoomed(hwnd) != FALSE);
+    // Qt 对无边框窗口的「最大化」是把窗口铺到工作区（没有 WS_MAXIMIZE），此时系统 frame 还在，
+    // DWM 会沿屏幕边缘画边框和阴影，需要临时去掉 WS_THICKFRAME；系统真最大化本来就不画
+    const bool emulatedMaximized = q_ptr->isMaximized() && !nativeMax;
+    const bool wantsSystemFrame  = mFrameShadowEnabled && !q_ptr->isFullScreen() && !emulatedMaximized;
+    applyShadowStyle(hwnd, wantsSystemFrame);
+    applyDwmShadow(hwnd, wantsSystemFrame);
+    // 最大化/全屏不显示系统边框，否则屏幕边缘会留一圈线
+    const bool maximized   = q_ptr->isMaximized() || nativeMax;
+    const bool wantsBorder = wantsSystemFrame && mFrameBorderEnabled && !maximized && !q_ptr->isFullScreen();
+    DWORD borderColor      = DWM_COLOR_NONE;
+    if (wantsBorder) {
+        const QColor border = resolvedFrameBorderColor();
+        borderColor         = RGB(border.red(), border.green(), border.blue());
+    }
+    applyDwmBorderColor(hwnd, borderColor);
+#endif
+}
 
 /**
  * \if ENGLISH
  * @brief Checks whether the DWM system shadow is enabled for the frameless window
  * @return true if enabled
- * @note Windows only (non-QWK path); always false on other platforms and on the QWK path
+ * @note The value is stored on all platforms, but only the Windows non-QWK path applies it
  * \endif
  *
  * \if CHINESE
  * @brief 查询无边框窗口是否启用了 DWM 系统阴影
  * @return 启用时返回 true
- * @note 仅 Windows（非 QWK 路径）有效；其他平台与 QWK 路径恒为 false
+ * @note 所有平台都会保存该属性，但只有 Windows 非 QWK 路径会真正应用
  * \endif
  */
 bool SARibbonMainWindow::isFrameShadowEnabled() const
@@ -865,20 +972,21 @@ bool SARibbonMainWindow::isFrameShadowEnabled() const
  * @param on true to enable the shadow
  * @details Windows non-QWK path: adds WS_THICKFRAME and extends the DWM frame into the client
  *          area, so the window gets the standard system shadow. WM_NCCALCSIZE/WM_NCACTIVATE are
- *          handled in nativeEvent() to keep the client area covering the whole window (no system
- *          title bar/border appears). No-op on non-Windows platforms and the QWK path (QWK has
- *          its own shadow handling). Note: the system shadow is not drawn when the window is
- *          maximized — that is a Windows behavior, not a bug.
+ *          handled in nativeEvent() so the client area always equals the whole window rect (no
+ *          system title bar/border band appears, Qt geometry and the native window stay in sync).
+ *          WS_THICKFRAME is dropped while the window is maximized/fullscreen, so the content
+ *          fills the work area without a border or shadow along the screen edges.
+ *          No-op on non-Windows platforms and the QWK path (QWK has its own shadow handling).
  * \endif
  *
  * \if CHINESE
  * @brief 为无边框窗口启用 DWM 系统阴影
  * @param on true 启用阴影
  * @details Windows 非 QWK 路径：加 WS_THICKFRAME 并把 DWM frame 扩入客户区，窗口获得标准
- *          系统阴影。WM_NCCALCSIZE/WM_NCACTIVATE 在 nativeEvent() 中配套处理，客户区仍然
- *          铺满整个窗口（不会出现系统标题栏/边框）。非 Windows 平台与 QWK 路径为空操作
- *          （QWK 有自己的阴影处理）。注意：窗口最大化时系统不绘制阴影——这是 Windows 的
- *          行为，不是 bug。
+ *          系统阴影。WM_NCCALCSIZE/WM_NCACTIVATE 在 nativeEvent() 中配套处理，客户区始终等于
+ *          窗口矩形（不会出现系统标题栏/边框，也不会和 Qt 的几何换算打架）。窗口最大化/全屏
+ *          时会去掉 WS_THICKFRAME，内容铺满工作区，屏幕边缘不再有边框和阴影。
+ *          非 Windows 平台与 QWK 路径为空操作（QWK 有自己的阴影处理）。
  * \endif
  */
 void SARibbonMainWindow::setFrameShadowEnabled(bool on)
@@ -888,53 +996,39 @@ void SARibbonMainWindow::setFrameShadowEnabled(bool on)
     }
     d_ptr->mFrameShadowEnabled = on;
     Q_EMIT frameShadowEnabledChanged(on);
-#if defined(Q_OS_WIN) && !SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
-    if (!testAttribute(Qt::WA_WState_Created) || !testAttribute(Qt::WA_WState_Visible)) {
-        return;  // 窗口未创建/未显示，nativeEvent 会在显示后按状态应用
-    }
-    if (WId hwnd = winId()) {
-        applyShadowStyle(reinterpret_cast< HWND >(hwnd), on);
-        applyDwmShadow(reinterpret_cast< HWND >(hwnd), on);
-    }
-#endif
+    d_ptr->applyNativeFrameState();
 }
 
 /**
  * \if ENGLISH
  * @brief Draws the optional 1px frame border and then the default window content
  * @param e Paint event
- * @details The border is only drawn when isFrameBorderEnabled() is true. Color resolution order:
- *          custom frameBorderColor() if valid, then the theme palette's "border-color" token,
- *          finally a fallback of palette window color darkened.
+ * @details The border is only drawn when isFrameBorderEnabled() is true and the window is neither
+ *          maximized nor fullscreen. It covers the outermost pixel row/column of the widget.
+ *          Color resolution order: custom frameBorderColor() if valid, then the theme palette's
+ *          "border-color" token, finally a fallback of palette window color darkened.
  * \endif
  *
  * \if CHINESE
  * @brief 绘制可选的 1px 边框，随后执行默认的窗口内容绘制
  * @param e 绘制事件
- * @details 仅当 isFrameBorderEnabled() 为真时绘制。取色顺序：自定义 frameBorderColor() 有效优先，
- *          其次主题调色板的 border-color 色板，最后退回 palette 窗口色加深
+ * @details 仅当 isFrameBorderEnabled() 为真、且窗口未最大化/全屏时绘制，铺满窗口最外一圈像素。
+ *          取色顺序：自定义 frameBorderColor() 有效优先，其次主题调色板的 border-color 色板，
+ *          最后退回 palette 窗口色加深
  * \endif
  */
 void SARibbonMainWindow::paintEvent(QPaintEvent* e)
 {
-    if (d_ptr->mFrameBorderEnabled) {
+    // 最大化/全屏时窗口贴着屏幕边缘，不画边框
+    if (d_ptr->mFrameBorderEnabled && !isMaximized() && !isFullScreen()) {
+        const QColor border = d_ptr->resolvedFrameBorderColor();
         QPainter painter(this);
-        QColor border = d_ptr->mFrameBorderColor;
-        if (!border.isValid()) {
-            // 跟随主题：从当前主题的调色板取 border-color token
-            SA::SARibbonThemePalette themePalette;
-            const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(d_ptr->mCurrentRibbonTheme);
-            if (!palettePath.isEmpty() && themePalette.loadFromFile(palettePath)) {
-                border = themePalette.color("border-color");
-            }
-        }
-        if (!border.isValid()) {
-            border = palette().color(QPalette::Window).darker(120);
-        }
-        QPen pen(border, 1);
-        painter.setPen(pen);
-        // rect().adjusted(0,0,-1,-1)：画在客户区内缘，画在 rect() 外侧会被裁掉
-        painter.drawRect(rect().adjusted(0, 0, -1, -1));
+        // 四条 1px 色条铺满最外圈：画笔描边的外半边会落在 rect() 之外被裁掉
+        const QRect r = rect();
+        painter.fillRect(r.left(), r.top(), r.width(), 1, border);
+        painter.fillRect(r.left(), r.bottom(), r.width(), 1, border);
+        painter.fillRect(r.left(), r.top(), 1, r.height(), border);
+        painter.fillRect(r.right(), r.top(), 1, r.height(), border);
     }
     QMainWindow::paintEvent(e);
 }
@@ -981,24 +1075,13 @@ bool SARibbonMainWindow::nativeEvent(const QByteArray& eventType, void* message,
 {
     if (eventType == "windows_generic_MSG" && message) {
         MSG* msg = static_cast< MSG* >(message);
-        if (d_ptr->mFrameShadowEnabled) {
+        if (d_ptr->mFrameShadowEnabled && d_ptr->isUseRibbonFrame()) {
             // ---- DWM 阴影配套处理（issue #129）----
-            if (msg->message == WM_NCCALCSIZE && msg->wParam) {
-                // 加了 WS_THICKFRAME 后系统会预留边框区，这里把客户区还原为铺满整个窗口：
-                // 先记下 top，跑 DefWindowProc（应用默认 frame，保住左/右/下边框与阴影），
-                // 再恢复 top（去掉系统标题栏）——做法与 QWK nonClientCalcSizeHandler 一致
-                auto* params = reinterpret_cast< LPNCCALCSIZE_PARAMS >(msg->lParam);
-                const LONG originalTop = params->rgrc[ 0 ].top;
-                const LRESULT defResult = ::DefWindowProcW(msg->hwnd, WM_NCCALCSIZE, msg->wParam, msg->lParam);
-                params->rgrc[ 0 ].top  = originalTop;
-                // 最大化时窗口实际尺寸比屏幕大一圈（resize 手柄在屏外），需裁剪，
-                // 否则内容超出屏幕边界显示不全
-                if (isMaximized() && !isFullScreen()) {
-                    const UINT dpi = ::GetDpiForWindow(msg->hwnd);
-                    const int frameSize = ::GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi)
-                                        + ::GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-                    params->rgrc[ 0 ].top += frameSize;
-                }
+            if (msg->message == WM_NCCALCSIZE) {
+                // 不调用 DefWindowProc：系统默认会留一圈非客户区（约 8px 边框），客户区比窗口
+                // 小一圈，而 Qt 对无边框窗口按「客户区 = 窗口」换算几何，二者不一致就会裁掉
+                // 边缘内容，这圈边距还会进入 Qt 的 WM_GETMINMAXINFO 让最大化尺寸越算越大。
+                // 客户区直接取窗口矩形，阴影由 WS_THICKFRAME + DwmExtendFrameIntoClientArea 提供
                 *result = 0;
                 return true;
             } else if (msg->message == WM_NCACTIVATE) {
@@ -1038,26 +1121,47 @@ bool SARibbonMainWindow::nativeEvent(const QByteArray& eventType, void* message,
 
 /**
  * \if ENGLISH
- * @brief Applies the pending DWM shadow state once the native window exists
+ * @brief Applies the native frame state once the native window is created/shown
  * @param e Show event
  * \endif
  *
  * \if CHINESE
- * @brief 原生窗口创建后应用待生效的 DWM 阴影状态
+ * @brief 原生窗口创建/显示后应用系统 frame 状态（阴影、边框色）
  * @param e 显示事件
  * \endif
  */
 void SARibbonMainWindow::showEvent(QShowEvent* e)
 {
     QMainWindow::showEvent(e);
-    if (d_ptr->mFrameShadowEnabled) {
-        if (WId hwnd = winId()) {
-            applyShadowStyle(reinterpret_cast< HWND >(hwnd), true);
-            applyDwmShadow(reinterpret_cast< HWND >(hwnd), true);
-        }
-    }
+    d_ptr->applyNativeFrameState();
 }
 #endif
+
+/**
+ * \if ENGLISH
+ * @brief Keeps the native frame state in sync and repaints on window state changes
+ * @param e Change event
+ * @details Maximizing drops WS_THICKFRAME on Windows so DWM stops drawing the border/shadow
+ *          around the screen edges; restoring brings it back. The repaint drops a border that
+ *          may have been painted against the previous state.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 窗口状态变化时同步系统 frame 并重绘
+ * @param e 变化事件
+ * @details Windows 上最大化时去掉 WS_THICKFRAME，避免 DWM 在屏幕边缘画出一圈边框和阴影，
+ *          还原时恢复；重绘用于擦掉按旧状态画出的边框（各平台都需要）
+ * \endif
+ */
+void SARibbonMainWindow::changeEvent(QEvent* e)
+{
+    QMainWindow::changeEvent(e);
+    if (e->type() == QEvent::WindowStateChange) {
+        d_ptr->applyNativeFrameState();
+        // 状态切换过程中可能已经按旧状态画过边框，重绘一次去掉
+        update();
+    }
+}
 
 /**
  * \if ENGLISH
