@@ -198,7 +198,7 @@ The most impactful colors. Changing these propagates to derived colors automatic
 | `arrow-down` | Combo-box arrow asset path (Engineering family) | Dark themes use the white arrow |
 
 !!! note "Template-Specific Tokens"
-    Some tokens exist only in specific templates to address visual differentiation needs. For example, `modern.qss` uses `tab-accent` (fixed) and `tab-accent-hover` (derived) to specify highlight colors for selected/hover tabs independently from `accent`, preventing the selected tab from being invisible when `accent` is the header background color. The engineering template `engineering.qss` (shared with High Contrast) uses `tab-bg` / `tab-text` for the selected tab fill and text, plus `radius` / `border-width` / `arrow-down` for square corners, border weight and the combo arrow asset. The `tonal.qss` template uses `tab-accent` for the pill indicator, plus filled surfaces (`input-bg`) rather than outlined inputs. Classic templates (e.g., office2016, win7, classic) use generic tokens like `accent`, `white` or `orb-radius` directly.
+    Some tokens exist only in specific templates to address visual differentiation needs. For example, `modern.qss` uses `tab-accent` (fixed) for the selected tab text and the C++ underline; hover uses a 10% `title-text` wash with `title-text` for the caption and `tab-accent` for the underline, so a brand-colored header (Modern Blue) never gets a same-color hover caption. `tab-accent-hover` is kept for custom templates but is no longer used by the built-in modern template. The engineering template `engineering.qss` (shared with High Contrast) uses `tab-bg` / `tab-text` for the selected tab fill and text, plus `radius` / `border-width` / `arrow-down` for square corners, border weight and the combo arrow asset. The `tonal.qss` template uses `tab-accent` for the pill indicator, plus filled surfaces (`input-bg`) rather than outlined inputs. Classic templates (e.g., office2016, win7, classic) use generic tokens like `accent`, `white` or `orb-radius` directly.
 
 **Built-in palette comparison (shows how variants differ):**
 
@@ -219,7 +219,7 @@ This table demonstrates: same template (`modern.qss`), five different palettes â
 
     Both patterns are valid. Derived rules are recommended for maintainability; direct keyColors are useful when the exact computed value doesn't match your design intent.
 
-    Additionally, template-specific tokens (e.g., `tab-accent`) may use a **combined derived+fixed pattern**: `tab-accent` is defined in fixed as a theme-variant-specific highlight color (Modern Light: `#0f6cbd`, Modern Green: `#2f7a33`, Modern Dark: `#4cc2ff`), while `tab-accent-hover` is derived from `brand` so that the hover color automatically follows palette changes.
+    Additionally, template-specific tokens (e.g., `tab-accent`) may use a **combined derived+fixed pattern**: `tab-accent` is defined in fixed as a theme-variant-specific highlight color (Modern Light: `#0f6cbd`, Modern Green: `#2f7a33`, Modern Dark: `#4cc2ff`), while `tab-accent-hover` is derived from `brand` for custom templates; the built-in `modern.qss` now uses `title-text` / `tab-accent` instead so a hover caption can never match a brand-colored header.
 
 ### 3.2 derived (Computed Colors)
 

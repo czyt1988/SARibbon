@@ -127,9 +127,15 @@ SARibbonTabBar::tab:selected {
     color: {{tab-accent}};
 }
 
+/* Hover uses title-text, not tab-accent-hover: the latter is derived from the
+ * brand color, which on a brand-colored header (Modern Blue) collapsed into a
+ * blue-on-blue caption. title-text is the palette's guaranteed "text on the
+ * header" token, and the underline uses the selected tab's accent color so the
+ * hover cue stays visible on every modern variant. */
 SARibbonTabBar::tab:hover:!selected {
-    border-bottom: 3px solid {{tab-accent-hover}};
-    color: {{tab-accent-hover}};
+    background-color: {{title-text|opacity(0.10)}};
+    border-bottom: 3px solid {{tab-accent}};
+    color: {{title-text}};
 }
 
 SARibbonTabBar::tab:disabled {

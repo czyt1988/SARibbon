@@ -4,7 +4,7 @@
   "isDark": true,
 
   "keyColors": {
-    "accent":             "#4f378b",
+    "accent":             "#2b2138",
     "accent-text":        "#ffffff",
     "title-text":         "#ffffff",
     "brand":              "#d0bcff",
@@ -21,8 +21,8 @@
     "menu-border":        "#79747e",
     "close-bg":           "#c42b1c",
     "close-bg-pressed":   "#e81123",
-    "sys-button-hover":   "#5b478f",
-    "sys-button-pressed": "#7a65b5",
+    "sys-button-hover":   "#3a3048",
+    "sys-button-pressed": "#4a3f5c",
     "titlebar-icon":      "#ffffff"
   },
 
@@ -44,11 +44,11 @@
   },
 
   "comments": {
-    "accent":          "Primary-container header on a dark tonal surface",
-    "title-text":      "White text and glyphs on the primary header",
+    "accent":          "Dark purple-tinted surface header; the light primary-container value was too bright for a dark theme and clashed with the near-black content",
+    "title-text":      "White text and glyphs on the tonal header",
     "brand":           "Lavender accent for checked tints and focus",
     "content-bg":      "Dark tonal surface; panels and buttons float without outlines",
-    "tab-accent":      "Selected tab text and pill color on the purple header",
+    "tab-accent":      "Selected tab text and pill color on the dark header",
     "content-hover-bg":"Hover state derived from the surface (lighten on dark)",
     "titlebar-icon":   "Window system button glyph color"
   }

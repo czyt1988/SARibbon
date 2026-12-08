@@ -124,7 +124,7 @@ SARibbonTabBar {
 
 SARibbonTabBar::tab {
     background-color: transparent;
-    border: 1px solid transparent;
+    border: {{border-width}} solid transparent;
     border-bottom: none;
     color: {{title-text}};
     margin: 0 2px;
@@ -143,9 +143,15 @@ SARibbonTabBar::tab:selected {
     color: {{tab-text}};
 }
 
+/* Dark Engineering/High Contrast surfaces need more than the old 8% white wash:
+ * on #1c1c1c..#2f3236 that moved a single RGB step and the hovered tab was
+ * invisible. 16% plus the palette's hover-border gives every family a clearly
+ * outlined hover state; the border width follows the palette so High Contrast
+ * keeps its 2px cue. */
 SARibbonTabBar::tab:hover:!selected {
-    background-color: {{title-text|opacity(0.08)}};
-    border-color: transparent;
+    background-color: {{title-text|opacity(0.16)}};
+    border: {{border-width}} solid {{hover-border}};
+    border-bottom: none;
     color: {{title-text}};
 }
 

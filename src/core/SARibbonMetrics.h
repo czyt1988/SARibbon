@@ -79,6 +79,9 @@ public:
     void setTabBarHeight(int h);
     void setCategoryHeight(int h);
 
+    // Whether the title bar height was fixed by the caller (setTitleBarHeight)
+    bool hasUserDefinedTitleBarHeight() const;
+
     // ---- fields (2.9.5 defaults; panelTitleHeight participates in calcCategoryHeight) ----
     int titleBarHeight { 30 };    ///< Title bar height
     int tabBarHeight { 28 };      ///< Tab bar height

@@ -199,7 +199,7 @@ x1:0, y1:0, x2:0, y2:1   →   从上到下
 | `arrow-down` | 下拉箭头资源路径（Engineering 主题族，High Contrast 共用） | 深色主题用白色箭头 |
 
 !!! note "模板专属标记"
-    某些标记仅在特定模板中存在，用于解决模板间的视觉差异化需求。例如，`modern.qss` 使用 `tab-accent`（fixed）和 `tab-accent-hover`（derived）为选中/hover Tab 指定独立于 `accent` 的高亮色，避免 `accent` 作为标题栏背景色时选中 Tab 不可见；选中页签的下划线由 C++ 用该颜色绘制。工程模板 `engineering.qss` 则使用 `tab-bg` / `tab-text` 定义选中页签的填充和文字，并用 `radius` / `border-width` / `arrow-down` 控制直角、描边和下拉箭头资源；High Contrast 系列与 Engineering 共用该模板。Classic 模板在 Win7 标记基础上增加 `header-bg`、`header-border`、`tab-selected-bg`、`orb-radius` 等渐变/圆形应用按钮专用标记；Tonal 模板则通过 `border: none`、更大的圆角和 `tab-accent` 表达无描边表面与胶囊指示器。经典模板（如 office2016、win7）直接使用 `accent` 或 `white` 等通用标记。
+    某些标记仅在特定模板中存在，用于解决模板间的视觉差异化需求。例如，`modern.qss` 使用 `tab-accent`（fixed）定义选中页签文字与 C++ 下划线；hover 底色用 `title-text` 的 10% 透明填充、文字用 `title-text`、下划线沿用 `tab-accent`，避免品牌色标题栏（Modern Blue）上出现同色 hover 文字；`tab-accent-hover` 仍保留给自定义模板，但内置现代模板不再用它作 hover 文字。工程模板 `engineering.qss` 则使用 `tab-bg` / `tab-text` 定义选中页签的填充和文字，并用 `radius` / `border-width` / `arrow-down` 控制直角、描边和下拉箭头资源；High Contrast 系列与 Engineering 共用该模板。Classic 模板在 Win7 标记基础上增加 `header-bg`、`header-border`、`tab-selected-bg`、`orb-radius` 等渐变/圆形应用按钮专用标记；Tonal 模板则通过 `border: none`、更大的圆角和 `tab-accent` 表达无描边表面与胶囊指示器。经典模板（如 office2016、win7）直接使用 `accent` 或 `white` 等通用标记。
 
 **内置调色板对比（展示变体差异）：**
 
@@ -220,7 +220,7 @@ x1:0, y1:0, x2:0, y2:1   →   从上到下
 
     两种模式均有效。派生规则推荐用于可维护性；直接keyColors适用于计算值不符合设计意图的情况。
 
-    此外，模板专属标记（如 `tab-accent`）也可能采用**派生+fixed 组合**模式：`tab-accent` 在 fixed 中定义为各配色变体的专属高亮色（Modern Blue: `#ffffff`、Modern Green: `#2f7a33`、Modern Dark: `#4cc2ff`），而 `tab-accent-hover` 在 derived 中从 `accent` 派生，使得悬停时颜色随调色板自动变化。
+    此外，模板专属标记（如 `tab-accent`）也可能采用**派生+fixed 组合**模式：`tab-accent` 在 fixed 中定义为各配色变体的专属高亮色（Modern Blue: `#ffffff`、Modern Green: `#2f7a33`、Modern Dark: `#4cc2ff`），而 `tab-accent-hover` 在 derived 中从 `brand` 派生；该派生 token 保留给自定义模板（仍随 `brand` 重算），内置 `modern.qss` 已改用 `title-text` / `tab-accent`，避免品牌色标题栏上的 hover 文字同色。
 
 ### 3.2 derived（计算颜色）
 

@@ -34,7 +34,13 @@
   3. Office 2016 Dark 选中页签文字不可见：`office2016.qss` 的 `tab:selected` 颜色由 `accent`（深色标题栏色）改为 `tab-text`；
   4. Classic 系列页签行与内容区有硬分界、页签顶部比 Application Button 低、页签文字偏下：去掉 `margin-top: 4px`（顶部对齐并垂直居中），页签行底部渐变到 `content-bg` 与 category 连成一体；Office 2013 取消 tab-bar 基线颜色（原 1px 灰蓝线即「分界」）；
   5. Tonal 系列的胶囊页签指示器与文字重叠、读成删除线：胶囊下移贴底，并按字体度量确保与文字留出间隙（页签过矮时不再绘制），QML 同步调整。
-- 测试：`ThemeCoverageTest` 新增 `testEveryThemeHasHoverBorder`、`testDarkThemeHoverIsVisible`（深色主题悬停 RGB 级差 ≥12，且按下必须比悬停更强）；`tst_themepalette` 新增 `testBlendDerivation`（blend 数值 + setter 重算）。
+  6. Modern 系列页签 hover 文字改用 `title-text`、底色用 `title-text` 10% 透明填充、下划线用 `tab-accent`：原来的 `tab-accent-hover` 从品牌色派生，在 Modern Blue 的蓝标题栏上变成蓝字压蓝底，文字几乎不可读；QML `RibbonTab` 的 hover 下划线同步改用 `tabAccent`；
+  7. Engineering / High Contrast 页签 hover 由 8% 白色提高到 16%，并叠加调色板 `hover-border` 的整圈边框（宽度取 `border-width`，High Contrast 为 2px）：深色系列（Engineering Dark/Amber/Blueprint、High Contrast）的 hover 底色与标题栏只差 1 个 RGB 级，看不出鼠标在哪个页签；
+  8. Office 2013 恢复 tab 栏基线：选中页签用白色底盖住基线、其余页签坐在 1px 灰蓝线上（Metro 的页签行横线），描述表 `themeBaselineColor()` 重新返回 `QColor(186, 201, 219)`；
+  9. Office 2016 Dark 选中页签由 `content-bg` 改为 `tab-bg`（#3f3f3f）、文字改纯白并加 2px `tab-selected-top-border`（#269bf4）顶线，hover 用新增 `tab-hover-bg`（#303030）并保留 `hover-border` 描边；蓝/绿变体补 `tab-hover-bg` 与和选中填充同色的顶线 token，共用模板不再把三种变体画成同一种选中态；
+  10. Tonal Dark 标题栏由亮紫 `#4f378b` 改为深紫表面 `#2b2138`，系统按钮 hover/pressed 一并压暗：原「primary-container」在深色内容区上方过亮，与近黑内容区割裂；
+  11. 标题行布局：`SARibbonButtonRow` 的尺寸计算改用 `minimum/maximum` 夹取后的**有效尺寸**，`QLineEdit` 等最小宽度大于 `sizeHint()` 的托管控件不再溢出按钮排、被旁边的标题栏裁掉右边缘（High Contrast 搜索框缺边框即此因）；标题行按托管控件的最小高度自动增高并保留 2px 垂直呼吸，100%/150%/200% 缩放下输入框不再贴边或被遮挡。
+- 测试：`ThemeCoverageTest` 新增 `testEveryThemeHasHoverBorder`、`testDarkThemeHoverIsVisible`（深色主题悬停 RGB 级差 ≥12，且按下必须比悬停更强）、`testDarkAndHighContrastTabHoverIsVisible`（页签 hover 填充与标题栏级差 ≥12、文字对比度 ≥4.5:1）、`testOffice2016TabStateTokens`（三套 Office 2016 必须提供 `tab-hover-bg` / `tab-selected-top-border`，Dark 选中页签与标题栏级差 ≥20）、`testOffice2013TabBaseline`（仅 Office 2013 有基线）；`tst_buttonRow` 新增 `testMinimumWidthWidgetIsNotClipped` 与 `testTitleRowGrowsForTallWidget`；`tst_themepalette` 新增 `testBlendDerivation`（blend 数值 + setter 重算）。
 
 ## 2026-10-12 -> 未发布
 

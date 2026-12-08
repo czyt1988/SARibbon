@@ -3,11 +3,13 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QIcon>
+#include <QLineEdit>
 #include <QMenu>
 #include <QPixmap>
 #include <QToolButton>
 #include <QWidgetAction>
 #include "SARibbonAccessoryBar.h"
+#include "SARibbonBar.h"
 #include "SARibbonButtonRow.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonToolButton.h"
@@ -73,6 +75,8 @@ private Q_SLOTS:
     void testQuickAccessAndAccessoryBar();
     void testIconSizeAppliesToCreatedButtons();
     void testRtlChildOrder();
+    void testMinimumWidthWidgetIsNotClipped();
+    void testTitleRowGrowsForTallWidget();
 };
 
 void TestButtonRow::testAppendOrder()
@@ -363,6 +367,55 @@ void TestButtonRow::testRtlChildOrder()
     QCOMPARE(w1->geometry().left(), 0);
     row.hide();
     row.setLayoutDirection(Qt::LeftToRight);
+}
+
+void TestButtonRow::testMinimumWidthWidgetIsNotClipped()
+{
+    // A QLineEdit whose minimumWidth exceeds its sizeHint: the row must reserve
+    // the effective (clamped) width, otherwise the widget overflows the row and
+    // the title bar next to it clips the input's right border. This was the
+    // High Contrast search-box defect.
+    SARibbonButtonRow row;
+    QAction* action = new QAction(QStringLiteral("Save"), &row);
+    row.addAction(action);
+    QLineEdit* edit = new QLineEdit(&row);
+    edit->setMinimumWidth(200);
+    row.addWidget(edit);
+    QVERIFY(edit->sizeHint().width() < 200);
+
+    QVERIFY2(row.sizeHint().width() >= 200, "row sizeHint must use the widget's effective width");
+    row.resize(row.sizeHint().width(), 30);
+    row.show();
+    QApplication::processEvents();
+
+    QVERIFY2(edit->width() >= 200, "hosted widget must keep its minimum width");
+    QCOMPARE(edit->geometry().right(), row.width() - 1);
+    row.hide();
+}
+
+void TestButtonRow::testTitleRowGrowsForTallWidget()
+{
+    // A taller-than-default title-row widget (High Contrast's 2px input frame)
+    // must grow the title row instead of being squeezed by it. The adjustment is
+    // automatic for every auto-sized title bar; an explicitly set height wins.
+    SARibbonBar bar;
+    bar.addCategoryPage(QStringLiteral("Main"));
+    QLineEdit* edit = new QLineEdit();
+    edit->setMinimumHeight(40);
+    bar.quickAccessBar()->addWidget(edit);
+    bar.updateRibbonGeometry();
+    bar.resize(900, bar.height());
+    bar.show();
+    QApplication::processEvents();
+
+    QVERIFY2(bar.titleBarHeight() >= 40, "title row must fit its tallest hosted widget");
+    QVERIFY2(bar.quickAccessBar()->height() >= 40, "quick access row must not clip the widget");
+
+    // A caller-fixed height is an explicit override and must not be inflated.
+    bar.setTitleBarHeight(30);
+    bar.updateRibbonGeometry();
+    QCOMPARE(bar.titleBarHeight(), 30);
+    bar.hide();
 }
 
 QTEST_MAIN(TestButtonRow)

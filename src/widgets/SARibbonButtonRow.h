@@ -77,6 +77,9 @@ public:
     // Set the icon size
     void setIconSize(const QSize& size);
 
+    // Tallest minimum height among QWidgetAction-hosted widgets (0 when none)
+    int hostedWidgetMinimumHeight() const;
+
 Q_SIGNALS:
     /**
      * \if ENGLISH

@@ -110,6 +110,11 @@ bool captureAll(const QString& outputPath, int width)
         if (!bar) {
             continue;
         }
+        // The demo's title-color timer writes transient black/white/blue title
+        // colors; a theme contact sheet must not bake whichever tick happened to
+        // be current. Reset to "follow the theme QSS color" before grabbing.
+        bar->setWindowTitleBackgroundBrush(Qt::NoBrush);
+        bar->setWindowTitleTextColor(QColor());
         const QPixmap row = window.grab(QRect(0, 0, window.width(), bar->height()));
         rowHeight = qMax(rowHeight, row.height());
         rows.append(row);

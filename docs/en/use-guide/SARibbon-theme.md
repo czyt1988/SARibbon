@@ -180,6 +180,8 @@ The families exist because a palette can only recolor a structure, not change it
 - **Classic** — the 2007-era ribbon: glossy gradient header, rounded tabs and a round application orb, all drawn by `classic.qss` from gradient palette tokens.
 - **Tonal** — elevated tonal surfaces with no hard outlines between controls, larger radii, filled inputs, and a centered **pill** indicator painted by the tab bar.
 
+Every family draws tab indicators, baselines, radii and padding in **logical pixels**, so Qt scales them with the screen DPI. The title row also grows to fit the minimum height of `QWidgetAction`-hosted widgets (such as the search editor) and keeps a 2px vertical breathing margin, so at 100%/150%/200% scaling an input's border is never clipped by the title row. High Contrast's 2px borders, the tab hover frame and the Office 2013 baseline are logical-pixel drawings too and therefore do not thin out or disappear when scaled.
+
 The structural difference is visible in the tab bar itself: Modern paints an `Underline`, Tonal paints a `Pill`, and Engineering, High Contrast, the legacy families and Classic report `None` because their QSS fills the selected tab. This is theme data, not a palette color — see `SARibbonThemeData::themeTabIndicator()`.
 
 ## Theme Catalogue
