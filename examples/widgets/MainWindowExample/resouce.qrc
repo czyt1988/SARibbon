@@ -61,6 +61,24 @@
         <file>icon/bold.svg</file>
         <file>icon/visible-false.svg</file>
         <file>icon/visible-true.svg</file>
+        <file>icon/file-home.svg</file>
+        <file>icon/file-new.svg</file>
+        <file>icon/file-open.svg</file>
+        <file>icon/file-print.svg</file>
+        <file>icon/file-account.svg</file>
+        <file>icon/file-close.svg</file>
+        <file>icon/file-protect.svg</file>
+        <file>icon/file-inspect.svg</file>
+        <file>icon/file-share.svg</file>
+        <file>icon/file-export.svg</file>
+        <file>icon/template-blank.svg</file>
+        <file>icon/template-report.svg</file>
+        <file>icon/template-letter.svg</file>
+        <file>icon/template-invoice.svg</file>
+        <file>icon/window-new.svg</file>
+        <file>icon/window-cascade.svg</file>
+        <file>icon/window-tile.svg</file>
+        <file>icon/window-close-all.svg</file>
     </qresource>
     <qresource prefix="/gallery-icon">
         <file>icon/gallery/Document-File.svg</file>

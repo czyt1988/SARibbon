@@ -1,12 +1,14 @@
 #include "MainWindow.h"
 #include "SARibbonWidgets.h"
+#include "SARibbonApplicationButton.h"
 #include <QComboBox>
 #include <QTimer>
 MainWindow::MainWindow(QWidget* parent) : SARibbonMainWindow(parent)
 {
 	setWindowIcon(QIcon(":/app/icon/SA.svg"));
 	SARibbonBar* bar = ribbonBar();
-	bar->applicationButton()->setText(tr("&File"));
+	// No application button is created by default (3.0); opt in explicitly.
+	bar->setApplicationButton(new SARibbonApplicationButton(tr("&File")));
 	SARibbonCategory* mainCate = bar->addCategoryPage(tr("Main"));
 	SARibbonPanel* panel     = mainCate->addPanel(tr("actions"));
 	panel->addAction(tr("action1"), QIcon(":/app/icon/action.svg"), QToolButton::InstantPopup);

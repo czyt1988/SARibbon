@@ -4,6 +4,7 @@
 #include <QTimer>
 #include <QHash>
 #include <QIcon>
+#include <QTabWidget>
 class SARibbonCategory;
 class SARibbonContextCategory;
 class SARibbonCustomizeWidget;
@@ -13,10 +14,13 @@ class SARibbonButtonRow;
 class SARibbonPanel;
 class SARibbonApplicationWidget;
 class SARibbonGalleryGroup;
+class ApplicationWidget;
 class QTextEdit;
 class QComboBox;
 class QCloseEvent;
 class QLineEdit;
+class QMdiArea;
+class QMdiSubWindow;
 
 namespace Ui
 {
@@ -98,6 +102,12 @@ private:
 
     // Creates the "Color" category for theme and color customization
     void createCategoryColor(SARibbonCategory* page);
+
+    // Creates the "MDI" category demonstrating multi document sub windows
+    void createCategoryMdi(SARibbonCategory* page);
+
+    // Replaces the central widget with a tab widget hosting the log view and the MDI workspace
+    void createWorkspace();
 
     // Creates the first context category (appears conditionally based on context)
     void createContextCategory1();
@@ -334,6 +344,24 @@ private Q_SLOTS:
     // Show or hide context category 2
     void onContextCategory2ActionTriggered(bool visible);
 
+    // Adds a document sub window to the MDI workspace and activates the workspace tab
+    void onMdiNewWindowTriggered();
+
+    // Arranges the MDI sub windows in a cascade
+    void onMdiCascadeTriggered();
+
+    // Tiles the MDI sub windows
+    void onMdiTileTriggered();
+
+    // Closes all MDI sub windows
+    void onMdiCloseAllTriggered();
+
+    // Re-registers the MDI corner controls after a sub window state change (frameless only)
+    void onMdiSubWindowActivated(QMdiSubWindow* window);
+
+    // Re-registers the MDI corner controls when a sub window is maximized (frameless only)
+    void onMdiSubWindowStateChanged(Qt::WindowStates oldState, Qt::WindowStates newState);
+
     // Toggle RTL layout direction
     void onTriggeredLayoutDirection();
 
@@ -374,7 +402,10 @@ private:
     QMenu* mMenuApplicationBtn { nullptr };               ///< Menu for the application button (top-left corner)
     QComboBox* mComboboxRibbonTheme { nullptr };          ///< Combo box for selecting ribbon themes
     QLineEdit* mSearchEditor { nullptr };                 ///< Search editor in the ribbon bar
-    SARibbonApplicationWidget* mAppWidget { nullptr };    ///< Application widget shown when clicking app button
+    ApplicationWidget* mAppWidget { nullptr };            ///< Word style backstage shown by the app button
+    QMdiArea* mMdiArea { nullptr };                       ///< MDI workspace hosted in the central tab widget
+    QWidget* mMdiCornerWidget { nullptr };                ///< Last MDI corner widget registered for frameless hit test
+    QTabWidget* mWorkspaceTabs { nullptr };               ///< Central tab widget: log view + MDI workspace
     QAction* mActionWordWrap { nullptr };                 ///< Action for word wrap toggle
     QAction* mActionDisable { nullptr };                  ///< Action for testing disabled state
     QAction* mActionUnlock { nullptr };                   ///< Action for unlocking disabled actions

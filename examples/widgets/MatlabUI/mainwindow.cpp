@@ -22,6 +22,7 @@
 #include "colorWidgets/SAColorPaletteGridWidget.h"
 #include "SARibbonSystemButtonBar.h"
 #include "SARibbonApplicationWidget.h"
+#include "SARibbonTabBar.h"
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -132,6 +133,14 @@ MainWindow::MainWindow(QWidget* par)
         QTimer::singleShot(0, [ this, qss ]() { this->setStyleSheet(qss); });
         qDebug() << "qss:" << qss;
     }
+    //! cn: 本主题的选中页签由qss填充成与内容区同色的“白色页签”，
+    //! 因此必须关掉ribbon内置的选中指示条（Modern/Tonal主题默认会绘制一条下划线/pill），
+    //! 否则会在选中页签底部多出一条横杠
+    //! en: This theme paints the selected tab as a filled white tab via QSS, so the
+    //! built-in selected-tab indicator (underline/pill painted by SARibbonTabBar for the
+    //! Modern/Tonal theme families) must be disabled or it draws a stray bar at the
+    //! bottom of the selected tab.
+    ribbon->ribbonTabBar()->setTabIndicatorStyle(SARibbonTabIndicator::None);
     //! 全屏显示
     showMaximized();
 }

@@ -44,6 +44,9 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMdiArea>
+#include <QMdiSubWindow>
+#include <QTabWidget>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
@@ -223,6 +226,10 @@ void MainWindow::initUI()
     setContentsMargins(0, 0, 0, 0);
     ribbonBar->setContentsMargins(4, 0, 4, 0);
 
+    // Central area: the log view from the .ui form plus the MDI workspace this example
+    // demonstrates (the standalone MdiAreaWindowExample was merged into this example).
+    createWorkspace();
+
     connect(ribbonBar, &SARibbonBar::actionTriggered, this, [ this ](QAction* triggeredAction) {
         ui->textBrowser->append(QString("action object name=%1 triggered").arg(triggeredAction->objectName()));
     });
@@ -261,6 +268,13 @@ void MainWindow::initUI()
     ribbonBar->addCategoryPage(categoryColor);
     createCategoryColor(categoryColor);
     PRINT_COST("add category color page");
+
+    SARibbonCategory* categoryMdi = new SARibbonCategory();
+    categoryMdi->setCategoryName(tr("MDI"));
+    categoryMdi->setObjectName(("categoryMdi"));
+    ribbonBar->addCategoryPage(categoryMdi);
+    createCategoryMdi(categoryMdi);
+    PRINT_COST("add category mdi page");
 
     createContextCategory1();
     PRINT_COST("add context1 category page");
@@ -439,17 +453,17 @@ void MainWindow::applyThemeIconTint(SARibbonTheme theme)
  * @brief Create the Application Button for the Ribbon interface
  * @details The Application Button is located in the upper left corner of the Ribbon interface.
  *          It typically displays file-related operations such as New, Open, Save, etc.
- *          By default, SARibbonBar creates a SARibbonApplicationButton. Users can create
- *          their own application button and set it via SARibbonBar::setApplicationButton().
- *          Passing a nullptr will remove the application button.
+ *          Since 3.0 SARibbonBar does not create it automatically: the application creates a
+ *          SARibbonApplicationButton (or any QAbstractButton) and installs it via
+ *          SARibbonBar::setApplicationButton(). Passing nullptr removes it again.
  * \endif
  *
  * \if CHINESE
  * @brief 创建Ribbon界面的应用程序按钮
  * @details 应用程序按钮位于Ribbon界面的左上角，通常用于显示文件相关操作，如新建、打开、保存等。
- *          默认情况下，SARibbonBar会创建一个SARibbonApplicationButton。用户可以创建
- *          自己的应用程序按钮，并通过SARibbonBar::setApplicationButton()设置。
- *          传入nullptr将移除应用程序按钮。
+ *          3.0起SARibbonBar不再默认创建应用按钮：应用自行创建SARibbonApplicationButton
+ *          （或任意QAbstractButton）并通过SARibbonBar::setApplicationButton()安装；
+ *          传入nullptr即可移除。
  * \endif
  */
 void MainWindow::createRibbonApplicationButton()
@@ -539,12 +553,17 @@ void MainWindow::createRibbonApplicationButton()
     }
     ribbonAppBtn->setMenu(mMenuApplicationBtn);
 #else
-    mAppWidget = new ApplicationWidget(this);
-    mAppWidget->hide();
-    connect(applicationButton, &QAbstractButton::clicked, this, [ this ](bool checked) {
-        Q_UNUSED(checked);
-        this->mAppWidget->show();
-    });
+    // Office Word style backstage: the ApplicationWidget is a SARibbonApplicationWidget
+    // subclass whose skeleton lives in ApplicationWidget.ui. Binding it through
+    // SARibbonMainWindow::setApplicationWidget() is all that is needed: the main window
+    // toggles it on application button clicks and reparents it if required.
+    if (!mAppWidget) {
+        mAppWidget = new ApplicationWidget(this);
+        setApplicationWidget(mAppWidget);
+        connect(mAppWidget, &ApplicationWidget::commandTriggered, this, [ this ](const QString& command) {
+            ui->textBrowser->append(tr("[backstage] %1").arg(command));
+        });
+    }
 #endif
 }
 
@@ -2815,6 +2834,234 @@ void MainWindow::createCategoryColor(SARibbonCategory* categoryPage)
     SAColorPaletteGridWidget* colorPaletteWidget = new SAColorPaletteGridWidget(SA::getStandardColorList(), panelColor);
     colorPaletteWidget->setFactor({ 75, 120 });
     panelColor->addLargeWidget(colorPaletteWidget);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Create the central workspace: the log view from the .ui form and the MDI workspace
+ * @details The log view (QTextBrowser) is declared in mainwindow.ui as the central widget.
+ *          It is moved into the first tab of a QTabWidget and an QMdiArea becomes the second
+ *          tab, so one example demonstrates both the ordinary and the MDI usage.
+ *          The QMdiArea keeps the standard sub window behaviour; when a sub window is
+ *          maximized Qt moves its self-drawn minimize/restore/close controls into the menu
+ *          bar corner, and this window's ribbon bar is that menu bar.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 创建中央工作区：.ui 表单里的日志视图 + MDI 工作区
+ * @details 日志视图（QTextBrowser）在 mainwindow.ui 中声明为中央窗口部件。这里把它移入
+ *          QTabWidget 的第一页，第二页放 QMdiArea，从而让一个例子同时演示普通用法和 MDI 用法。
+ *          QMdiArea 保持标准的子窗口行为；子窗口最大化时，Qt 会把其自绘的最小化/还原/关闭
+ *          控件移动到菜单栏角落，而本窗口的 ribbon bar 就是那个菜单栏。
+ * \endif
+ */
+void MainWindow::createWorkspace()
+{
+    mWorkspaceTabs = new QTabWidget(this);
+    mWorkspaceTabs->setObjectName(QStringLiteral("workspaceTabs"));
+    mWorkspaceTabs->setDocumentMode(true);
+    // Reparenting the log view into the tab widget takes it out of the .ui central widget
+    // layout; setCentralWidget() then deletes the now empty .ui central widget.
+    mWorkspaceTabs->addTab(ui->textBrowser, tr("Ribbon demo"));
+
+    mMdiArea = new QMdiArea(mWorkspaceTabs);
+    mMdiArea->setObjectName(QStringLiteral("mdiArea"));
+    mMdiArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    mMdiArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    mWorkspaceTabs->addTab(mMdiArea, tr("MDI workspace"));
+
+    setCentralWidget(mWorkspaceTabs);
+    connect(mMdiArea, &QMdiArea::subWindowActivated, this, &MainWindow::onMdiSubWindowActivated);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Create the MDI category: window creation, arrangement and the workspace view mode
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 创建 MDI 分类：窗口创建、排列以及工作区视图模式
+ * \endif
+ */
+void MainWindow::createCategoryMdi(SARibbonCategory* page)
+{
+    SARibbonPanel* panelWindows = page->addPanel(tr("Windows"));
+    panelWindows->setObjectName(QStringLiteral("panelMdiWindows"));
+
+    QAction* actNewWindow = createAction(tr("New Window"), ":/icon/icon/window-new.svg", "actionMdiNewWindow");
+    actNewWindow->setToolTip(tr("Add a document sub window to the MDI workspace"));
+    connect(actNewWindow, &QAction::triggered, this, &MainWindow::onMdiNewWindowTriggered);
+    panelWindows->addLargeAction(actNewWindow);
+
+    QAction* actCloseAll = createAction(tr("Close All"), ":/icon/icon/window-close-all.svg", "actionMdiCloseAll");
+    connect(actCloseAll, &QAction::triggered, this, &MainWindow::onMdiCloseAllTriggered);
+    panelWindows->addLargeAction(actCloseAll);
+
+    SARibbonPanel* panelLayout = page->addPanel(tr("Layout"));
+    panelLayout->setObjectName(QStringLiteral("panelMdiLayout"));
+    QAction* actCascade = createAction(tr("Cascade"), ":/icon/icon/window-cascade.svg", "actionMdiCascade");
+    connect(actCascade, &QAction::triggered, this, &MainWindow::onMdiCascadeTriggered);
+    panelLayout->addLargeAction(actCascade);
+
+    QAction* actTile = createAction(tr("Tile"), ":/icon/icon/window-tile.svg", "actionMdiTile");
+    connect(actTile, &QAction::triggered, this, &MainWindow::onMdiTileTriggered);
+    panelLayout->addLargeAction(actTile);
+
+    SARibbonPanel* panelView = page->addPanel(tr("Workspace"));
+    panelView->setObjectName(QStringLiteral("panelMdiWorkspace"));
+    QCheckBox* tabbedView = new QCheckBox(tr("Tabbed view"));
+    tabbedView->setObjectName(QStringLiteral("checkBoxMdiTabbedView"));
+    tabbedView->setToolTip(tr("Switch the MDI area between sub window and tabbed view"));
+    connect(tabbedView, &QCheckBox::toggled, this, [ this ](bool on) {
+        if (mMdiArea) {
+            mMdiArea->setViewMode(on ? QMdiArea::TabbedView : QMdiArea::SubWindowView);
+        }
+    });
+    panelView->addSmallWidget(tabbedView);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Add a document sub window to the MDI workspace and show the workspace tab
+ * @details Every sub window is connected to onMdiSubWindowStateChanged() so the frameless
+ *          helper knows about the maximize/restore controls Qt puts into the ribbon corner.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 向 MDI 工作区添加文档子窗口，并切换到工作区标签页
+ * @details 每个子窗口都连接到 onMdiSubWindowStateChanged()，这样无边框框架才能知道
+ *          Qt 放入 ribbon 角落的最大化/还原控件。
+ * \endif
+ */
+void MainWindow::onMdiNewWindowTriggered()
+{
+    if (!mMdiArea) {
+        return;
+    }
+    QTextEdit* editor = new QTextEdit();
+    editor->setPlainText(tr("Document %1\n\n"
+                            "Maximize this sub window: Qt moves its minimize/restore/close\n"
+                            "controls into the ribbon bar corner, and SARibbon paints them\n"
+                            "with sharp vector glyphs instead of the scaled theme parts.")
+                             .arg(mMdiArea->subWindowList().size() + 1));
+    QMdiSubWindow* subWindow = mMdiArea->addSubWindow(editor);
+    subWindow->setAttribute(Qt::WA_DeleteOnClose);
+    subWindow->setWindowTitle(tr("Document %1").arg(mMdiArea->subWindowList().size()));
+    subWindow->resize(420, 300);
+    subWindow->show();
+    connect(subWindow,
+            &QMdiSubWindow::windowStateChanged,
+            this,
+            &MainWindow::onMdiSubWindowStateChanged);
+    if (mWorkspaceTabs) {
+        mWorkspaceTabs->setCurrentWidget(mMdiArea);
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Arrange the MDI sub windows in a cascade
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 以层叠方式排列 MDI 子窗口
+ * \endif
+ */
+void MainWindow::onMdiCascadeTriggered()
+{
+    if (mMdiArea) {
+        mMdiArea->cascadeSubWindows();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Tile the MDI sub windows
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 以平铺方式排列 MDI 子窗口
+ * \endif
+ */
+void MainWindow::onMdiTileTriggered()
+{
+    if (mMdiArea) {
+        mMdiArea->tileSubWindows();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Close all MDI sub windows
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 关闭所有 MDI 子窗口
+ * \endif
+ */
+void MainWindow::onMdiCloseAllTriggered()
+{
+    if (mMdiArea) {
+        mMdiArea->closeAllSubWindows();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Register the MDI corner controls for the frameless helper after a sub window change
+ * @details Maximizing a sub window makes Qt replace the menu bar corner widget, so the
+ *          hit-test registration has to follow it. Both subWindowActivated and
+ *          windowStateChanged are connected: closing every window while maximized and then
+ *          creating a new one fires only the former.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 子窗口变化后把 MDI 角落控件注册到无边框框架
+ * @details 子窗口最大化时 Qt 会替换菜单栏角落控件，命中测试注册必须跟着更新。
+ *          subWindowActivated 和 windowStateChanged 都要连接：最大化状态下关闭所有窗口
+ *          再新建时只会触发前者。
+ * \endif
+ */
+void MainWindow::onMdiSubWindowActivated(QMdiSubWindow* window)
+{
+#if SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
+    if (window) {
+        SARibbonBar* ribbon = ribbonBar();
+        QWidget* corner     = ribbon ? ribbon->cornerWidget(Qt::TopRightCorner) : nullptr;
+        if (corner && corner != mMdiCornerWidget) {
+            setFramelessHitTestVisible(corner);
+            mMdiCornerWidget = corner;
+        }
+    }
+#else
+    Q_UNUSED(window);
+#endif
+}
+
+/**
+ * \if ENGLISH
+ * @brief Register the MDI corner controls for the frameless helper when a sub window is maximized
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 子窗口最大化时把 MDI 角落控件注册到无边框框架
+ * \endif
+ */
+void MainWindow::onMdiSubWindowStateChanged(Qt::WindowStates oldState, Qt::WindowStates newState)
+{
+    Q_UNUSED(oldState);
+#if SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
+    if (newState.testFlag(Qt::WindowMaximized)) {
+        SARibbonBar* ribbon = ribbonBar();
+        QWidget* corner     = ribbon ? ribbon->cornerWidget(Qt::TopRightCorner) : nullptr;
+        if (corner && corner != mMdiCornerWidget) {
+            setFramelessHitTestVisible(corner);
+            mMdiCornerWidget = corner;
+        }
+    }
+#else
+    Q_UNUSED(newState);
+#endif
 }
 
 /**

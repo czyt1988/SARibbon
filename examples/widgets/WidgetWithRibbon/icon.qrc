@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/icon">
+        <!-- Shared chrome icons kept from the original example -->
         <file>icon/action.svg</file>
         <file>icon/action2.svg</file>
         <file>icon/customize0.svg</file>
@@ -10,5 +11,45 @@
         <file>icon/windowsflag-normal.svg</file>
         <file>icon/redo.svg</file>
         <file>icon/undo.svg</file>
+
+        <!-- Text editor icon family, resource paths :/icon/text/... -->
+        <file alias="text/cut.svg">icon/text/cut.svg</file>
+        <file alias="text/copy.svg">icon/text/copy.svg</file>
+        <file alias="text/paste.svg">icon/text/paste.svg</file>
+        <file alias="text/bold.svg">icon/text/bold.svg</file>
+        <file alias="text/italic.svg">icon/text/italic.svg</file>
+        <file alias="text/underline.svg">icon/text/underline.svg</file>
+        <file alias="text/align-left.svg">icon/text/align-left.svg</file>
+        <file alias="text/align-center.svg">icon/text/align-center.svg</file>
+        <file alias="text/align-right.svg">icon/text/align-right.svg</file>
+        <file alias="text/bullet.svg">icon/text/bullet.svg</file>
+        <file alias="text/table.svg">icon/text/table.svg</file>
+        <file alias="text/image.svg">icon/text/image.svg</file>
+        <file alias="text/quick-parts.svg">icon/text/quick-parts.svg</file>
+
+        <!-- Image editor icon family, resource paths :/icon/image/... -->
+        <file alias="image/crop.svg">icon/image/crop.svg</file>
+        <file alias="image/rotate.svg">icon/image/rotate.svg</file>
+        <file alias="image/flip.svg">icon/image/flip.svg</file>
+        <file alias="image/brightness.svg">icon/image/brightness.svg</file>
+        <file alias="image/contrast.svg">icon/image/contrast.svg</file>
+        <file alias="image/filter-mono.svg">icon/image/filter-mono.svg</file>
+        <file alias="image/filter-warm.svg">icon/image/filter-warm.svg</file>
+        <file alias="image/filter-cool.svg">icon/image/filter-cool.svg</file>
+        <file alias="image/filter-vivid.svg">icon/image/filter-vivid.svg</file>
+        <file alias="image/filter-original.svg">icon/image/filter-original.svg</file>
+        <file alias="image/reset.svg">icon/image/reset.svg</file>
+
+        <!-- Data analysis icon family, resource paths :/icon/data/... -->
+        <file alias="data/import.svg">icon/data/import.svg</file>
+        <file alias="data/refresh.svg">icon/data/refresh.svg</file>
+        <file alias="data/filter.svg">icon/data/filter.svg</file>
+        <file alias="data/sort.svg">icon/data/sort.svg</file>
+        <file alias="data/chart-bar.svg">icon/data/chart-bar.svg</file>
+        <file alias="data/chart-line.svg">icon/data/chart-line.svg</file>
+        <file alias="data/chart-pie.svg">icon/data/chart-pie.svg</file>
+        <file alias="data/reset.svg">icon/data/reset.svg</file>
+        <file alias="data/export.svg">icon/data/export.svg</file>
+        <file alias="data/print.svg">icon/data/print.svg</file>
     </qresource>
 </RCC>

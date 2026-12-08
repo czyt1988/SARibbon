@@ -2,6 +2,7 @@
 #include "helpdialog.h"
 #include "syntaxhighlighter.h"
 #include "SARibbonBar.h"
+#include "SARibbonApplicationButton.h"
 #include "SARibbonCategory.h"
 #include "SARibbonPanel.h"
 #include "SARibbonGallery.h"
@@ -184,7 +185,8 @@ MainWindow::MainWindow(QWidget* parent)
     SARibbonBar* bar = ribbonBar();
 
     SARibbonBar* rb = ribbonBar();
-    rb->applicationButton()->setText(tr("&File"));
+    // No application button is created by default (3.0); opt in explicitly.
+    rb->setApplicationButton(new SARibbonApplicationButton(tr("&File")));
 
     SARibbonCategory* catDesigner = bar->addCategoryPage(tr("Designer"));
     createCategoryDesigner(catDesigner);

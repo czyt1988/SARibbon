@@ -4,7 +4,29 @@
 
 The primary example for SARibbon. Demonstrates the complete feature set of the Ribbon UI in a single application. This is the best starting point for developers new to SARibbon.
 
-The example shows a full-featured main window with ribbon bar, application button, quick access toolbar, contextual categories, gallery widgets, and a text editing area. It covers all six ribbon layout styles, theme switching, ribbon customization via dialog, action persistence, and RTL support.
+The example shows a full-featured main window with ribbon bar, application button, quick access toolbar, contextual categories, gallery widgets, an MDI workspace and a text editing area. It covers all six ribbon layout styles, theme switching, ribbon customization via dialog, action persistence, and RTL support.
+
+## Application button and backstage
+
+Since 3.0 a `SARibbonBar` does **not** create an application button by default: an empty button
+in the title row only looks like a defect. The example opts in explicitly by creating a
+`SARibbonApplicationButton` and installing it with `SARibbonBar::setApplicationButton()`.
+
+The button opens an Office Word style backstage (`ApplicationWidget`, a
+`SARibbonApplicationWidget` subclass) that is bound with
+`SARibbonMainWindow::setApplicationWidget()`. The backstage skeleton (navigation list, page
+stack, footer) is declared in `ApplicationWidget.ui`; the navigation entries, template tiles,
+recent files and printers are filled in code, and every command is reported through
+`commandTriggered()` into the log view. `Esc`, the close button or a click on the mask closes it.
+
+## MDI workspace
+
+The MDI demo that used to live in the separate `MdiAreaWindowExample` is folded into this
+example: the central area is a `QTabWidget` with the "Ribbon demo" log view and an "MDI
+workspace" page. The "MDI" category creates sub windows and arranges them (cascade, tile, close
+all) and can switch the area to tabbed view. Maximizing a sub window moves Qt's
+minimize/restore/close controls into the ribbon bar corner; SARibbon paints them with vector
+glyphs (`SARibbonMdiControlsStyle`) so they stay sharp on high-DPI screens.
 
 ## Theme gallery
 
@@ -29,7 +51,7 @@ without entering the event loop.
 ## Key Classes
 
 - `MainWindow` — inherits `SARibbonMainWindow`, demonstrates comprehensive ribbon integration
-- `ApplicationWidget` — custom application menu widget shown when clicking the top-left button
+- `ApplicationWidget` — Office Word style backstage shown when clicking the top-left button
 - `SARibbonBar` — the ribbon bar itself, managing categories and layout styles
 - `SARibbonCategory` — tab pages that host panels and controls
 - `SARibbonPanel` — logical groupings of actions within a category

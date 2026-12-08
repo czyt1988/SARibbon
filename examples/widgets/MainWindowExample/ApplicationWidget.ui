@@ -6,131 +6,732 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>567</width>
-    <height>400</height>
+    <width>900</width>
+    <height>620</height>
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Form</string>
+   <string>File</string>
   </property>
-  <layout class="QHBoxLayout" name="horizontalLayout">
+  <property name="styleSheet">
+   <string notr="true">#ApplicationWidget {
+    background-color: #ffffff;
+}
+#navPanel {
+    background-color: #f3f2f1;
+}
+#navTitle {
+    color: #0f548c;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 18px 12px 10px 20px;
+}
+#navList {
+    background-color: transparent;
+    border: none;
+    outline: none;
+    font-size: 13px;
+}
+#navList::item {
+    color: #323130;
+    padding: 9px 20px 9px 8px;
+    border: none;
+}
+#navList::item:selected {
+    background-color: #dbe9f6;
+    color: #0f548c;
+}
+#navList::item:hover:!selected {
+    background-color: #e8e7e6;
+}
+#contentTitle {
+    color: #323130;
+    font-size: 24px;
+    font-weight: 600;
+}
+#contentSubTitle {
+    color: #605e5c;
+    font-size: 12px;
+}
+#closeButton {
+    border: none;
+    background: transparent;
+    padding: 6px;
+}
+#closeButton:hover {
+    background-color: #e8e7e6;
+}
+QLabel.sectionTitle {
+    color: #0f548c;
+    font-size: 13px;
+    font-weight: 600;
+}
+QPushButton.fileAction, QToolButton.templateTile {
+    text-align: left;
+    border: 1px solid #e1dfdd;
+    border-radius: 4px;
+    background-color: #faf9f8;
+    color: #323130;
+    padding: 8px 12px;
+}
+QPushButton.fileAction:hover, QToolButton.templateTile:hover {
+    background-color: #f3f2f1;
+    border-color: #c8c6c4;
+}
+QToolButton.templateTile {
+    text-align: center;
+    padding: 10px;
+}
+#footerLabel {
+    color: #605e5c;
+    font-size: 11px;
+}</string>
+  </property>
+  <layout class="QHBoxLayout" name="rootLayout">
    <property name="spacing">
-    <number>1</number>
+    <number>0</number>
    </property>
    <property name="leftMargin">
-    <number>1</number>
+    <number>0</number>
    </property>
    <property name="topMargin">
-    <number>1</number>
+    <number>0</number>
    </property>
    <property name="rightMargin">
-    <number>1</number>
+    <number>0</number>
    </property>
    <property name="bottomMargin">
-    <number>1</number>
+    <number>0</number>
    </property>
    <item>
-    <layout class="QVBoxLayout" name="verticalLayout">
-     <item>
-      <widget class="QPushButton" name="pushButtonCancel2">
-       <property name="text">
-        <string>Cancel</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QListView" name="listView">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <widget class="QLabel" name="label">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-       <horstretch>0</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
+    <widget class="QWidget" name="navPanel" native="true">
+     <property name="minimumSize">
+      <size>
+       <width>216</width>
+       <height>0</height>
+      </size>
      </property>
-     <property name="text">
-      <string>Press the Esc key to exit the window.</string>
+     <property name="maximumSize">
+      <size>
+       <width>216</width>
+       <height>16777215</height>
+      </size>
      </property>
+     <layout class="QVBoxLayout" name="navLayout">
+      <property name="spacing">
+       <number>0</number>
+      </property>
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>12</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="navTitle">
+        <property name="text">
+         <string>SARibbon</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QListWidget" name="navList">
+        <property name="frameShape">
+         <enum>QFrame::NoFrame</enum>
+        </property>
+        <property name="verticalScrollBarPolicy">
+         <enum>Qt::ScrollBarAlwaysOff</enum>
+        </property>
+        <property name="horizontalScrollBarPolicy">
+         <enum>Qt::ScrollBarAlwaysOff</enum>
+        </property>
+        <property name="iconSize">
+         <size>
+          <width>20</width>
+          <height>20</height>
+         </size>
+        </property>
+        <property name="uniformItemSizes">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+     </layout>
     </widget>
    </item>
    <item>
-    <layout class="QVBoxLayout" name="verticalLayout_2">
-     <item>
-      <widget class="QPushButton" name="pushButtonCancel">
-       <property name="text">
-        <string/>
-       </property>
-       <property name="icon">
-        <iconset resource="saribbonresouce.qrc">
-         <normaloff>:/icon/icon/delete.svg</normaloff>:/icon/icon/delete.svg</iconset>
-       </property>
-       <property name="flat">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <spacer name="verticalSpacer">
-       <property name="orientation">
-        <enum>Qt::Vertical</enum>
-       </property>
-       <property name="sizeHint" stdset="0">
-        <size>
-         <width>20</width>
-         <height>40</height>
-        </size>
-       </property>
-      </spacer>
-     </item>
-    </layout>
+    <widget class="QWidget" name="contentPanel" native="true">
+     <layout class="QVBoxLayout" name="contentLayout">
+      <property name="spacing">
+       <number>6</number>
+      </property>
+      <property name="leftMargin">
+       <number>28</number>
+      </property>
+      <property name="topMargin">
+       <number>16</number>
+      </property>
+      <property name="rightMargin">
+       <number>28</number>
+      </property>
+      <property name="bottomMargin">
+       <number>16</number>
+      </property>
+      <item>
+       <layout class="QHBoxLayout" name="headerLayout">
+        <property name="spacing">
+         <number>8</number>
+        </property>
+        <item>
+         <widget class="QLabel" name="contentTitle">
+          <property name="text">
+           <string>Home</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="contentSubTitle">
+          <property name="text">
+           <string>Application widget demo</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignBottom|Qt::AlignLeading|Qt::AlignLeft</set>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="headerSpacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>40</width>
+            <height>20</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+        <item>
+         <widget class="QToolButton" name="closeButton">
+          <property name="toolTip">
+           <string>Close (Esc)</string>
+          </property>
+          <property name="icon">
+           <iconset resource="resouce.qrc">
+            <normaloff>:/icon/icon/file-close.svg</normaloff>:/icon/icon/file-close.svg</iconset>
+          </property>
+          <property name="iconSize">
+           <size>
+            <width>18</width>
+            <height>18</height>
+           </size>
+          </property>
+          <property name="autoRaise">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="Line" name="headerLine">
+        <property name="frameShape">
+         <enum>QFrame::HLine</enum>
+        </property>
+        <property name="frameShadow">
+         <enum>QFrame::Plain</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QStackedWidget" name="pageStack">
+        <property name="currentIndex">
+         <number>0</number>
+        </property>
+        <widget class="QWidget" name="pageHome">
+         <layout class="QVBoxLayout" name="homeLayout">
+          <property name="spacing">
+           <number>10</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>8</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="documentPathLabel">
+            <property name="text">
+             <string>C:\Documents\SARibbonDemo.docx</string>
+            </property>
+            <property name="textInteractionFlags">
+             <set>Qt::TextSelectableByMouse</set>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="statLayout">
+            <property name="spacing">
+             <number>28</number>
+            </property>
+            <item>
+             <widget class="QLabel" name="pagesLabel">
+              <property name="text">
+               <string>Pages: 1</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="wordsLabel">
+              <property name="text">
+               <string>Words: 0</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="charactersLabel">
+              <property name="text">
+               <string>Characters: 0</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="statSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="Line" name="homeLine1">
+            <property name="frameShape">
+             <enum>QFrame::HLine</enum>
+            </property>
+            <property name="frameShadow">
+             <enum>QFrame::Plain</enum>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="labelProtect">
+            <property name="text">
+             <string>Protect Document</string>
+            </property>
+            <property name="class" stdset="0">
+             <string>sectionTitle</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="protectButton">
+            <property name="class" stdset="0">
+             <string>fileAction</string>
+            </property>
+            <property name="text">
+             <string>Encrypt with password, restrict editing...</string>
+            </property>
+            <property name="icon">
+             <iconset resource="resouce.qrc">
+              <normaloff>:/icon/icon/file-protect.svg</normaloff>:/icon/icon/file-protect.svg</iconset>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="inspectButton">
+            <property name="class" stdset="0">
+             <string>fileAction</string>
+            </property>
+            <property name="text">
+             <string>Check for issues, inspect the document...</string>
+            </property>
+            <property name="icon">
+             <iconset resource="resouce.qrc">
+              <normaloff>:/icon/icon/file-inspect.svg</normaloff>:/icon/icon/file-inspect.svg</iconset>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="shareButton">
+            <property name="class" stdset="0">
+             <string>fileAction</string>
+            </property>
+            <property name="text">
+             <string>Share, send a copy to a colleague...</string>
+            </property>
+            <property name="icon">
+             <iconset resource="resouce.qrc">
+              <normaloff>:/icon/icon/file-share.svg</normaloff>:/icon/icon/file-share.svg</iconset>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="exportButton">
+            <property name="class" stdset="0">
+             <string>fileAction</string>
+            </property>
+            <property name="text">
+             <string>Export, create a PDF or change the file type...</string>
+            </property>
+            <property name="icon">
+             <iconset resource="resouce.qrc">
+              <normaloff>:/icon/icon/file-export.svg</normaloff>:/icon/icon/file-export.svg</iconset>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="homeSpacer">
+            <property name="orientation">
+             <enum>Qt::Vertical</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>20</width>
+              <height>40</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QWidget" name="pageNew">
+         <layout class="QVBoxLayout" name="newLayout">
+          <property name="spacing">
+           <number>10</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>8</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="newHint">
+            <property name="text">
+             <string>Pick a template to start a new document. Each tile is a command of the backstage.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QWidget" name="templateHost" native="true">
+            <layout class="QGridLayout" name="templateGrid">
+             <property name="spacing">
+              <number>12</number>
+             </property>
+             <property name="leftMargin">
+              <number>0</number>
+             </property>
+             <property name="topMargin">
+              <number>0</number>
+             </property>
+             <property name="rightMargin">
+              <number>0</number>
+             </property>
+             <property name="bottomMargin">
+              <number>0</number>
+             </property>
+            </layout>
+           </widget>
+          </item>
+          <item>
+           <spacer name="newSpacer">
+            <property name="orientation">
+             <enum>Qt::Vertical</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>20</width>
+              <height>40</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QWidget" name="pageOpen">
+         <layout class="QVBoxLayout" name="openLayout">
+          <property name="spacing">
+           <number>10</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>8</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="recentTitle">
+            <property name="text">
+             <string>Recent</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QListWidget" name="recentList">
+            <property name="frameShape">
+             <enum>QFrame::NoFrame</enum>
+            </property>
+            <property name="iconSize">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="openButtonLayout">
+            <item>
+             <widget class="QPushButton" name="browseButton">
+              <property name="class" stdset="0">
+               <string>fileAction</string>
+              </property>
+              <property name="text">
+               <string>Browse...</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="openSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QWidget" name="pagePrint">
+         <layout class="QVBoxLayout" name="printLayout">
+          <property name="spacing">
+           <number>10</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>8</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="printerLabel">
+            <property name="text">
+             <string>Printer</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QComboBox" name="printerCombo"/>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="copiesLayout">
+            <item>
+             <widget class="QLabel" name="copiesLabel">
+              <property name="text">
+               <string>Copies</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QSpinBox" name="copiesSpinBox">
+              <property name="minimum">
+               <number>1</number>
+              </property>
+              <property name="maximum">
+               <number>99</number>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="copiesSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="QPushButton" name="printButton">
+            <property name="class" stdset="0">
+             <string>fileAction</string>
+            </property>
+            <property name="text">
+             <string>Print the document</string>
+            </property>
+            <property name="icon">
+             <iconset resource="resouce.qrc">
+              <normaloff>:/icon/icon/file-print.svg</normaloff>:/icon/icon/file-print.svg</iconset>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="printSpacer">
+            <property name="orientation">
+             <enum>Qt::Vertical</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>20</width>
+              <height>40</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QWidget" name="pageAbout">
+         <layout class="QVBoxLayout" name="aboutLayout">
+          <property name="spacing">
+           <number>10</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>8</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="aboutTitle">
+            <property name="text">
+             <string>SARibbon - Application Widget</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="aboutText">
+            <property name="text">
+             <string>This backstage is a SARibbonApplicationWidget subclass. It covers the main window, slides in from the left and closes with Esc, the close button or a click on the mask.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="versionLabel">
+            <property name="text">
+             <string>Version</string>
+            </property>
+            <property name="textInteractionFlags">
+             <set>Qt::TextSelectableByMouse</set>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="aboutSpacer">
+            <property name="orientation">
+             <enum>Qt::Vertical</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>20</width>
+              <height>40</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </widget>
+       </widget>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="footerLayout">
+        <item>
+         <widget class="QLabel" name="footerLabel">
+          <property name="text">
+           <string>Esc, the close button or a click outside the panel closes it</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="footerSpacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>40</width>
+            <height>20</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
    </item>
   </layout>
  </widget>
  <resources>
-  <include location="saribbonresouce.qrc"/>
+  <include location="resouce.qrc"/>
  </resources>
  <connections>
   <connection>
-   <sender>pushButtonCancel</sender>
+   <sender>closeButton</sender>
    <signal>clicked()</signal>
    <receiver>ApplicationWidget</receiver>
    <slot>hide()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>552</x>
-     <y>16</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>729</x>
-     <y>53</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>pushButtonCancel2</sender>
-   <signal>clicked()</signal>
-   <receiver>ApplicationWidget</receiver>
-   <slot>hide()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>177</x>
-     <y>10</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>573</x>
-     <y>67</y>
-    </hint>
-   </hints>
   </connection>
  </connections>
 </ui>

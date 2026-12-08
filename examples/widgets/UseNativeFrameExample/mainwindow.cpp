@@ -78,14 +78,14 @@ MainWindow::MainWindow(QWidget* par, SARibbonMainWindowStyles style) : SARibbonM
 	});
 
 	//! cn:
-	//! 这里示例的是如何设置和修改applicationButton，默认情况下SARibbonBar会创建一个SARibbonApplicationButton，
-	//! SARibbonApplicationButton的父类是QToolButton,用户也可以创建自己的applicationButton，
-	//! 通过SARibbonBar::setApplicationButton函数设置自己定义的按钮，如果传入一个空指针，将取消掉applicationButton
+	//! 这里示例的是如何设置applicationButton。3.0起SARibbonBar默认不再创建应用按钮，
+	//! 需要应用自行创建（SARibbonApplicationButton的父类是QToolButton，也可以创建自己的按钮），
+	//! 再通过SARibbonBar::setApplicationButton函数安装；传入空指针即移除应用按钮
 	//! en:
-	//! Here is an example of how to set and modify the applicationButton. By default,
-	//! SARibbonBar will create a SARibbonApplicationButton. The parent class of SARibbonApplicationButton is QToolButton.
-	//! Users can also create their own applicationButton, and set their own buttons through the SARibbonBar::setApplicationButton function.
-	//! If a null pointer is passed in, the applicationButton will be canceled
+	//! Here is an example of how to set the applicationButton. Since 3.0 SARibbonBar no longer
+	//! creates one by default: the application creates a SARibbonApplicationButton (a QToolButton
+	//! subclass, or a custom button) and installs it via SARibbonBar::setApplicationButton.
+	//! Passing a null pointer removes the applicationButton again.
 	createRibbonApplicationButton();
 
 	//! cn:
@@ -145,8 +145,8 @@ void MainWindow::createRibbonApplicationButton()
     }
 	QAbstractButton* btn = ribbon->applicationButton();
 	if (!btn) {
-        //! cn: SARibbonBar默认就会创建一个SARibbonApplicationButton，因此，在正常情况下，这个位置不会进入
-        //! en: SARibbonBar creates a SARibbonApplicationButton by default. Therefore, under normal circumstances, this location will not enter
+        //! cn: 默认没有applicationButton（3.0起改为按需创建），这里显式创建并安装
+        //! en: There is no applicationButton by default (opt-in since 3.0), create and install it here
 		btn = new SARibbonApplicationButton(this);
 		ribbon->setApplicationButton(btn);
     }
