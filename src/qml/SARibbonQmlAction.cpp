@@ -16,6 +16,16 @@ RibbonAction::RibbonAction(QObject* parent) : QAction(parent)
     connect(this, &QAction::changed, this, &RibbonAction::syncNotifies);
 }
 
+RibbonAction::~RibbonAction()
+{
+    // 子菜单命令是本对象的子对象，基类析构删除它们时 mMenuActions 已销毁；
+    // destroyed 回调里要清这个列表，必须先断开
+    const QList< QObject* > childObjects = findChildren< QObject* >();
+    for (QObject* child : childObjects) {
+        child->disconnect(this);
+    }
+}
+
 QUrl RibbonAction::iconSource() const
 {
     return mIconSource;
