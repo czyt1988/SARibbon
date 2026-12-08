@@ -444,7 +444,9 @@ void MainWindow::onShowContextCategory(bool on)
 
 `Application Button` 是 Ribbon 界面左上角的主菜单按钮，通常用于“文件”操作
 
-`SARibbon` 在创建 `SARibbonBar` 时，会默认创建一个`SARibbonApplicationButton`实例作为Application Button。您可以通过 `SARibbonBar::applicationButton`方法获取该按钮的指针，并对其进行操作，例如设置文本、设置图标、设置快捷键、设置菜单，等等
+3.0 起 `SARibbonBar` **默认不创建** Application Button：标题栏里一个空的按钮只会让人误以为是缺陷。需要“文件”入口的应用自行创建 `SARibbonApplicationButton`（或任意 `QAbstractButton`），再通过 `SARibbonBar::setApplicationButton` 安装。
+
+安装之后可以通过 `SARibbonBar::applicationButton` 获取该按钮的指针，并对其进行操作，例如设置文本、设置图标、设置快捷键、设置菜单，等等
 
 如：
 
@@ -452,8 +454,9 @@ void MainWindow::onShowContextCategory(bool on)
 void MainWindow::createRibbonApplicationButton()
 {
     SARibbonBar* ribbon = ribbonBar();
-    QAbstractButton* btn = ribbon->applicationButton();
-    btn->setText(("&File"));
+    // 3.0 起没有默认按钮，先创建并安装
+    auto* btn = new SARibbonApplicationButton(tr("&File"));
+    ribbon->setApplicationButton(btn);
 
     SARibbonApplicationButton* appBtn = qobject_cast< SARibbonApplicationButton* >(btn);
     if (appBtn) {
@@ -464,7 +467,7 @@ void MainWindow::createRibbonApplicationButton()
 }
 ```
 
-如果你有自定义的按钮，你可以通过 `SARibbonBar::setApplicationButton` 方法设置 `Application Button`。如果你不想要`Application Button`，你可以传入`nullptr`
+如果你有自定义的按钮，同样通过 `SARibbonBar::setApplicationButton` 设置；传入 `nullptr` 即可移除 `Application Button`
 
 ```cpp
 ribbonBar()->setApplicationButton(nullptr); // 移除按钮
@@ -535,10 +538,15 @@ SARibbon提供了`SARibbonApplicationWidget`，它能自动帮你覆盖主窗口
 | 方法名 | 返回值 | 说明 |
 |--------|--------|------|
 | `SARibbonApplicationWidget(SARibbonMainWindow* parent)` | 构造 | 创建应用窗口控件 |
+| `setWidthRatio(qreal ratio)` | void | 覆盖父窗口的宽度比例（1.0 为整窗，0.6 为左侧面板） |
+| `setMaskWidgetEnabled(bool on)` | void | 剩余区域是否显示半透明遮罩，点击遮罩关闭 |
+| `setAnimationEnabled(bool on)` / `setAnimationDuration(int ms)` | void | 从左侧滑入动画及其时长 |
 | `resizeToParent(const QSize& parentSize)` | void | 相对父窗口缩放（可重写） |
 | `eventFilter(QObject*, QEvent*)` | bool | 过滤父窗口事件 |
 | `showEvent(QShowEvent*)` | void | 处理显示事件 |
 | `keyPressEvent(QKeyEvent*)` | void | 处理键盘事件（ESC关闭） |
+
+主窗口一侧用 `SARibbonMainWindow::setApplicationWidget(SARibbonApplicationWidget*)` 完成绑定与切换显示，传入 `nullptr` 解除绑定。
 
 使用`Application Widget`的例子如下：
 
@@ -554,7 +562,7 @@ public:
 };
 ```
 
-在MainWindow中创建`Application Widget`的成员变量指针`m_appWidget`，初始化时绑定`applicationButton`的响应：
+在MainWindow中创建`Application Widget`的成员变量指针`m_appWidget`，初始化时用`SARibbonMainWindow::setApplicationWidget`把它绑定到应用按钮：
 
 ```cpp
 void MainWindow::createRibbonApplicationButton()
@@ -563,17 +571,18 @@ void MainWindow::createRibbonApplicationButton()
     if (!ribbon) {
         return;
     }
-    QAbstractButton* btn = ribbon->applicationButton();
-    btn->setText(("&File"));
+    // 3.0起应用按钮按需创建：先创建并安装（传入nullptr即移除）
+    auto* btn = new SARibbonApplicationButton(tr("&File"));
+    ribbon->setApplicationButton(btn);
     // 这里演示用SARibbonApplicationWidget实现一个类似office的弹出式窗口
     m_appWidget = new ApplicationWidget(this);
-    m_appWidget->hide();
-    connect(btn, &QAbstractButton::clicked, this, [ this ](bool c) {
-        Q_UNUSED(c);
-        this->m_appWidget->show();
-    });
+    // setApplicationWidget会接管按钮点击的显示/隐藏切换与父对象设置，
+    // 无需自己 connect(btn, &QAbstractButton::clicked, ...)
+    setApplicationWidget(m_appWidget);
 }
 ```
+
+`setApplicationWidget`之后，应用按钮的点击会在显示与隐藏之间切换；按Esc、点击右上角关闭按钮或点击遮罩都会关闭该窗口。`ApplicationWidget`内部再用一个信号把命令抛给主窗口即可，示例见 `examples/widgets/MainWindowExample/ApplicationWidget.*`（模仿Word“文件”后台视图，骨架写在`.ui`里，数据在代码中填充）。
 
 上面的代码效果如下：
 

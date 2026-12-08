@@ -84,9 +84,9 @@ MainWindow::MainWindow(QWidget* par)
 }
 ```
 
-### 3. Remove Application Button
+### 3. No Application Button Needed
 
-Matlab 2024 has no `Application Button`. SARibbon creates one by default; pass a `nullptr` to `SARibbonBar::setApplicationButton` to remove it:
+Matlab 2024 has no `Application Button`. Since 3.0 a `SARibbonBar` does not create one by default, so no extra call is needed here; keeping a `setApplicationButton(nullptr)` from older code is still harmless (a null pointer always means "no application button").
 
 ```c++ hl_lines="10"
 MainWindow::MainWindow(QWidget* par)
@@ -96,8 +96,7 @@ MainWindow::MainWindow(QWidget* par)
 {
     SARibbonBar* ribbon = ribbonBar();
     ribbon->setRibbonStyle(SARibbonBar::RibbonStyleCompactThreeRow);
-    // Remove Application button
-    ribbon->setApplicationButton(nullptr);
+    // No application button since 3.0: setApplicationButton(nullptr) is not needed anymore
 }
 ```
 

@@ -87,9 +87,9 @@ MainWindow::MainWindow(QWidget* par)
 }
 ```
 
-### 3. 移除 Application Button
+### 3. 不需要 Application Button
 
-`Matlab2024`的界面没有`Application Button`，`SARibbon`默认会创建一个`Application Button`，可以通过`SARibbonBar::setApplicationButton`传入一个空指针取消此按钮
+`Matlab2024`的界面没有`Application Button`。3.0 起 `SARibbonBar` 默认就不创建应用按钮，因此这里无需额外调用；若你之前用 `setApplicationButton(nullptr)` 主动移除，保留也不会出错（传入空指针始终表示“没有应用按钮”）。
 
 ```c++ hl_lines="10"
 MainWindow::MainWindow(QWidget* par)
@@ -100,8 +100,7 @@ MainWindow::MainWindow(QWidget* par)
     SARibbonBar* ribbon = ribbonBar();
     //! matlab ui 由于使用系统边框，应该设置为紧凑模式，避免上面的留白
     ribbon->setRibbonStyle(SARibbonBar::RibbonStyleCompactThreeRow);
-    //! matlab ui 没有Application button，传入nullptr取消Application button
-    ribbon->setApplicationButton(nullptr);
+    //! 3.0 起默认没有 Application button，这里无需再调用 setApplicationButton(nullptr)
 }
 ```
 

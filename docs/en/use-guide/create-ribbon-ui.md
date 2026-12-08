@@ -384,7 +384,9 @@ To distinguish context tab pages from ordinary tab pages, context tab pages are 
 
 The `Application Button` is the main menu button in the upper left corner of the Ribbon interface, usually used for "File" operations.
 
-When creating a `SARibbonBar`, SARibbon will create a `SARibbonApplicationButton` instance by default as the Application Button. You can obtain a pointer to this button through the `SARibbonBar::applicationButton` method and perform operations on it, such as setting text, setting an icon, setting a shortcut key, setting a menu, etc.
+Since 3.0 a `SARibbonBar` does **not** create an Application Button by default: an empty button in the title row only looks like a defect. Applications that want the "File" entry create a `SARibbonApplicationButton` (or any `QAbstractButton`) and install it with `SARibbonBar::setApplicationButton`.
+
+Once installed you can obtain a pointer to the button through `SARibbonBar::applicationButton` and operate on it: set text, icon, shortcut, menu, and so on.
 
 For example:
 
@@ -392,8 +394,9 @@ For example:
 void MainWindow::createRibbonApplicationButton()
 {
     SARibbonBar* ribbon = ribbonBar();
-    QAbstractButton* btn = ribbon->applicationButton();
-    btn->setText(("&File"));
+    // No default button since 3.0: create and install one
+    auto* btn = new SARibbonApplicationButton(tr("&File"));
+    ribbon->setApplicationButton(btn);
 
     SARibbonApplicationButton* appBtn = qobject_cast< SARibbonApplicationButton* >(btn);
     if (appBtn) {
@@ -404,7 +407,7 @@ void MainWindow::createRibbonApplicationButton()
 }
 ```
 
-If you have a custom button, you can set the `Application Button` through the `SARibbonBar::setApplicationButton` method. If you don't want an `Application Button`, you can pass `nullptr`.
+If you have a custom button, install it the same way through `SARibbonBar::setApplicationButton`; pass `nullptr` to remove the `Application Button`.
 
 ```cpp
 ribbonBar()->setApplicationButton(nullptr); // Remove the button
@@ -484,7 +487,7 @@ public:
 };
 ```
 
-Create a member variable pointer `m_appWidget` of `Application Widget` in MainWindow, and bind the response of `applicationButton` during initialization:
+Create a member variable pointer `m_appWidget` of `Application Widget` in MainWindow and bind it to the application button with `SARibbonMainWindow::setApplicationWidget` during initialization:
 
 ```cpp
 void MainWindow::createRibbonApplicationButton()
@@ -493,17 +496,21 @@ void MainWindow::createRibbonApplicationButton()
     if (!ribbon) {
         return;
     }
-    QAbstractButton* btn = ribbon->applicationButton();
-    btn->setText(("&File"));
+    // The application button is opt-in since 3.0: create and install it (nullptr removes it)
+    auto* btn = new SARibbonApplicationButton(tr("&File"));
+    ribbon->setApplicationButton(btn);
     // This demonstrates using SARibbonApplicationWidget to implement an Office-like pop-up window
     m_appWidget = new ApplicationWidget(this);
-    m_appWidget->hide();
-    connect(btn, &QAbstractButton::clicked, this, [ this ](bool c) {
-        Q_UNUSED(c);
-        this->m_appWidget->show();
-    });
+    // setApplicationWidget() owns the click-to-toggle wiring and the reparenting,
+    // so no manual connect(btn, &QAbstractButton::clicked, ...) is needed
+    setApplicationWidget(m_appWidget);
 }
 ```
+
+After `setApplicationWidget` the application button toggles the widget on and off; Esc, the
+close button in its header or a mask click closes it. The widget then reports its commands to
+the main window through a signal - see `examples/widgets/MainWindowExample/ApplicationWidget.*`,
+which mimics Word's File backstage (skeleton in the `.ui`, data filled in code).
 
 The effect of the above code is as follows:
 
@@ -514,10 +521,16 @@ The effect of the above code is as follows:
 | Method | Return Value | Description |
 |--------|--------|------|
 | `SARibbonApplicationWidget(SARibbonMainWindow* parent)` | Constructor | Create an application widget |
+| `setWidthRatio(qreal ratio)` | void | Width ratio against the parent window (1.0 covers it, 0.6 makes a left panel) |
+| `setMaskWidgetEnabled(bool on)` | void | Show a translucent mask over the rest of the window; a mask click closes it |
+| `setAnimationEnabled(bool on)` / `setAnimationDuration(int ms)` | void | Slide-in animation and its duration |
 | `resizeToParent(const QSize& parentSize)` | void | Scale relative to parent window (overridable) |
 | `eventFilter(QObject*, QEvent*)` | bool | Filter parent window events |
 | `showEvent(QShowEvent*)` | void | Handle show events |
 | `keyPressEvent(QKeyEvent*)` | void | Handle keyboard events (ESC to close) |
+
+On the main-window side, `SARibbonMainWindow::setApplicationWidget(SARibbonApplicationWidget*)`
+performs the binding and the visibility toggle; pass `nullptr` to unbind.
 
 ## Quick Access Bar
 
