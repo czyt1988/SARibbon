@@ -437,14 +437,14 @@ void SARibbonMainWindow::setRibbonBar(SARibbonBar* ribbon)
 void SARibbonMainWindow::setApplicationWidget(SARibbonApplicationWidget* w)
 {
     SA_D(d);
-    if (d->mApplicationWidget == w) {
-        return;
-    }
     if (d->mApplicationButtonConnection) {
         disconnect(d->mApplicationButtonConnection);
         d->mApplicationButtonConnection = QMetaObject::Connection();
     }
-    d->mApplicationWidget = w;
+    // Rebind even when the same widget is passed again: the application button may have
+    // been replaced (setApplicationButton), and the binding follows the current button.
+    const bool widgetChanged = (d->mApplicationWidget != w);
+    d->mApplicationWidget    = w;
     if (nullptr == w) {
         return;
     }
@@ -453,9 +453,11 @@ void SARibbonMainWindow::setApplicationWidget(SARibbonApplicationWidget* w)
     }
     // 绑定后保持隐藏：父窗口未显示时创建的子控件会在父窗口显示时被自动显示，
     // 不隐藏会导致程序启动即弹出应用面板（只在点击应用按钮时显示）
-    w->hide();
-    SARibbonBar* bar       = ribbonBar();
-    QAbstractButton* btn   = (nullptr == bar) ? nullptr : bar->applicationButton();
+    if (widgetChanged) {
+        w->hide();
+    }
+    SARibbonBar* bar     = ribbonBar();
+    QAbstractButton* btn = (nullptr == bar) ? nullptr : bar->applicationButton();
     if (nullptr == btn) {
         return;
     }

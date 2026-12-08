@@ -5,6 +5,7 @@
 #include <memory>
 #include "SARibbonBar.h"
 #include "SARibbonAccessoryBar.h"
+#include "SARibbonApplicationButton.h"
 #include "SARibbonButtonRow.h"
 #include "SARibbonCategory.h"
 #include "SARibbonQuickAccessBar.h"
@@ -69,6 +70,9 @@ QString caseName(const BarCase& c)
 
 void populateBar(SARibbonBar& bar)
 {
+    // The application button is opt-in since 3.0, so the tests that exercise its region
+    // slot have to install one explicitly.
+    bar.setApplicationButton(new SARibbonApplicationButton(&bar));
     bar.addCategoryPage(QStringLiteral("Home"));
     bar.addCategoryPage(QStringLiteral("Edit"));
     bar.addCategoryPage(QStringLiteral("View"));
@@ -143,6 +147,7 @@ private Q_SLOTS:
     void testSpacingAndInset();
     void testVerticalExpansionNoOverlap();
     void testVerticalExpansionFollowsMergedState();
+    void testApplicationButtonIsOptIn();
 };
 
 void TestBarRegions::testNoRegionOverlap()
@@ -610,6 +615,25 @@ void TestBarRegions::testVerticalExpansionFollowsMergedState()
             QVERIFY(bar->ribbonTabBar()->geometry().left() > app->geometry().right());
         }
     }
+}
+
+/**
+ * @brief The application button is opt-in since 3.0
+ * @details A default empty application button in the title row looks like a defect, so the
+ *          bar no longer builds one. Applications that want the Office-style "File" entry
+ *          install their own button through setApplicationButton().
+ */
+void TestBarRegions::testApplicationButtonIsOptIn()
+{
+    SARibbonBar bar;
+    QVERIFY2(bar.applicationButton() == nullptr, "no application button is created by default");
+
+    auto* button = new SARibbonApplicationButton();
+    bar.setApplicationButton(button);
+    QCOMPARE(bar.applicationButton(), static_cast< QAbstractButton* >(button));
+
+    bar.setApplicationButton(nullptr);
+    QVERIFY(bar.applicationButton() == nullptr);
 }
 
 QTEST_MAIN(TestBarRegions)

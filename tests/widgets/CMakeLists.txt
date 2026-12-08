@@ -90,6 +90,12 @@ add_saribbon_test(SARibbonBarRegionsTest tst_barRegions.cpp)
 set_tests_properties(SARibbonBarRegionsTest PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# Regression guard: the max/restore/close controls of a maximized MDI sub window must be
+# painted by SARibbonMdiControlsStyle (the proxy style was lost once during the region refactor).
+add_saribbon_test(SARibbonMdiControlsStyleTest tst_mdiControlsStyle.cpp)
+set_tests_properties(SARibbonMdiControlsStyleTest PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # Plan 08 S0: absolute-coordinate + screenshot goldens. Qt6 lane only
 # (contract D5 discipline 3: the Qt5 offscreen lane has no font rendering).
 if(QT_VERSION_MAJOR GREATER_EQUAL 6)

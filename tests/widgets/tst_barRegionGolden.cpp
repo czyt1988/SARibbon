@@ -7,6 +7,7 @@
 #include <memory>
 #include "SARibbonBar.h"
 #include "SARibbonAccessoryBar.h"
+#include "SARibbonApplicationButton.h"
 #include "SARibbonCategory.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonTabBar.h"
@@ -74,6 +75,9 @@ std::unique_ptr< SARibbonBar > buildBar(const GoldenCase& c)
     QApplication::setLayoutDirection(c.direction);
     std::unique_ptr< SARibbonBar > bar(new SARibbonBar());
     bar->setFont(QFont(QStringLiteral("SimSun"), 9));
+    // The application button is opt-in since 3.0; the golden baseline still covers
+    // its region slot, so the fixture installs one up front.
+    bar->setApplicationButton(new SARibbonApplicationButton(bar.get()));
     bar->addCategoryPage(QStringLiteral("Home"));
     bar->addCategoryPage(QStringLiteral("Edit"));
     bar->addCategoryPage(QStringLiteral("View"));

@@ -249,10 +249,10 @@ public:
     explicit SARibbonBar(QWidget* parent = nullptr);
     // Destructor
     ~SARibbonBar();
-    // Get application button
+    // Get the application button, nullptr when the application did not install one
     QAbstractButton* applicationButton();
 
-    // Set application button
+    // Install the application button (bar takes ownership); nullptr removes it
     void setApplicationButton(QAbstractButton* btn);
 
     // Get ribbon tab bar

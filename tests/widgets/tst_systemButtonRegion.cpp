@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QApplication>
 #include "SARibbonAccessoryBar.h"
+#include "SARibbonApplicationButton.h"
 #include "SARibbonBar.h"
 #include "SARibbonMainWindow.h"
 #include "SARibbonQuickAccessBar.h"
@@ -45,6 +46,9 @@ void TestSystemButtonRegion::testSystemButtonsInRegion()
     SARibbonMainWindow window;
     SARibbonBar* bar = window.ribbonBar();
     QVERIFY(bar != nullptr);
+    // The application button is opt-in since 3.0; install one so the width
+    // accounting below still covers its region slot.
+    bar->setApplicationButton(new SARibbonApplicationButton(bar));
     bar->setRibbonStyle(SARibbonBar::RibbonStyles(style));
     window.resize(1000, 600);
     window.show();
