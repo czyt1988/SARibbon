@@ -167,16 +167,28 @@ MainWindow::MainWindow(QWidget* parent) : SARibbonMainWindow(parent), ui(new Ui:
 /**
  * \if ENGLISH
  * @brief Destructor
- * @details Cleans up the UI resources
+ * @details Cleans up the UI resources. The icon-tint caches are keyed by raw
+ *          pointers and are cleaned up from QObject::destroyed lambdas that write
+ *          into them; the child actions/buttons are deleted in the base-class
+ *          destructor, i.e. after this class's members are already gone, so those
+ *          connections must be cut here first.
  * \endif
  *
  * \if CHINESE
  * @brief 析构函数
- * @details 清理UI资源
+ * @details 清理UI资源。图标染色缓存以裸指针为键，由 QObject::destroyed 的 lambda
+ *          负责清理；子动作/按钮要到基类析构时才删除，那时本类成员已经销毁，
+ *          因此必须先在这里断开这些连接，否则退出时会访问已释放的缓存。
  * \endif
  */
 MainWindow::~MainWindow()
 {
+    // The tint lambdas run while the base class deletes the child actions/buttons,
+    // so drop the child -> this connections while the caches are still alive.
+    const QList< QObject* > childObjects = findChildren< QObject* >();
+    for (QObject* child : childObjects) {
+        child->disconnect(this);
+    }
     delete ui;
 }
 
