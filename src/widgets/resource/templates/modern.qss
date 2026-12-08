@@ -10,10 +10,15 @@
  *   accent, accent-text, title-text, brand, brand-text, content-bg, text-color,
  *   subtitle, border-color, separator, menu-border, input-bg, input-border,
  *   input-focus, selection-bg, tab-accent, close-bg, close-bg-pressed,
- *   sys-button-hover, sys-button-pressed, titlebar-icon
+ *   sys-button-hover, sys-button-pressed, titlebar-icon, hover-border
  * Derived:
  *   accent-hover, accent-pressed, content-hover-bg, content-pressed-bg,
- *   tab-accent-hover
+ *   tab-accent-hover, hover-border (blend of content-bg and brand)
+ *
+ * Hover rule: every interactive surface lights up with content-hover-bg and a
+ * hover-border frame. The palette decides how strong that is (a brand-tinted
+ * wash on dark variants, a quiet grey on light ones), so a dark theme is never
+ * left with an invisible hover state.
  *
  * Contrast rules: text-color/subtitle on content-bg, title-text on accent, and
  * brand is only used as a fill tint or a 1px accent line.
@@ -232,12 +237,12 @@ SARibbonToolButton {
 
 SARibbonToolButton:hover {
     background-color: {{content-hover-bg}};
-    border-color: transparent;
+    border-color: {{hover-border}};
 }
 
 SARibbonToolButton:pressed {
     background-color: {{content-pressed-bg}};
-    border-color: transparent;
+    border-color: {{hover-border}};
 }
 
 SARibbonToolButton:checked {

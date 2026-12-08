@@ -21,10 +21,14 @@
  *   subtitle, border-color, separator, menu-border, input-bg, input-border,
  *   input-focus, selection-bg, tab-bg, tab-text, radius, border-width,
  *   arrow-down, close-bg, close-bg-pressed, sys-button-hover,
- *   sys-button-pressed, titlebar-icon
+ *   sys-button-pressed, titlebar-icon, hover-border
  * Derived:
  *   accent-hover, accent-pressed, content-hover-bg, content-pressed-bg,
- *   tab-accent-hover
+ *   tab-accent-hover, hover-border (blend of content-bg and brand)
+ *
+ * Hover rule: content-hover-bg fill + hover-border frame. The palette owns the
+ * strength (dark industrial variants get a clearly lifted, accent-tinted fill),
+ * so the hover state is visible on near-black and blueprint surfaces too.
  *
  * Contrast rules: text-color/subtitle on content-bg, title-text on accent,
  * tab-text on tab-bg, and brand-text on brand. Brand is a fill/line accent,
@@ -250,12 +254,12 @@ SARibbonToolButton {
 
 SARibbonToolButton:hover {
     background-color: {{content-hover-bg}};
-    border-color: {{border-color}};
+    border-color: {{hover-border}};
 }
 
 SARibbonToolButton:pressed {
     background-color: {{content-pressed-bg}};
-    border-color: {{border-color}};
+    border-color: {{hover-border}};
 }
 
 /* Checked commands carry a one-pixel accent frame, the CAD "active tool"

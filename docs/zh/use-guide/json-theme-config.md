@@ -77,7 +77,7 @@ flowchart LR
 "text-color": "transparent"
 ```
 
-Qt命名颜色（`transparent`、`white`、`black`、`red` 等）只要 `QColor(string)` 能解析就有效。建议谨慎使用——十六进制值更精确。
+Qt命名颜色（`transparent`、`white`、`black`、`red` 等）只要 `QColor(string)` 能解析就有效。建议谨慎使用——十六进制值更精确。透明度在标记展开时会保留：`#AARRGGBB` 与 `transparent` 会带着 alpha 进入生成的 QSS（`#00RRGGBB`），例如 `tonal-light.json` 用 `"hover-border": "transparent"` 关闭悬停边框。
 
 #### qlineargradient（Win7风格渐变）
 
@@ -224,21 +224,44 @@ x1:0, y1:0, x2:0, y2:1   →   从上到下
 
 ### 3.2 derived（计算颜色）
 
-每个派生条目包含三个字段：
+每个派生条目包含其规则所需的字段：
 
 ```json
 "token-name": {
-    "fn": "lighten" | "darken",
+    "fn": "lighten" | "darken" | "blend",
     "base": "<keyColor标记名>",
+    "with": "<颜色标记名>",   // 仅 blend 需要
     "amount": <整数>
 }
 ```
 
 **`amount` 语义：**
 
-- 源颜色强度 = 100（不变）
-- `lighten(15)` → `lighter(100 + 15 = 115)` → 变亮15%
-- `darken(10)` → `darker(100 + 10 = 110)` → 变暗10%
+- `lighten` / `darken`：源颜色强度 = 100（不变）
+  - `lighten(15)` → `lighter(100 + 15 = 115)` → 变亮15%
+  - `darken(10)` → `darker(100 + 10 = 110)` → 变暗10%
+- `blend`：`amount` 是混入 `with` 颜色的百分比
+  （`result = base*(1-t) + with*t`），因此 `blend` **不**受 `isDark` 方向反转影响。
+  当某个状态色应当跟随主题强调色、而不是表面的另一档明暗时使用它。
+
+**内置模板使用的悬停标记：**
+
+| 标记 | 作用 |
+|------|------|
+| `content-hover-bg` | 工具按钮、菜单项、Gallery 单元格、翻页按钮的悬停填充 |
+| `content-pressed-bg` | 按下/选中填充 |
+| `hover-border` | 1px 悬停边框（`transparent` 表示不画边框，如 Tonal Light） |
+
+Modern、Engineering、High Contrast、Tonal 系列的悬停填充与边框都由强调色派生，例如
+`"content-hover-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 20 }`。
+用混合而不是变亮/变暗，正是深色主题悬停不再“看不见”的原因：在接近纯黑的
+`content-bg` 上，`darken`（深色主题会反转为 `lighter(108)`）只产生约 1% 的变化，
+而 20% 的强调色混合能把表面抬高约 20 个 RGB 级并带上主题色（即“光晕”边框的观感）。
+
+!!! tip "自定义调色板如何选悬停强度"
+    内置调色板的 `content-hover-bg` / `hover-border` 混合比例在浅色表面为 10–24%，
+    深色表面为 18–62%，High Contrast 用 30%/100%。请保持 `content-pressed-bg` 比
+    `content-hover-bg` 更强一档，使按下状态仍可与悬停区分。
 
 **Setter调用时的重新计算：**
 

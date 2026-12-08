@@ -65,14 +65,17 @@ Rectangle {
         visible: root.indicator === Ribbon.IndicatorUnderline && (root.current || tabHover.hovered)
     }
 
-    // Tonal pill.
+    // Tonal pill: a short rounded indicator hugging the bottom edge. The tab is
+    // only as tall as the tab bar, so a larger bottom margin pushed the pill
+    // through the caption and it read as a strikethrough; keep it at the very
+    // bottom like the widgets SARibbonTabBar::paintEvent Pill branch.
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 6
-        width: Math.max(18, Math.min(parent.width * 0.45, 40))
-        height: 4
-        radius: 2
+        anchors.bottomMargin: 1
+        width: Math.max(20, Math.min(parent.width * 0.5, 48))
+        height: 3
+        radius: 1.5
         color: RibbonTheme.tabAccent
         visible: root.indicator === Ribbon.IndicatorPill && (root.current || tabHover.hovered)
     }

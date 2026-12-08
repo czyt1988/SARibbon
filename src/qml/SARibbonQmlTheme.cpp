@@ -414,6 +414,30 @@ QColor RibbonTheme::contentPressedBg() const
     return paletteColor("content-pressed-bg");
 }
 
+/**
+ * \if ENGLISH
+ * @brief Frame color of a hovered control
+ * @details The palette derives it by blending the theme accent into the content
+ *          background, so every theme gets a hover frame that belongs to its own
+ *          accent instead of a hard-coded grey. Transparent means "no frame"
+ *          (Tonal Light keeps its outline-free hover).
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 悬停控件的边框色
+ * @details 调色板把主题强调色混入内容背景得到该颜色，因此每个主题的悬停边框都属于
+ *          自己的强调色，而不是硬编码的灰色。透明表示不画边框（Tonal Light 保持
+ *          无描边的悬停）。
+ * \endif
+ */
+QColor RibbonTheme::hoverBorder() const
+{
+    // "transparent" is a valid color (a palette opt-out), so only a missing
+    // token falls back to the border color: QML cannot bind an invalid QColor.
+    const QColor color = paletteColor("hover-border");
+    return color.isValid() ? color : paletteColor("border-color");
+}
+
 QColor RibbonTheme::subtitle() const
 {
     return paletteColor("subtitle");

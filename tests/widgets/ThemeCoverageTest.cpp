@@ -18,6 +18,8 @@ private slots:
     void testSelectorCoverage();
     void testDarkThemeContrast();
     void testAllThemeContrast();
+    void testEveryThemeHasHoverBorder();
+    void testDarkThemeHoverIsVisible();
 
 private:
     QList<SARibbonTheme> allThemes() const;
@@ -28,6 +30,8 @@ private:
     QColor parseColor(const QString& colorStr) const;
     QColor extractBackgroundColor(const QString& qss, const QString& selector) const;
     QColor extractForegroundColor(const QString& qss, const QString& selector) const;
+    QColor themeColor(SARibbonTheme theme, const QString& token) const;
+    int colorDistance(const QColor& a, const QColor& b) const;
 };
 
 QList<SARibbonTheme> ThemeCoverageTest::allThemes() const
@@ -139,6 +143,27 @@ QColor ThemeCoverageTest::extractForegroundColor(const QString& qss, const QStri
         return parseColor(colorMatch.captured(1));
     }
     return QColor();
+}
+
+QColor ThemeCoverageTest::themeColor(SARibbonTheme theme, const QString& token) const
+{
+    SA::SARibbonThemePalette palette;
+    if (!palette.loadFromFile(SARibbon::Core::SARibbonThemeData::themePalettePath(theme))) {
+        return QColor();
+    }
+    return palette.color(token);
+}
+
+int ThemeCoverageTest::colorDistance(const QColor& a, const QColor& b) const
+{
+    if (!a.isValid() || !b.isValid()) {
+        return -1;
+    }
+    // Chebyshev distance in RGB: the largest single-channel step is what the eye
+    // notices on a flat surface, so it is a better "is the hover visible?" probe
+    // than an averaged Euclidean distance.
+    return qMax(qAbs(a.red() - b.red()),
+                qMax(qAbs(a.green() - b.green()), qAbs(a.blue() - b.blue())));
 }
 
 void ThemeCoverageTest::testAllThemesLoad()
@@ -287,6 +312,87 @@ void ThemeCoverageTest::testAllThemeContrast()
                          .toUtf8()
                          .constData());
         }
+    }
+}
+
+void ThemeCoverageTest::testEveryThemeHasHoverBorder()
+{
+    // The QSS templates paint the hover frame from the hover-border token, so
+    // every built-in palette must resolve it. "transparent" is an explicit
+    // opt-out (the outline-free Tonal Light hover); anything else has to be a
+    // real color that stands apart from the surface it is drawn on, otherwise
+    // the hover frame would be invisible again.
+    for (SARibbonTheme theme : allThemes()) {
+        SA::SARibbonThemePalette palette;
+        const QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
+        QVERIFY2(palette.loadFromFile(palettePath),
+                 QString("Failed to load " + palettePath).toUtf8().constData());
+
+        const QString raw = palette.rawValue(QStringLiteral("hover-border"));
+        QVERIFY2(!raw.isEmpty(),
+                 QString("Theme %1 palette %2 has no hover-border token")
+                     .arg(static_cast< int >(theme))
+                     .arg(palettePath)
+                     .toUtf8()
+                     .constData());
+        if (raw == QLatin1String("transparent")) {
+            continue;
+        }
+        const QColor hoverBorder = palette.color(QStringLiteral("hover-border"));
+        QVERIFY2(hoverBorder.isValid(),
+                 QString("Theme %1 hover-border %2 is not a color")
+                     .arg(static_cast< int >(theme))
+                     .arg(raw)
+                     .toUtf8()
+                     .constData());
+        if (hoverBorder.alpha() == 0) {
+            // Explicit opt-out of the frame (the value may be spelled
+            // "transparent" or "#00RRGGBB"); nothing to be visible.
+            continue;
+        }
+        QVERIFY2(colorDistance(hoverBorder, palette.color(QStringLiteral("content-bg"))) >= 8,
+                 QString("Theme %1 hover-border %2 is indistinguishable from content-bg")
+                     .arg(static_cast< int >(theme))
+                     .arg(raw)
+                     .toUtf8()
+                     .constData());
+    }
+}
+
+void ThemeCoverageTest::testDarkThemeHoverIsVisible()
+{
+    // Dark surfaces are where the old "darken the content-bg" hover rule
+    // vanished (#252526 -> #282829). Every dark theme must now lift or tint its
+    // hover fill enough to be seen, and the pressed fill must step further than
+    // the hover fill so the two states stay distinguishable.
+    for (SARibbonTheme theme : allThemes()) {
+        if (!SARibbon::Core::SARibbonThemeData::isDarkTheme(theme)) {
+            continue;
+        }
+        const QColor bg      = themeColor(theme, QStringLiteral("content-bg"));
+        const QColor hover   = themeColor(theme, QStringLiteral("content-hover-bg"));
+        const QColor pressed = themeColor(theme, QStringLiteral("content-pressed-bg"));
+        QVERIFY2(bg.isValid() && hover.isValid() && pressed.isValid(),
+                 QString("Theme %1 misses content-bg/content-hover-bg/content-pressed-bg")
+                     .arg(static_cast< int >(theme))
+                     .toUtf8()
+                     .constData());
+
+        const int hoverStep   = colorDistance(bg, hover);
+        const int pressedStep = colorDistance(bg, pressed);
+        QVERIFY2(hoverStep >= 12,
+                 QString("Theme %1 hover fill is too close to content-bg (channel step %2)")
+                     .arg(static_cast< int >(theme))
+                     .arg(hoverStep)
+                     .toUtf8()
+                     .constData());
+        QVERIFY2(pressedStep > hoverStep,
+                 QString("Theme %1 pressed fill (%2) must step further than hover (%3)")
+                     .arg(static_cast< int >(theme))
+                     .arg(pressedStep)
+                     .arg(hoverStep)
+                     .toUtf8()
+                     .constData());
     }
 }
 

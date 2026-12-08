@@ -27,10 +27,11 @@
   },
 
   "derived": {
+    "hover-border":       { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 55 },
     "accent-hover":       { "fn": "lighten", "base": "accent",      "amount": 8  },
     "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 10 },
-    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 10 },
-    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 18 },
+    "content-hover-bg":   { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 18 },
+    "content-pressed-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 26 },
     "tab-accent-hover":   { "fn": "darken",  "base": "brand",       "amount": 20 }
   },
 

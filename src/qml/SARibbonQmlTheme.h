@@ -56,6 +56,7 @@ class SA_RIBBON_QML_EXPORT RibbonTheme : public QObject
     Q_PROPERTY(QColor contentBg READ contentBg NOTIFY paletteChanged)
     Q_PROPERTY(QColor contentHoverBg READ contentHoverBg NOTIFY paletteChanged)
     Q_PROPERTY(QColor contentPressedBg READ contentPressedBg NOTIFY paletteChanged)
+    Q_PROPERTY(QColor hoverBorder READ hoverBorder NOTIFY paletteChanged)
     Q_PROPERTY(QColor subtitle READ subtitle NOTIFY paletteChanged)
     Q_PROPERTY(QColor separator READ separator NOTIFY paletteChanged)
     Q_PROPERTY(QColor borderColor READ borderColor NOTIFY paletteChanged)
@@ -135,6 +136,7 @@ public:
     QColor contentBg() const;
     QColor contentHoverBg() const;
     QColor contentPressedBg() const;
+    QColor hoverBorder() const;
     QColor subtitle() const;
     QColor separator() const;
     QColor borderColor() const;
