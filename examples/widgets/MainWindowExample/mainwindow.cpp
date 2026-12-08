@@ -3167,7 +3167,9 @@ void MainWindow::createaccessoryBar()
         return;
     }
     auto* rightBar = currentRibbonBar->accessoryBar();
-    QAction* actionHelp                 = createAction(tr("help"), ":/icon/icon/help.svg");
+    // 右侧栏和系统按钮栏各有一个 help 命令，objectName 必须唯一，
+    // 否则动作管理器按 key 注册时会报重复 key
+    QAction* actionHelp                 = createAction(tr("help"), ":/icon/icon/help.svg", "actionHelpAccessoryBar");
     mActionVisibleAll                   = createAction(tr("Visible"), ":/icon/icon/visible-true.svg");
     mActionVisibleAll->setCheckable(true);
     mActionVisibleAll->setChecked(true);
@@ -3197,7 +3199,7 @@ void MainWindow::createWindowButtonGroupBar()
         return;
     }
     QAction* actionLogin = new QAction(QIcon(), tr("Login"), this);
-    QAction* actionHelp  = createAction(tr("help"), ":/icon/icon/help.svg");
+    QAction* actionHelp  = createAction(tr("help"), ":/icon/icon/help.svg", "actionHelpWindowButtonBar");
     connect(actionLogin, &QAction::triggered, this, &MainWindow::onLoginActionTriggered);
     connect(actionHelp, &QAction::triggered, this, &MainWindow::onActionHelpTriggered);
     windowButtonBar->addAction(actionLogin);

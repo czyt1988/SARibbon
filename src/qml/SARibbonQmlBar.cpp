@@ -48,6 +48,12 @@ RibbonBar::RibbonBar(QQuickItem* parent) : RibbonQuickHost(parent)
 
 RibbonBar::~RibbonBar()
 {
+    // 子对象（应用窗口项、windowAgent、命令）在基类析构里才删除，那时本类成员已销毁；
+    // 它们 destroyed 回调会写成员，所以必须在本类析构体里先把这些连接断掉
+    const QList< QObject* > childObjects = findChildren< QObject* >();
+    for (QObject* child : childObjects) {
+        child->disconnect(this);
+    }
 }
 
 QUrl RibbonBar::leafUrl() const

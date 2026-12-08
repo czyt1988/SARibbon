@@ -34,6 +34,7 @@ private slots:
     void testButtonInheritsActionObjectName();
     void testButtonFallsBackToActionText();
     void testExplicitActionObjectNameNotOverwrittenByAddWidget();
+    void testAnonymousSourceGetsNoCollidingActionName();
     void testAccessibleNameNotEmpty();
 };
 
@@ -94,6 +95,22 @@ void SARibbonAutomationIdTest::testExplicitActionObjectNameNotOverwrittenByAddWi
     menuAction->setObjectName("userMenuAction");
     panel.addMenu(menu, SARibbonPanelItem::Large);
     QCOMPARE(menuAction->objectName(), QStringLiteral("userMenuAction"));
+}
+
+void SARibbonAutomationIdTest::testAnonymousSourceGetsNoCollidingActionName()
+{
+    // Anonymous menus/widgets must not all derive the same "action." name: the
+    // actions manager registers by objectName and would report duplicate keys.
+    SARibbonPanel panel(nullptr);
+    QWidget* w = new QWidget(&panel);
+    QAction* widgetAction = panel.addSmallWidget(w);
+    QVERIFY(widgetAction != nullptr);
+    QVERIFY2(widgetAction->objectName().isEmpty(), qPrintable(widgetAction->objectName()));
+
+    QMenu* menu = new QMenu(&panel);
+    QAction* menuAction = menu->menuAction();
+    panel.addMenu(menu, SARibbonPanelItem::Large);
+    QVERIFY2(menuAction->objectName().isEmpty(), qPrintable(menuAction->objectName()));
 }
 
 void SARibbonAutomationIdTest::testAccessibleNameNotEmpty()

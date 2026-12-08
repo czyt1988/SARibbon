@@ -48,6 +48,8 @@ class SA_RIBBON_QML_EXPORT RibbonAction : public QAction
     Q_PROPERTY(QQmlListProperty< SARibbonQml::RibbonAction > menuActions READ menuActions NOTIFY menuActionsChanged)
 public:
     explicit RibbonAction(QObject* parent = nullptr);
+    // Destructor
+    ~RibbonAction() override;
 
     QUrl iconSource() const;
     void setIconSource(const QUrl& url);

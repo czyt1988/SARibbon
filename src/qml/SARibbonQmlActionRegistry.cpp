@@ -119,6 +119,12 @@ RibbonActionRegistry::RibbonActionRegistry(QObject* parent)
 
 RibbonActionRegistry::~RibbonActionRegistry()
 {
+    // registeCommand() 创建的裸 QAction 以本对象为父；基类析构删除它们时 d_ptr 已释放，
+    // onActionDestroyed 会访问已销毁的成员，先断开这些 destroyed 连接
+    const QList< QObject* > childObjects = findChildren< QObject* >();
+    for (QObject* child : childObjects) {
+        child->disconnect(this);
+    }
 }
 
 void RibbonActionRegistry::setTagName(int tag, const QString& name)

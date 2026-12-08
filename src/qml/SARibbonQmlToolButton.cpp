@@ -43,6 +43,12 @@ RibbonToolButton::RibbonToolButton(QQuickItem* parent) : RibbonLayoutItemHost(pa
 
 RibbonToolButton::~RibbonToolButton()
 {
+    // 菜单命令是本按钮的子对象，基类析构删除它们时本类成员已销毁；
+    // destroyed 回调里要清 mMenuActions，必须先断开
+    const QList< QObject* > childObjects = findChildren< QObject* >();
+    for (QObject* child : childObjects) {
+        child->disconnect(this);
+    }
 }
 
 QUrl RibbonToolButton::leafUrl() const

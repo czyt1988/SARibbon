@@ -159,6 +159,8 @@ void SARibbonActionsManager::removeTag(int tag)
  * @param enableEmit Whether to emit @ref actionTagChanged signal
  * @return true if registration succeeded
  * @note Same action registered with different tags can be found by tag, but only the last registered tag can be found by action
+ * @note Re-registering the same action under another tag adds the tag association and returns true;
+ *       a different action reusing an existing key is rejected with a warning
  * @note New tag will trigger actionTagChanged signal
  * \endif
  *
@@ -173,6 +175,7 @@ void SARibbonActionsManager::removeTag(int tag)
  * @param enableEmit 控制是否发射@ref actionTagChanged 信号
  * @return 注册成功返回true
  * @note 同一个action多次注册不同的tag可以通过tag索引到action，但通过action只能索引到最后一个注册的tag
+ * @note 同一个action再次注册到新的tag会补充tag关联并返回true；不同action复用已存在的key会被拒绝并报警
  * @note tag的新增会触发actionTagChanged信号
  * \endif
  */
@@ -187,9 +190,22 @@ bool SARibbonActionsManager::registeAction(QAction* act, int tag, const QString&
         k = QString("id_%1_%2").arg(d_ptr->mSale++).arg(act->objectName());
     }
     if (d_ptr->mKeyToAction.contains(k)) {
-        qWarning() << "key: "
-                   << k << " have been exist,you can set key in an unique value when use SARibbonActionsManager::registeAction";
-        return (false);
+        if (d_ptr->mKeyToAction.value(k) != act) {
+            qWarning() << "key: "
+                       << k << " have been exist,you can set key in an unique value when use SARibbonActionsManager::registeAction";
+            return (false);
+        }
+        // 同一个action再次注册（例如同一命令同时摆到两个分类面板）：key/action映射已存在，
+        // 只需补上新的tag关联，不能按重复key报警，也不能丢掉新tag
+        const bool isneedemit = !(d_ptr->mTagToActions.contains(tag));
+        QList< QAction* >& tagActions = d_ptr->mTagToActions[ tag ];
+        if (!tagActions.contains(act)) {
+            tagActions.append(act);
+            if (isneedemit && enableEmit) {
+                Q_EMIT actionTagChanged(tag, false);
+            }
+        }
+        return (true);
     }
     d_ptr->mKeyToAction[ k ]   = act;
     d_ptr->mActionToKey[ act ] = k;
