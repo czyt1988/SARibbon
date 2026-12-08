@@ -200,6 +200,8 @@ public:
     int tabBarHeight() const;
     int categoryHeight() const;
     int panelTitleHeight() const;
+    // Tallest content hosted by the title-row button rows (0 when empty)
+    int titleRowContentHeight() const;
     // Main bar heights (former layout methods)
     int minimumModeMainBarHeight() const;
     int normalModeMainBarHeight() const;
@@ -233,6 +235,19 @@ void SARibbonBar::PrivateData::estimateSizeHint()
 void SARibbonBar::PrivateData::resetSize()
 {
     estimateSizeHint();
+    // A hosted title-row widget may need more room than the font-derived default
+    // (High Contrast's 2px borders make the search editor taller than the default
+    // title row). Reserve the region solver's 1px row inset plus 2px of breathing
+    // room per side; a caller-fixed title height always wins.
+    if (!metrics.hasUserDefinedTitleBarHeight()) {
+        constexpr int rowInset     = 1;
+        constexpr int rowBreathing = 2;
+        const int contentHeight    = titleRowContentHeight();
+        if (contentHeight > 0) {
+            metrics.titleBarHeight =
+                qMax(metrics.titleBarHeight, contentHeight + 2 * (rowInset + rowBreathing));
+        }
+    }
     int mainBarHeight = SARibbon::Core::SARibbonMetrics::calcMainBarHeight(metrics.getActualTabBarHeight(),
                                                                           metrics.getActualTitleBarHeight(),
                                                                           metrics.getActualCategoryHeight(),
@@ -347,6 +362,27 @@ int SARibbonBar::PrivateData::categoryHeight() const
 int SARibbonBar::PrivateData::panelTitleHeight() const
 {
     return metrics.panelTitleHeight;
+}
+
+int SARibbonBar::PrivateData::titleRowContentHeight() const
+{
+    int contentHeight = 0;
+    auto consider     = [&](const SARibbonButtonRow* row) {
+        if (row && row->isVisibleTo(q_ptr)) {
+            // Only hosted widgets (QWidgetAction) impose a real minimum: the
+            // generated tool buttons are designed to shrink into the row and
+            // must not inflate the title bar from their style padding.
+            contentHeight = qMax(contentHeight, row->hostedWidgetMinimumHeight());
+        }
+    };
+    consider(mQuickAccessBar.data());
+    for (SARibbonButtonRow* row : userRows(SARibbon::Core::SARibbonBarRegion::TitleRowLeading)) {
+        consider(row);
+    }
+    for (SARibbonButtonRow* row : userRows(SARibbon::Core::SARibbonBarRegion::TitleRowTrailing)) {
+        consider(row);
+    }
+    return contentHeight;
 }
 
 int SARibbonBar::PrivateData::minimumModeMainBarHeight() const

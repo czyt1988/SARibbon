@@ -35,6 +35,8 @@
     "hover-border": "#aac7e4",
     "tab-bg": "#f1f1f1",
     "tab-text": "#333333",
+    "tab-hover-bg": "#2761ae",
+    "tab-selected-top-border": "#f1f1f1",
     "white":         "#ffffff",
     "black":         "#000000",
     "bar-border":    "#707070",

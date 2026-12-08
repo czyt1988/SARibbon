@@ -128,7 +128,7 @@ SARibbonTabBar::tab:selected {
 }
 
 SARibbonTabBar::tab:hover:!selected {
-    background-color: {{title-text|opacity(0.08)}};
+    background-color: {{title-text|opacity(0.14)}};
     color: {{title-text}};
 }
 

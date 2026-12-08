@@ -169,6 +169,11 @@ void SARibbonMetrics::setCategoryHeight(int h)
     mUserDefCategoryHeight = h;
 }
 
+bool SARibbonMetrics::hasUserDefinedTitleBarHeight() const
+{
+    return mUserDefTitleBarHeight.has_value();
+}
+
 QFontMetrics SARibbonMetrics::fontMetrics() const
 {
     return mFontMetrics;

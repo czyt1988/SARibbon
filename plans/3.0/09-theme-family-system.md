@@ -4,7 +4,9 @@
 > [00-architecture-contract.md](00-architecture-contract.md) 已登记的裁决；
 > 与契约冲突时以契约为准。
 > **修订记录**：R1（2026-12-08）新增 `blend` 派生函数与 `hover-border` 标记，
-> 深色系列重设悬停填充，分割按钮整框悬停，Classic/Tonal/Office 2016 页签修正（见 §9）。
+> 深色系列重设悬停填充，分割按钮整框悬停，Classic/Tonal/Office 2016 页签修正（见 §9）；
+> R2（2026-12-08）Modern/Engineering/High Contrast 页签 hover 可读性、Office 2013
+> 基线恢复、Office 2016 Dark 选中态、Tonal Dark 标题色与标题行托管尺寸（见 §10）。
 
 ## 1. 缘起
 
@@ -176,10 +178,62 @@ widgets 的 `SA::applyRibbonTheme()` 与 QML 的 `RibbonTheme` 单例都只消�
 4. **页签几何。** Classic：去掉 `margin-top: 4px`（与 Application Button 顶部对齐、
    文字垂直居中），并把页签行底部渐变到 `content-bg`，消除页签行与 category 的
    硬分界；Office 2013：取消 `SARibbonThemeData` 里的 tab-bar 基线颜色，页签行
-   直接与内容面相连；Tonal：胶囊指示器下移贴底（原来 6px 的底部偏移会把胶囊
+   直接与内容面相连（R2 又恢复该基线，见 §10-3）；Tonal：胶囊指示器下移贴底（原来 6px 的底部偏移会把胶囊
    压到文字上，读成删除线），QML 同步；Office 2016 Dark：选中页签文字改用
    `tab-text`（原来用 `accent`，深色变体上等于黑字压深底）。
 5. **回归护栏**：`ThemeCoverageTest` 新增 `testEveryThemeHasHoverBorder` 与
    `testDarkThemeHoverIsVisible`（深色主题悬停/RGB 级差 ≥12、按下必须比悬停更强），
    `tst_themepalette` 新增 `testBlendDerivation`。
+
+## 10. R2：页签状态与标题行校正（2026-12-08）
+
+R1 解决了按钮悬停，但页签与标题行仍有六类问题。R2 只改状态色、页签状态与标题行
+尺寸，不动 §2 的系列模型：
+
+1. **Modern 页签 hover 蓝字压蓝底。** `modern.qss` 的 hover 文字/下划线原先用
+   `tab-accent-hover`（由 `brand` 派生）。Modern Blue 的标题栏本身就是 `brand`，
+   hover 文字与底色几乎同色。裁决：hover 文字用 `title-text`（调色板契约中
+   「标题栏上的文字」），hover 底色用 `title-text|opacity(0.10)`，下划线用
+   `tab-accent`（与选中态同色但选中还有文字色区分）。QML `RibbonTab.qml`
+   的 hover 下划线同步改用 `RibbonTheme.tabAccent`。
+2. **Engineering / High Contrast 深色 hover 不可见。** R1 之后页签仍是
+   `title-text|opacity(0.08)`，在 #1c1c1c–#2f3236 上只移动 1 个 RGB 级。
+   裁决：提高到 16%，并叠加 `hover-border` 整圈边框（宽度取 `border-width`，
+   High Contrast 因此是 2px），页签底边仍不画线以保持与内容区连通。
+3. **Office 2013 页签行缺横线。** R1 把 tab-bar 基线当作「分界」删掉，实际
+   Office 2013 的 Metro 外观正是「选中页签白底盖线、其余页签坐在 1px 灰蓝线上」。
+   裁决：恢复 `themeBaselineColor(Office2013)` = `#bac9db`，其余主题保持无效；
+   `paintTabbarBaseLine()` 仍由 `SARibbonBar` 在页签栏底部绘制，选中页签的白色
+   下边框自然盖住该行。
+4. **Office 2016 Dark 选中/hover 页签不明显。** 选中页签原来用 `content-bg`
+   （#2d2d2d）压在 #1e1e1e 标题栏上，只差 15 级；hover 反而更亮。裁决：选中页签
+   用每套调色板的 `tab-bg`，Dark 取 `#3f3f3f` + 白色文字 + 2px
+   `tab-selected-top-border`（`#269bf4`）；hover 用新增 `tab-hover-bg`
+   （Dark `#303030`）并保留 `hover-border` 描边。蓝/绿变体补同名 token
+   （顶线与选中填充同色，不留缝），共用模板不再让三种变体共用同一种选中态。
+5. **Tonal Dark 配色异常。** 标题栏原用亮紫 `#4f378b`（Material
+   primary-container），压在近黑内容区上割裂。裁决：`accent` 改为深紫表面
+   `#2b2138`，`brand` 仍为浅紫 `#d0bcff` 负责选中胶囊/焦点，系统按钮
+   hover/pressed 一并压暗；Tonal Light 不变。
+6. **标题行托管控件被裁切（High Contrast 搜索框）。** 两层原因：
+   `SARibbonButtonRow::sizeHint()` 只看 `sizeHint()`，而 `QWidget::setGeometry()`
+   会夹到 `minimumWidth/Height`；示例的搜索框 `minimumWidth=150`、`sizeHint`
+   只有 124，按钮排按 124 预留宽度，`setGeometry` 却给 150，最后 26px 溢出
+   按钮排并被标题栏裁掉右边缘。裁决：按钮排统一用 `effectiveWidgetSize()`
+   （min/max 夹取后的尺寸）计算 `sizeHint`、`minimumSizeHint()` 与子控件几何。
+   第二层是标题行高度只由字体推导：新增
+   `SARibbonButtonRow::hostedWidgetMinimumHeight()`（只统计 QWidgetAction 托管
+   控件，生成的工具按钮仍可压缩），`SARibbonBar::resetSize()` 在无用户指定
+   高度时按 `托管最小高度 + 2×inset + 4` 增高标题行，给控件留 2px 垂直呼吸。
+   页签指示器、基线、圆角与内边距全部使用逻辑像素，由 Qt 按 DPI 缩放；
+   100%/150%/200% 下已实测搜索框四边框完整、标题行不裁切。
+
+**回归护栏**：`ThemeCoverageTest` 新增 `testDarkAndHighContrastTabHoverIsVisible`
+（页签 hover 填充与标题栏级差 ≥12、hover 文字对比度 ≥4.5:1）、
+`testOffice2016TabStateTokens`（三变体必须有 `tab-hover-bg` /
+`tab-selected-top-border`；Dark 选中页签与标题栏级差 ≥20）、
+`testOffice2013TabBaseline`（仅 Office 2013 有基线）；`tst_buttonRow` 新增
+`testMinimumWidthWidgetIsNotClipped` 与 `testTitleRowGrowsForTallWidget`。
+Bar 区域黄金测试不需要更新：基线高度只在托管控件有最小高度时才变化，
+黄金场景的快速访问栏只有普通 QAction。
 

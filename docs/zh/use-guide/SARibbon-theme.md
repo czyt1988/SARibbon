@@ -180,6 +180,8 @@ setRibbonTheme(SARibbonTheme::RibbonThemeModernLight);
 - **Classic**：3.0 新增结构系列。玻璃渐变标题栏、圆角页签、圆形应用按钮（orb）和斜面 hover，是 2007 风 Ribbon 的完整结构，不是 Modern 的换色。
 - **Tonal**：3.0 新增结构系列。色调表面、层级靠色面而非描边表达、无描边控件、胶囊页签指示器和更大的圆角，是 Material 风的结构表达。
 
+所有系列的页签指示器、基线、圆角与内边距都使用**逻辑像素**，由 Qt 按屏幕 DPI 缩放；标题行会按 `QWidgetAction` 托管控件（如搜索框）的最小高度自动增高并保留 2px 垂直呼吸，因此 100%/150%/200% 缩放下输入框的边框不会被标题栏裁掉。High Contrast 系列的 2px 描边、页签 hover 边框和 Office 2013 基线同样按逻辑像素绘制，不随缩放变细或消失。
+
 ## 3.0 迁移对照
 
 3.0 的主题重组是**破坏性改动**：下列 2.x 枚举值已删除或改名，旧代码需要按表迁移。未列出的 `RibbonThemeModernLight` / `RibbonThemeModernBlue` / `RibbonThemeModernDark` / `RibbonThemeOffice2016*` 仍然存在，但枚举数值已按系列重排。

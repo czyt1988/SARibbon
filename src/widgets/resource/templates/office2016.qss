@@ -205,6 +205,7 @@ SARibbonTabBar {
 SARibbonTabBar::tab {
   color: {{accent-text}};
   border:1px solid transparent;
+  border-top:2px solid transparent;
   background: transparent;
   margin-top: 0px;
   margin-right: 0px;
@@ -216,17 +217,20 @@ SARibbonTabBar::tab {
 }
 
 SARibbonTabBar::tab:selected {
-  /* tab-text, not accent: accent is the dark header color, which painted the
-   * selected caption black-on-dark in the Dark variant. */
+  /* tab-bg (not content-bg): the Dark variant's selected tab was only one
+   * RGB step above the header and read as unselected. The palette now gives
+   * Dark a distinctly lighter fill plus a blue top rule. */
   color: {{tab-text}};
-  background: {{content-bg}};
-  border:1px solid {{content-bg}};
+  background: {{tab-bg}};
+  border-color: {{tab-bg}};
+  border-top-color: {{tab-selected-top-border}};
 }
 
 SARibbonTabBar::tab:hover:!selected {
-  border:1px solid {{accent-hover}};
+  background: {{tab-hover-bg}};
+  border-color: {{hover-border}};
+  border-top-color: {{hover-border}};
   color:{{accent-text}};
-  background:{{accent-hover}};
 }
 
 

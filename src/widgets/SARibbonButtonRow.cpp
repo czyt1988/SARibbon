@@ -54,6 +54,20 @@ public:
         return (action && !action->icon().isNull()) ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextOnly;
     }
 
+    // Size the widget will actually take once setGeometry() runs: QWidget clamps
+    // to minimum/maximum size, so a QLineEdit with setMinimumWidth(150) and a
+    // 124px sizeHint would overflow a row sized from sizeHint() alone. The row
+    // must reserve the effective size or the title bar clips the widget's edge.
+    static QSize effectiveWidgetSize(QWidget* w)
+    {
+        if (!w) {
+            return QSize();
+        }
+        const QSize hint = w->sizeHint();
+        return QSize(qBound(w->minimumWidth(), hint.width(), w->maximumWidth()),
+                     qBound(w->minimumHeight(), hint.height(), w->maximumHeight()));
+    }
+
     QWidget* createView(QAction* action)
     {
         if (action->isSeparator()) {
@@ -195,7 +209,7 @@ public:
             if (!w || w->isHidden()) {
                 continue;
             }
-            const QSize hint = w->sizeHint();
+            const QSize hint = effectiveWidgetSize(w);
             int width        = hint.width();
             if (qobject_cast< QFrame* >(w) && w->objectName() == QLatin1String("SARibbonButtonRowSeparator")) {
                 width = 1;
@@ -356,6 +370,18 @@ void SARibbonButtonRow::setIconSize(const QSize& size)
     d_ptr->layoutChildren();
 }
 
+int SARibbonButtonRow::hostedWidgetMinimumHeight() const
+{
+    int height = 0;
+    for (const PrivateData::Entry& entry : d_ptr->entries) {
+        if (!qobject_cast< QWidgetAction* >(entry.action) || !entry.widget || entry.widget->isHidden()) {
+            continue;
+        }
+        height = qMax(height, qMax(entry.widget->minimumHeight(), entry.widget->minimumSizeHint().height()));
+    }
+    return height;
+}
+
 bool SARibbonButtonRow::event(QEvent* e)
 {
     switch (e->type()) {
@@ -398,7 +424,7 @@ QSize SARibbonButtonRow::sizeHint() const
         if (!w || w->isHidden()) {
             continue;
         }
-        const QSize hint = w->sizeHint();
+        const QSize hint = PrivateData::effectiveWidgetSize(w);
         width += qMax(hint.width(), 0);
         height = qMax(height, hint.height());
         ++count;

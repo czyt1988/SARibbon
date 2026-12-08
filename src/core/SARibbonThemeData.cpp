@@ -251,10 +251,11 @@ static const ThemeDescriptor s_themeDescriptors[] = {
       QMargins(5, 0, 0, 0),
       {},
       s_csVibrantHighlight,
-      // No tab-bar baseline: a ruled line under the tab row separated the tabs
-      // from the category surface. The selected tab already paints the content
-      // background down to its bottom edge, so the row joins the panels.
-      QColor() },
+      // Metro's tab row has a hairline above the category surface. The selected
+      // tab paints its white bottom border over the line, so the active tab
+      // stays visually joined to the content while the other tabs sit on the
+      // rule (Office 2013 look).
+      QColor(186, 201, 219) },
 
     // ---- Office 2016 -----------------------------------------------------
     { SARibbonTheme::RibbonThemeOffice2016Blue,

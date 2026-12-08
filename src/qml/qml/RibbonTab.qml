@@ -61,7 +61,10 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         height: 3
-        color: root.current ? RibbonTheme.tabAccent : RibbonTheme.tabAccentHover
+        // Hover uses the same accent underline as the selected tab instead of
+        // tabAccentHover: the hover token is brand-derived and, on a brand-colored
+        // header (Modern Blue), it vanished into the header color.
+        color: RibbonTheme.tabAccent
         visible: root.indicator === Ribbon.IndicatorUnderline && (root.current || tabHover.hovered)
     }
 

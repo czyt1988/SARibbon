@@ -20,6 +20,9 @@ private slots:
     void testAllThemeContrast();
     void testEveryThemeHasHoverBorder();
     void testDarkThemeHoverIsVisible();
+    void testDarkAndHighContrastTabHoverIsVisible();
+    void testOffice2016TabStateTokens();
+    void testOffice2013TabBaseline();
 
 private:
     QList<SARibbonTheme> allThemes() const;
@@ -393,6 +396,101 @@ void ThemeCoverageTest::testDarkThemeHoverIsVisible()
                      .arg(hoverStep)
                      .toUtf8()
                      .constData());
+    }
+}
+
+void ThemeCoverageTest::testDarkAndHighContrastTabHoverIsVisible()
+{
+    // The Engineering/High Contrast families used an 8% white wash over the
+    // header, which moved a single RGB step on near-black surfaces. Every dark
+    // theme and every High Contrast variant must now show a hover fill that is
+    // distinguishable from the tab bar and keeps the hover caption readable.
+    auto compositeOver = [](const QColor& fg, const QColor& bg) -> QColor {
+        const qreal a = fg.alphaF();
+        auto mix      = [ a ](int top, int bottom) { return qRound(top * a + bottom * (1.0 - a)); };
+        return QColor(mix(fg.red(), bg.red()), mix(fg.green(), bg.green()), mix(fg.blue(), bg.blue()));
+    };
+    for (SARibbonTheme theme : allThemes()) {
+        const SARibbonThemeFamily family = SARibbon::Core::SARibbonThemeData::themeFamily(theme);
+        if (!SARibbon::Core::SARibbonThemeData::isDarkTheme(theme) && family != SARibbonThemeFamily::HighContrast) {
+            continue;
+        }
+        SA::SARibbonThemePalette palette;
+        QVERIFY2(palette.loadFromFile(SARibbon::Core::SARibbonThemeData::themePalettePath(theme)),
+                 "Failed to load tab-hover palette");
+        QFile templateFile(SARibbon::Core::SARibbonThemeData::themeTemplatePath(theme));
+        QVERIFY(templateFile.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString qss = SA::replaceQssTokens(QString::fromUtf8(templateFile.readAll()), palette);
+
+        const QColor header    = palette.color(QStringLiteral("accent"));
+        const QColor hoverBg   = extractBackgroundColor(qss, QStringLiteral("SARibbonTabBar::tab:hover:!selected"));
+        const QColor hoverFg   = extractForegroundColor(qss, QStringLiteral("SARibbonTabBar::tab:hover:!selected"));
+        QVERIFY2(hoverBg.isValid() && hoverFg.isValid(),
+                 QString("Theme %1 has no tab hover foreground/background").arg(int(theme)).toUtf8().constData());
+        const QColor surface = hoverBg.alpha() < 255 ? compositeOver(hoverBg, header) : hoverBg;
+
+        QVERIFY2(colorDistance(surface, header) >= 12,
+                 QString("Theme %1 tab hover fill is indistinguishable from the tab bar (step %2)")
+                     .arg(int(theme))
+                     .arg(colorDistance(surface, header))
+                     .toUtf8()
+                     .constData());
+        QVERIFY2(contrastRatio(hoverFg, surface) >= 4.5,
+                 QString("Theme %1 tab hover caption contrast %2 is below 4.5:1")
+                     .arg(int(theme))
+                     .arg(contrastRatio(hoverFg, surface))
+                     .toUtf8()
+                     .constData());
+    }
+}
+
+void ThemeCoverageTest::testOffice2016TabStateTokens()
+{
+    // Office 2016 Dark's selected tab used to be content-bg on a near-identical
+    // header. The shared template now paints the selected tab from tab-bg and a
+    // top rule from tab-selected-top-border, and hover from tab-hover-bg; every
+    // variant must supply those tokens.
+    const QList< SARibbonTheme > themes = SARibbon::Core::SARibbonThemeData::themesOfFamily(SARibbonThemeFamily::Office2016);
+    QVERIFY(!themes.isEmpty());
+    for (SARibbonTheme theme : themes) {
+        SA::SARibbonThemePalette palette;
+        QVERIFY(palette.loadFromFile(SARibbon::Core::SARibbonThemeData::themePalettePath(theme)));
+        QVERIFY2(!palette.rawValue(QStringLiteral("tab-hover-bg")).isEmpty(),
+                 QString("Theme %1 misses tab-hover-bg").arg(int(theme)).toUtf8().constData());
+        QVERIFY2(!palette.rawValue(QStringLiteral("tab-selected-top-border")).isEmpty(),
+                 QString("Theme %1 misses tab-selected-top-border").arg(int(theme)).toUtf8().constData());
+    }
+
+    // The Dark variant specifically has to stand out from its header.
+    SA::SARibbonThemePalette dark;
+    QVERIFY(dark.loadFromFile(SARibbon::Core::SARibbonThemeData::themePalettePath(
+        SARibbonTheme::RibbonThemeOffice2016Dark)));
+    const QColor header    = dark.color(QStringLiteral("accent"));
+    const QColor selected  = dark.color(QStringLiteral("tab-bg"));
+    const QColor text      = dark.color(QStringLiteral("tab-text"));
+    const QColor topBorder = dark.color(QStringLiteral("tab-selected-top-border"));
+    QVERIFY2(colorDistance(selected, header) >= 20,
+             "Office 2016 Dark selected tab must stand apart from the header");
+    QVERIFY2(contrastRatio(text, selected) >= 4.5,
+             "Office 2016 Dark selected tab caption contrast is below 4.5:1");
+    QVERIFY2(topBorder.isValid() && topBorder.alpha() > 0,
+             "Office 2016 Dark selected tab needs a visible top rule");
+}
+
+void ThemeCoverageTest::testOffice2013TabBaseline()
+{
+    // Office 2013 is the one family whose Metro tab row carries a visible
+    // baseline; every other theme must leave it disabled (the previous theme's
+    // line must not leak across a theme switch).
+    QVERIFY(SARibbon::Core::SARibbonThemeData::themeBaselineColor(
+                SARibbonTheme::RibbonThemeOffice2013White)
+                .isValid());
+    for (SARibbonTheme theme : allThemes()) {
+        if (theme == SARibbonTheme::RibbonThemeOffice2013White) {
+            continue;
+        }
+        QVERIFY2(!SARibbon::Core::SARibbonThemeData::themeBaselineColor(theme).isValid(),
+                 QString("Theme %1 must not paint a tab baseline").arg(int(theme)).toUtf8().constData());
     }
 }
 
