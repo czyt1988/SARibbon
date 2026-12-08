@@ -28,6 +28,13 @@
 - 新增：Classic 系列（Classic Blue/Classic Silver）——玻璃渐变标题栏、圆角页签、圆形应用按钮（orb）与渐变填充 hover，是 2007 风 Ribbon 的结构实现，不是 Modern 的换色；
 - 新增：Tonal 系列（Tonal Light/Tonal Dark）——色调分层表面、无描边控件、8–12px 大圆角、填充式输入框与 C++ 绘制的胶囊页签指示器，是 Material 风的结构实现；
 - 文档：中文主题文档、JSON 调色板指南、Python 绑定文档、架构文档、FAQ、索引与 README 同步更新主题数量、系列说明、枚举名、模板/调色板文件名及迁移对照。
+- 修复（主题悬停与页签）：
+  1. 深色系列（Modern Dark/Midnight、Engineering Dark/Amber/Blueprint、Office 2016 Dark）的按钮悬停几乎没有变化：`content-hover-bg` 原来用 `darken` 派生，深色调色板反转为 `lighter(108)`，在近黑表面上只移动约 1 个 RGB 级。调色板引擎新增 **`blend`** 派生函数（`result = base*(1-t) + with*t`，不受 `isDark` 反转），深色系列改用「内容背景混入品牌色 18–28%」的悬停填充，并新增 **`hover-border`** 标记派生 55–62% 强调色作为悬停边框；浅色系列补 20–24% 强调色边框，High Contrast 用 30%/100%（2px 边框整圈可见）。`modern.qss` / `engineering.qss` / `tonal.qss` / `office2016.qss` 的 `:hover` 边框改用该标记，Win7 与 Classic 的 `:hover` 也补上各自的 `hover-border` 边框；office2016 模板里写死的 `color:#000`、`color:black` 改为 `{{text-color}}`（深色变体上不再是黑字压深底）；
+  2. `MenuButtonPopup` 分割按钮悬停时只有鼠标所在那一半有边框，High Contrast 下看起来「缺了一半」：`SARibbonToolButton::paintButton` 现在在分区填充后，用 hover 状态把整颗按钮最外 2px 的环带重描一次，外框整圈高亮、背景仍只高亮鼠标所在区；QML `RibbonToolButton.qml` 用同一规则（新增 `RibbonTheme.hoverBorder`）；
+  3. Office 2016 Dark 选中页签文字不可见：`office2016.qss` 的 `tab:selected` 颜色由 `accent`（深色标题栏色）改为 `tab-text`；
+  4. Classic 系列页签行与内容区有硬分界、页签顶部比 Application Button 低、页签文字偏下：去掉 `margin-top: 4px`（顶部对齐并垂直居中），页签行底部渐变到 `content-bg` 与 category 连成一体；Office 2013 取消 tab-bar 基线颜色（原 1px 灰蓝线即「分界」）；
+  5. Tonal 系列的胶囊页签指示器与文字重叠、读成删除线：胶囊下移贴底，并按字体度量确保与文字留出间隙（页签过矮时不再绘制），QML 同步调整。
+- 测试：`ThemeCoverageTest` 新增 `testEveryThemeHasHoverBorder`、`testDarkThemeHoverIsVisible`（深色主题悬停 RGB 级差 ≥12，且按下必须比悬停更强）；`tst_themepalette` 新增 `testBlendDerivation`（blend 数值 + setter 重算）。
 
 ## 2026-10-12 -> 未发布
 

@@ -29,12 +29,13 @@
   "derived": {
     "accent-hover":       { "fn": "lighten", "base": "accent",      "amount": 8  },
     "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 10 },
-    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 6  },
-    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 12 },
+    "content-hover-bg":   { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 10 },
+    "content-pressed-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 16 },
     "tab-accent-hover":   { "fn": "lighten", "base": "brand",       "amount": 20 }
   },
 
   "fixed": {
+    "hover-border":  "transparent",
     "white":         "#ffffff",
     "black":         "#000000",
     "tab-accent":    "#ffffff",

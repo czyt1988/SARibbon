@@ -184,9 +184,19 @@ void SARibbonTabBar::paintEvent(QPaintEvent* event)
         // Material-style active indicator: a short rounded pill centered under
         // the label, not a full-width rule. Clamp to the tab width so a narrow
         // tab cannot paint outside its own rect.
-        lineH  = qMin(4, height());
-        width  = qMin(qBound(18, int(r.width() * 0.34), 48), qMax(0, r.width() - 8));
-        y      = qMax(0, height() - lineH - 6);
+        lineH = qMin(3, qMax(1, height() / 8));
+        width = qMin(qBound(20, int(r.width() * 0.5), 48), qMax(0, r.width() - 6));
+        // The tab is only as tall as the tab bar, and the label is vertically
+        // centered in it, so the pill has to sit at the very bottom: the old
+        // "6px above the bottom" offset pushed it through the label and it read
+        // as a strikethrough instead of an indicator. Compute the label's line
+        // box from font metrics (that is what QTabBar centers) and skip the
+        // pill when the tab is too short to keep a gap.
+        const int labelBottom = r.center().y() + fontMetrics().height() / 2;
+        y                     = height() - lineH - 1;
+        if (y <= labelBottom) {
+            return;
+        }
         radius = lineH / 2.0;
     }
     if (width <= 0 || lineH <= 0) {

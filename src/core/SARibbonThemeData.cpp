@@ -251,7 +251,10 @@ static const ThemeDescriptor s_themeDescriptors[] = {
       QMargins(5, 0, 0, 0),
       {},
       s_csVibrantHighlight,
-      QColor(186, 201, 219) },
+      // No tab-bar baseline: a ruled line under the tab row separated the tabs
+      // from the category surface. The selected tab already paints the content
+      // background down to its bottom edge, so the row joins the panels.
+      QColor() },
 
     // ---- Office 2016 -----------------------------------------------------
     { SARibbonTheme::RibbonThemeOffice2016Blue,

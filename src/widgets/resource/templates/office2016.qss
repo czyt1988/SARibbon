@@ -216,7 +216,9 @@ SARibbonTabBar::tab {
 }
 
 SARibbonTabBar::tab:selected {
-  color: {{accent}};
+  /* tab-text, not accent: accent is the dark header color, which painted the
+   * selected caption black-on-dark in the Dark variant. */
+  color: {{tab-text}};
   background: {{content-bg}};
   border:1px solid {{content-bg}};
 }
@@ -242,29 +244,29 @@ SARibbonToolButton {
 
 SARibbonToolButton:pressed {
   border-radius:4px;
-  color: #000;
-  border: 1px solid {{content-hover-bg}};
-  background-color: {{content-hover-bg}};
+  color: {{text-color}};
+  border: 1px solid {{hover-border}};
+  background-color: {{content-pressed-bg}};
 }
 
 SARibbonToolButton:checked {
   border-radius:4px;
   color: {{text-color}};
-  border: 1px solid {{content-hover-bg}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
 SARibbonToolButton:hover {
   border-radius:4px;
-  color: #000;
-  border: 1px solid {{content-hover-bg}};
+  color: {{text-color}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
 SARibbonToolButton:checked:hover {
   border-radius:4px;
   color: {{text-color}};
-  border: 1px solid {{content-hover-bg}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
@@ -281,7 +283,7 @@ SARibbonGalleryButton {
   background-color: {{content-bg}};
 }
 SARibbonGalleryButton:hover {
-  border: 1px solid {{content-hover-bg}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
@@ -306,11 +308,11 @@ SARibbonGalleryGroup {
 
 SARibbonGalleryGroup::item:selected {
   background-color: {{content-hover-bg}};
-  color: black;
+  color: {{text-color}};
 }
 
 SARibbonGalleryGroup::item:hover {
-  border: 1px solid {{content-hover-bg}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
@@ -342,9 +344,9 @@ SARibbonMenu::item:selected {
 }
 
 SARibbonMenu::item:hover {
-  color: #000;
+  color: {{text-color}};
   background-color: {{content-hover-bg}};
-  border: 1px solid {{content-hover-bg}};
+  border: 1px solid {{hover-border}};
 }
 
 SARibbonMenu::icon {

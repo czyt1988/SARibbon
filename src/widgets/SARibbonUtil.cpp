@@ -140,6 +140,11 @@ QString replaceQssTokens(const QString& templateQss, const SARibbonThemePalette&
                     } else {
                         replacement = color.name();
                     }
+                } else if (color.alpha() < 255) {
+                    // Keep palette alpha in the generated QSS: a token spelled
+                    // "transparent" (or #00RRGGBB) must stay transparent instead
+                    // of silently becoming an opaque color.
+                    replacement = color.name(QColor::HexArgb);
                 } else {
                     replacement = color.name();
                 }

@@ -30,6 +30,7 @@
   },
 
   "derived": {
+    "hover-border":       { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 20 },
     "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 4  },
     "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 8  },
     "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 4  },

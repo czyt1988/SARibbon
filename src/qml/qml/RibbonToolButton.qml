@@ -9,7 +9,8 @@ import SARibbon 3.0
 // - MenuButtonPopup: ONE button with two hit zones (action zone = icon area /
 //   small trailing strip, menu zone = text strip / arrow strip). A hovered
 //   zone is a fill-only clip of the whole-button panel — never a second
-//   rounded panel — so the outer radius and the single 1px frame stay intact
+//   rounded panel — while the whole-button frame lights up on hover, so the
+//   outer radius and the single 1px frame always read as one button
 // - InstantPopup: the whole button opens the styled popup
 // - DelayedPopup: the whole button clicks; press-and-hold opens the popup
 // States follow the modern QSS (radius 4): normal content-bg, hover
@@ -164,17 +165,21 @@ Rectangle {
         }
     }
 
-    // ---- ONE outer frame for the checked / keyboard-focus state ----
+    // ---- ONE outer frame for the checked / keyboard-focus / hover state ----
     // Declared after the zone tints and before the content: the frame is the
     // only border on screen, drawn once around the whole button. It cannot
     // live on the root Rectangle — child items paint above their parent's
-    // border, so the split tints would cover it.
+    // border, so the split tints would cover it. Hover lights the WHOLE frame
+    // (the hovered hit zone only tints its own half), which is the widgets
+    // SARibbonToolButton parity: a split button never looks half-framed.
+    readonly property bool hovered: mouse.containsMouse || menuMouse.containsMouse
     Rectangle {
         anchors.fill: parent
         radius: 4
         color: "transparent"
-        border.width: (root.checked || root.activeFocus) ? 1 : 0
-        border.color: RibbonTheme.textColor
+        border.width: (root.checked || root.activeFocus
+                       || (root.hovered && !root.disabled && !root.flat)) ? 1 : 0
+        border.color: root.checked ? RibbonTheme.textColor : RibbonTheme.hoverBorder
     }
 
     // disabled content: opacity carries the grey (no literal colors)

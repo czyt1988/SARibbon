@@ -3,6 +3,8 @@
 > **状态**：已执行（2026-12-07）。本文是主题体系的设计记录，不改动
 > [00-architecture-contract.md](00-architecture-contract.md) 已登记的裁决；
 > 与契约冲突时以契约为准。
+> **修订记录**：R1（2026-12-08）新增 `blend` 派生函数与 `hover-border` 标记，
+> 深色系列重设悬停填充，分割按钮整框悬停，Classic/Tonal/Office 2016 页签修正（见 §9）。
 
 ## 1. 缘起
 
@@ -150,3 +152,34 @@ widgets 的 `SA::applyRibbonTheme()` 与 QML 的 `RibbonTheme` 单例都只消�
 - Engineering 模板无页签/内容分割线；
 - `ThemeCoverageTest`、`tst_themepalette`、`qml_Conformance`、`SARibbonThemeAutoSwitchTest` 通过；
 - 主题画廊（`--capture-themes`）按系列顺序输出 23 行。
+
+## 9. R1 补充：悬停与页签修正（2026-12-08）
+
+实际使用暴露的五个问题与裁决（不改 §2 的系列模型，只补状态色与页签几何）：
+
+1. **深色系列没有可见悬停。** 旧规则用 `darken` 派生 `content-hover-bg`，深色
+   调色板把 `darken` 反转成 `lighter(108)`，在 `#252526` 上只移动 1 个 RGB 级。
+   裁决：新增派生函数 **`blend`**（`result = base*(1-t) + with*t`，不受 `isDark`
+   反转影响），深色系列用「content-bg 混入品牌色 18–28%」得到带强调色的悬停填充，
+   并用 `blend(content-bg, brand, 55–62%)` 派生 **`hover-border`** 作为悬停边框，
+   形成「光晕」观感。浅色系列保留中性灰悬停，只补 20–24% 的品牌色边框。
+   High Contrast 用 30%/100%，保证 2px 边框整圈可见。
+2. **`hover-border` 成为模板标记**：`modern.qss` / `engineering.qss` /
+   `tonal.qss` / `office2016.qss` 的 `:hover` 边框改用它；`win7.qss` 与
+   `classic.qss` 的 `:hover` 补上各自的 `hover-border`（Win7 金色、Classic
+   蓝/银灰），分割按钮因此每个系列都有整圈可高亮的外框；`transparent` 表示
+   不画边框（Tonal Light 保持无描边）。QML 侧由 `RibbonTheme.hoverBorder` 提供同一标记。
+3. **分割按钮只有一半边框高亮。** `SARibbonToolButton::paintButton` 在
+   MenuButtonPopup 悬停时，两个命中区仍只填充自己的背景，但整颗按钮最外 2px
+   的环带用 hover 状态重描一次，因此外框整圈高亮、背景仍按鼠标所在区高亮。
+   QML `RibbonToolButton.qml` 用同一条规则（悬停时整框 1px）。
+4. **页签几何。** Classic：去掉 `margin-top: 4px`（与 Application Button 顶部对齐、
+   文字垂直居中），并把页签行底部渐变到 `content-bg`，消除页签行与 category 的
+   硬分界；Office 2013：取消 `SARibbonThemeData` 里的 tab-bar 基线颜色，页签行
+   直接与内容面相连；Tonal：胶囊指示器下移贴底（原来 6px 的底部偏移会把胶囊
+   压到文字上，读成删除线），QML 同步；Office 2016 Dark：选中页签文字改用
+   `tab-text`（原来用 `accent`，深色变体上等于黑字压深底）。
+5. **回归护栏**：`ThemeCoverageTest` 新增 `testEveryThemeHasHoverBorder` 与
+   `testDarkThemeHoverIsVisible`（深色主题悬停/RGB 级差 ≥12、按下必须比悬停更强），
+   `tst_themepalette` 新增 `testBlendDerivation`。
+

@@ -32,6 +32,7 @@
   },
 
   "fixed": {
+    "hover-border": "#aac7e4",
     "tab-bg": "#f1f1f1",
     "tab-text": "#333333",
     "white":         "#ffffff",

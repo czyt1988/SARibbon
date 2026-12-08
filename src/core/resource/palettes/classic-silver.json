@@ -18,7 +18,7 @@
     "black":              "#000000",
     "header-bg":          "qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 #fbfbfc, stop:0.42 #e4e6e9, stop:0.43 #cfd3d8, stop:1 #b4b9bf)",
     "header-border":      "#999fa6",
-    "hover-bg":           "#eef1f4",
+    "hover-bg":           "#e3eaf3",
     "hover-border":       "#a7aeb6",
     "tab-hover-border":   "#a7aeb6",
     "tab-selected-bg":    "qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:0.7 #f8f9fa, stop:1 #eceef1)",
@@ -56,3 +56,4 @@
     "orb-radius":      "22px turns the application button into the classic orb"
   }
 }
+

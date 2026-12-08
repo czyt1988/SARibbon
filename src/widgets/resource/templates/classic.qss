@@ -145,11 +145,22 @@ SARibbonApplicationButton:pressed {
 }
 
 /*SARibbonTabBar*/
+/* The tab row and the category below are one continuous surface: the bottom of
+ * the tab bar fades into the content background (no hard header gradient edge,
+ * which read as a "divider" above the panels).
+ * No margin-top either: the tabs, like the application orb, start at the top of
+ * the tab row, and the caption is vertically centered in the tab. */
+SARibbonBar > SARibbonTabBar {
+    background: qlineargradient(spread:pad, x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{content-bg|opacity(0.0)}},
+                                stop:0.82 {{content-bg|opacity(0.0)}},
+                                stop:1 {{content-bg}});
+}
 SARibbonTabBar::tab {
     color: {{title-text}};
     border: 1px solid transparent;
     background: transparent;
-    margin-top: 4px;
+    margin-top: 0px;
     margin-right: 0px;
     margin-left: 4px;
     margin-bottom: 0px;
@@ -251,6 +262,9 @@ SARibbonToolButton:checked {
 SARibbonToolButton:hover {
     border-radius: 4px;
     color: {{black}};
+    /* 2007 hover fill plus a thin frame: the split (MenuButtonPopup) button
+     * needs the frame so the whole button reads as hovered, not half of it. */
+    border: 1px solid {{hover-border}};
     background-color: {{hover-bg}};
 }
 

@@ -16,8 +16,10 @@ private Q_SLOTS:
     void testLoadFromJson();
     void testDerivation();
     void testDarkDerivation();
+    void testBlendDerivation();
     void testTokenReplacement();
     void testOpacityModifier();
+    void testTransparentTokenPreserved();
     void testQssTokenCoverage();
     void testPaletteAutoLoading();
     void testPaletteAutoLoadingWin7();
@@ -96,6 +98,52 @@ void TestThemePalette::testDarkDerivation()
     QColor hover = palette.color("accent-hover");
     // In dark mode, lighten becomes darken
     QVERIFY(hover.lightness() < QColor("#225497").lightness());
+}
+
+void TestThemePalette::testBlendDerivation()
+{
+    // "blend" mixes a second token into the base and is NOT direction-reversed by
+    // isDark: the hover tokens of every family rely on that so a dark palette can
+    // lift its surface with an accent tint (the hover state used to vanish when
+    // it was derived with darken on a near-black content background).
+    SA::SARibbonThemePalette palette;
+    QByteArray json = R"({
+        "name": "test-blend",
+        "isDark": true,
+        "keyColors": {
+            "content-bg": "#202020",
+            "brand": "#4080c0"
+        },
+        "derived": {
+            "content-hover-bg": {"fn": "blend", "base": "content-bg", "with": "brand", "amount": 25}
+        }
+    })";
+    QVERIFY(palette.loadFromJson(json));
+    QCOMPARE(palette.color("content-hover-bg"), QColor(0x28, 0x38, 0x48));
+
+    // A runtime base change recomputes the blend, like every other derived token.
+    palette.setContentBgColor(QColor("#000000"));
+    QCOMPARE(palette.color("content-hover-bg"), QColor(0x10, 0x20, 0x30));
+}
+
+void TestThemePalette::testTransparentTokenPreserved()
+{
+    // A palette token may opt out with "transparent"; the alpha has to survive
+    // both the token accessors and the QSS expansion, otherwise the stylesheet
+    // gets opaque black (#000000) instead of a transparent frame.
+    SA::SARibbonThemePalette palette;
+    QByteArray json = R"({
+        "name": "test-alpha",
+        "keyColors": { "content-bg": "#fef7ff" },
+        "fixed": { "hover-border": "transparent" }
+    })";
+    QVERIFY(palette.loadFromJson(json));
+    QCOMPARE(palette.rawValue("hover-border"), QString("#00000000"));
+    QCOMPARE(palette.variables().value("hover-border"), QString("#00000000"));
+
+    const QString qss = SA::replaceQssTokens(
+        QStringLiteral("SARibbonToolButton:hover { border-color: {{hover-border}}; }"), palette);
+    QVERIFY2(qss.contains(QStringLiteral("#00000000")), qPrintable(qss));
 }
 
 void TestThemePalette::testTokenReplacement()

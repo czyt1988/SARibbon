@@ -76,7 +76,7 @@ Six-digit hex with `#` prefix is the most common format. The engine uses `QColor
 "text-color": "transparent"
 ```
 
-Qt named colors (`transparent`, `white`, `black`, `red`, etc.) are valid as long as `QColor(string)` can parse them. Use these sparingly — hex values are preferred for precision.
+Qt named colors (`transparent`, `white`, `black`, `red`, etc.) are valid as long as `QColor(string)` can parse them. Use these sparingly — hex values are preferred for precision. Alpha survives token expansion: `#AARRGGBB` and `transparent` reach the generated QSS with their alpha (`#00RRGGBB`), which is how e.g. `tonal-light.json` opts its hover frame out with `"hover-border": "transparent"`.
 
 #### qlineargradient (Win7-style gradients)
 
@@ -223,21 +223,48 @@ This table demonstrates: same template (`modern.qss`), five different palettes �
 
 ### 3.2 derived (Computed Colors)
 
-Each derived entry has three fields:
+Each derived entry has the fields of its rule:
 
 ```json
 "token-name": {
-    "fn": "lighten" | "darken",
+    "fn": "lighten" | "darken" | "blend",
     "base": "<keyColor token name>",
+    "with": "<color token name>",   // blend only
     "amount": <integer>
 }
 ```
 
 **`amount` semantics:**
 
-- Source color intensity = 100 (unchanged)
-- `lighten(15)` → `lighter(100 + 15 = 115)` → 15% lighter
-- `darken(10)` → `darker(100 + 10 = 110)` → 10% darker
+- `lighten` / `darken`: source color intensity = 100 (unchanged)
+  - `lighten(15)` → `lighter(100 + 15 = 115)` → 15% lighter
+  - `darken(10)` → `darker(100 + 10 = 110)` → 10% darker
+- `blend`: `amount` is the percentage of `with` mixed into `base`
+  (`result = base*(1-t) + with*t`), so `blend` is **not** direction-reversed by
+  `isDark`. Use it when a state color should follow the theme accent rather than
+  another shade of the surface.
+
+**Hover tokens used by the built-in templates:**
+
+| Token | Role |
+|-------|------|
+| `content-hover-bg` | Hover fill of tool buttons, menu rows, gallery cells, scroll buttons |
+| `content-pressed-bg` | Pressed / checked fill |
+| `hover-border` | 1px hover frame (transparent = no frame, e.g. Tonal Light) |
+
+The Modern, Engineering, High Contrast and Tonal palettes derive the hover fill
+and frame from the accent, e.g.
+`"content-hover-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 20 }`.
+Blending instead of lightening/darkening is what keeps a dark theme's hover
+visible: on a near-black `content-bg`, `darken` (reversed to `lighter(108)`)
+produced a 1% step nobody could see, while a 20% accent blend lifts the surface
+by ~20 RGB levels and tints it with the theme accent (the "glow" rim).
+
+!!! tip "Choosing a hover for a custom palette"
+    `content-hover-bg` / `hover-border` blend amounts in the built-in palettes
+    are 10-24% for light surfaces and 18-62% for dark surfaces; High Contrast
+    uses 30%/100%. Keep `content-pressed-bg` one step stronger than
+    `content-hover-bg` so pressed stays distinguishable.
 
 **Recalculation on setter calls:**
 
