@@ -345,6 +345,9 @@ public:
     // Get minimum mode action
     QAction* minimumModeAction() const;
 
+    // Set the minimum mode button's icons (null: the style's standard icon)
+    void setMinimumModeButtonIcon(const QIcon& normalModeIcon, const QIcon& minimumModeIcon);
+
     // Check if tab double click enables minimum mode
     bool isEnableTabDoubleClickToMinimumMode() const;
     // Set tab double click to enable minimum mode
