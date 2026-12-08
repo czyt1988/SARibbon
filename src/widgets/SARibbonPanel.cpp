@@ -480,7 +480,9 @@ void SARibbonPanel::addMenu(QMenu* menu, SARibbonPanelItem::RowProportion rowPro
     if (action->text().isEmpty()) {
         action->setText(menu->title());
     }
-    if (action->objectName().isEmpty()) {
+    // 只在菜单本身有名字时才派生名字：否则所有匿名菜单都会得到同一个
+    // "action."，动作管理器会按重复 key 报警，且这些命令互相覆盖。
+    if (action->objectName().isEmpty() && !menu->objectName().isEmpty()) {
         action->setObjectName("action." + menu->objectName());
     }
     addAction(action, popMode, rowProportion);
@@ -579,8 +581,9 @@ QAction* SARibbonPanel::addWidget(QWidget* w, SARibbonPanelItem::RowProportion r
     });
     action->setIcon(w->windowIcon());
     action->setText(w->windowTitle());
-    // 仅在未设置时填充默认名，与 addMenu 行为对齐，避免覆盖用户显式设置的值
-    if (action->objectName().isEmpty()) {
+    // 仅在未设置时填充默认名，与 addMenu 行为对齐，避免覆盖用户显式设置的值；
+    // 源控件没有名字时保持为空，避免所有匿名控件都得到 "action." 这个重复 key
+    if (action->objectName().isEmpty() && !w->objectName().isEmpty()) {
         action->setObjectName("action." + w->objectName());
     }
     w->setAttribute(Qt::WA_Hover);
