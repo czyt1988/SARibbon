@@ -341,20 +341,20 @@ Rectangle {
     // metrics (core calcGalleryGridCellSize + calcGalleryCellMetrics), exactly
     // like the widgets side — its viewport pops the very same gallery group
     // widgets, so the expanded view is never a downscaled copy. Tall content
-    // scrolls (the widgets viewport is a QScrollArea) and the popup height
-    // refits the space below the gallery on every open (widgets
-    // showMoreDetail parity). Custom sections (widgets viewport addWidget
-    // parity) are host-owned items attached into the slots below the groups.
+    // scrolls (the widgets viewport is a QScrollArea).
+    // Initial width: the host runs the shared core calcGalleryPopupFit with the
+    // published cell size and the window space below the gallery, so many items
+    // widen the popup instead of stacking into one tall column (widgets
+    // SARibbonGalleryViewport::popupGeometry parity). The popup opens below the
+    // gallery, or above it when there is no usable room below.
     // A size grip sits on the bottom-right corner (widgets viewport QSizeGrip
-    // parity): a drag sets an explicit user size that wins over the fitted
-    // defaults until the popup is reopened, and width/height stay clamped to
-    // the window so the grip can never push the popup off-screen.
+    // parity). A drag sets an explicit user size that is REMEMBERED: the next
+    // open keeps it (clamped to the window) instead of snapping back to the
+    // fitted defaults — exactly the widgets behaviour. resetViewportSize()
+    // drops the remembered size and returns to the fitted defaults.
     Popup {
         id: viewport
         objectName: "viewportPopup"
-        y: root.height
-        x: 0
-        width: Math.max(root.width, 300)
         padding: 4
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle {
@@ -362,8 +362,75 @@ Rectangle {
             border.color: RibbonTheme.menuBorder
             radius: 4
         }
+        // window-space top of the gallery (both fitted and remembered paths
+        // read it; the Window.window attached property notifies)
+        function galleryTop() {
+            if (!root) {
+                return 0;
+            }
+            var win = root.Window.window;
+            return win ? root.mapToItem(win.contentItem, 0, 0).y : 0;
+        }
+        // open above only when the room below is unusable and above is larger
+        readonly property bool openAbove: {
+            if (!root) {
+                return false;
+            }
+            var win = root.Window.window;
+            if (!win) {
+                return false;
+            }
+            var topY = viewport.galleryTop();
+            var below = win.height - (topY + root.height);
+            return below < 200 && topY > below;
+        }
+        y: openAbove ? -height : root.height
+        // horizontal fit: LTR sticks to the gallery's left edge, RTL to its
+        // right edge (the popup grows leftward); both shift left when the
+        // fitted width would cross the window's right edge. The binding keeps
+        // working while a grip drag changes the width.
+        function xFit() {
+            if (!root) {
+                return 0;
+            }
+            var win = root.Window.window;
+            if (!win) {
+                return 0;
+            }
+            var rootX = root.mapToItem(win.contentItem, 0, 0).x;
+            var desired = RibbonTheme.rtl ? (root.width - viewport.width) : 0;
+            var maxX = win.width - rootX - viewport.width;
+            return Math.max(-rootX, Math.min(desired, maxX));
+        }
+        x: xFit()
+        // initial width from the shared core fit (host invokable). Reading the
+        // published grid metrics and the group list keeps the binding live when
+        // the inline gallery resizes or its content changes.
+        function widthFit() {
+            if (!root) {
+                return 300;
+            }
+            var minW = Math.max(root.width, 300);
+            if (!root.cppHost) {
+                return minW;
+            }
+            var cellW = root.cppHost.gridSize.width;
+            var groupCount = root.cppHost.groups ? root.cppHost.groups.length : 0;
+            if (cellW <= 1 || groupCount === 0) {
+                return minW;
+            }
+            var win = root.Window.window;
+            if (!win) {
+                return minW;
+            }
+            var below = win.height - (viewport.galleryTop() + root.height) - 8;
+            var budget = viewport.openAbove ? (viewport.galleryTop() - 8) : below;
+            var rec = root.cppHost.recommendedViewportWidth(Math.max(win.width - 8, 300), Math.max(budget, 120));
+            return Math.max(rec, minW);
+        }
+        width: widthFit()
         // the fit expression as a named function so the height binding and
-        // the reopen rewire below share one body
+        // the reopen clamp below share one body
         function heightFit()
         {
             if (!root) {
@@ -374,28 +441,33 @@ Rectangle {
             if (!win) {
                 return Math.min(wanted, 420);
             }
-            var below = win.height - root.mapToItem(win.contentItem, 0, root.height).y - 8;
-            return Math.min(wanted, Math.max(below, 200));
+            var budget = viewport.openAbove ? (viewport.galleryTop() - 8)
+                                            : (win.height - (viewport.galleryTop() + root.height) - 8);
+            return Math.min(wanted, Math.max(budget, 200));
         }
-        // height: content height clamped to the window space below the
-        // gallery. A binding, not an onAboutToShow snapshot: at aboutToShow
-        // the content column has not polished yet (implicitHeight still 0),
-        // while the binding re-fits on every content change; each
-        // re-evaluation takes a fresh mapToItem, and the window height side
-        // is reactive (the Window.window attached property notifies)
+        // height: content height clamped to the chosen side's space. A binding,
+        // not an onAboutToShow snapshot: at aboutToShow the content column has
+        // not polished yet (implicitHeight still 0), while the binding re-fits
+        // on every content change; each re-evaluation takes a fresh mapToItem,
+        // and the window height side is reactive.
         height: heightFit()
-        // reopen restarts from the fitted defaults — a user size is one-shot,
-        // exactly like the widgets viewport (every showMoreDetail sizes from
-        // heightHintForWidth before the grip is dragged)
+        // reopen keeps the remembered user size (clamped to the current
+        // window); the fitted bindings stay in force otherwise. The widgets
+        // viewport behaves the same: popupGeometry reuses userPopupSize().
         onAboutToShow: {
             if (grip.userSized) {
-                grip.userSized = false;
-                // an RTL drag shifted x alongside the width; restore the
-                // gallery-aligned origin before the fitted sizes come back
-                viewport.x = 0;
-                viewport.width = Qt.binding(function() { return Math.max(root.width, 300); });
-                viewport.height = Qt.binding(viewport.heightFit);
+                viewport.width = grip.clampW(viewport.width);
+                viewport.height = grip.clampH(viewport.height);
             }
+        }
+        // drop the remembered size and return to the fitted defaults; the
+        // x/height bindings work again through the shared fit functions
+        function resetViewportSize()
+        {
+            grip.userSized = false;
+            viewport.width = Qt.binding(viewport.widthFit);
+            viewport.height = Qt.binding(viewport.heightFit);
+            viewport.x = Qt.binding(viewport.xFit);
         }
         contentItem: Flickable {
             id: viewportFlick
@@ -425,8 +497,9 @@ Rectangle {
                 id: grip
                 objectName: "viewportGrip"
                 parent: viewportFlick
-                // the user size set by a drag; while true the popup stays at
-                // the explicit width/height and ignores the fitted defaults
+                // the user size set by a drag; while true the popup keeps the
+                // explicit width/height across opens and ignores the fitted
+                // defaults until resetViewportSize()
                 property bool userSized: false
                 readonly property int gripSize: 16
                 // RTL mirrors the grip to the bottom-LEFT corner (widgets
@@ -464,14 +537,12 @@ Rectangle {
                     property real startY: 0
                     property real startW: 0
                     property real startH: 0
-                    property real startVx: 0
                     onPressed: {
                         grip.userSized = true;
                         startX = mouseX;
                         startY = mouseY;
                         startW = viewport.width;
                         startH = viewport.height;
-                        startVx = viewport.x;
                     }
                     onPositionChanged: {
                         if (!pressed) {
@@ -479,15 +550,11 @@ Rectangle {
                         }
                         // one write breaks the width/height bindings for good
                         // (writes from a mouse handler need no event loop), so
-                        // the explicit size wins until the reopen rewires
+                        // the explicit size wins until resetViewportSize();
+                        // the popup x binding follows the width (LTR shifts
+                        // left only when needed, RTL keeps the right edge)
                         var w = grip.clampW(startW + (grip.rtl ? startX - mouseX : mouseX - startX));
                         var h = grip.clampH(startH + mouseY - startY);
-                        // RTL grows leftward: the popup's left edge moves with
-                        // the drag, so x shifts by the same delta (right edge
-                        // stays put)
-                        if (grip.rtl) {
-                            viewport.x = startVx - (w - startW);
-                        }
                         viewport.width = w;
                         viewport.height = h;
                     }
@@ -516,8 +583,14 @@ Rectangle {
                         return Math.max(h, 200);
                     }
                     var win = root.Window.window;
-                    var below = win ? (win.height - root.mapToItem(win.contentItem, 0, root.height).y - 8) : 4096;
-                    return Math.max(200, Math.min(h, Math.max(below, 200)));
+                    if (!win) {
+                        return Math.max(h, 200);
+                    }
+                    // the same side budget heightFit uses, so a remembered
+                    // size can never push the popup past the window edge
+                    var topY = viewport.galleryTop();
+                    var budget = viewport.openAbove ? (topY - 8) : (win.height - (topY + root.height) - 8);
+                    return Math.max(200, Math.min(h, Math.max(budget, 200)));
                 }
                 // the grip glyph: three diagonal dents, widgets QSizeGrip
                 // style (theme colors, no hardcoded palette)

@@ -15,7 +15,8 @@
 #include <QSize>
 #include <QVector>
 
-namespace SARibbonQml {
+namespace SARibbonQml
+{
 
 class RibbonGalleryGroup;
 
@@ -57,7 +58,8 @@ class SA_RIBBON_QML_EXPORT RibbonGallery : public RibbonLayoutItemHost
     Q_PROPERTY(QQmlListProperty< SARibbonQml::RibbonGalleryGroup > groups READ groups NOTIFY groupsChanged)
     // expanded-viewport custom sections (widgets SARibbonGalleryViewport
     // addWidget parity); declared by assignment, not the default property
-    Q_PROPERTY(QQmlListProperty< SARibbonQml::RibbonGalleryViewportWidget > viewportWidgets READ viewportWidgets NOTIFY viewportWidgetsChanged)
+    Q_PROPERTY(QQmlListProperty< SARibbonQml::RibbonGalleryViewportWidget > viewportWidgets READ viewportWidgets NOTIFY
+                   viewportWidgetsChanged)
     Q_PROPERTY(int currentGroupIndex READ currentGroupIndex WRITE setCurrentGroupIndex NOTIFY currentGroupIndexChanged)
     Q_PROPERTY(int stretchFactor READ stretchFactor WRITE setStretchFactor NOTIFY stretchFactorChanged)
     Q_PROPERTY(int displayRow READ displayRow WRITE setDisplayRow NOTIFY displayRowChanged)
@@ -172,6 +174,9 @@ public:
     Q_INVOKABLE void scrollUp();
     Q_INVOKABLE void scrollDown();
 
+    /// Recommended width for the expanded viewport at the given max width and height budget
+    Q_INVOKABLE int recommendedViewportWidth(int maxWidth, int heightBudget) const;
+
     // Activate an entry of the CURRENT group by index (leaf cell click +
     // tests); emits triggered; disabled entries are ignored
     Q_INVOKABLE void activateItem(int index);
@@ -254,15 +259,17 @@ private:
 #else
     using ListIndex = int;
 #endif
-    static void appendGroupCb(QQmlListProperty< SARibbonQml::RibbonGalleryGroup >* prop, SARibbonQml::RibbonGalleryGroup* group);
+    static void appendGroupCb(QQmlListProperty< SARibbonQml::RibbonGalleryGroup >* prop,
+                              SARibbonQml::RibbonGalleryGroup* group);
     static ListIndex groupCountCb(QQmlListProperty< SARibbonQml::RibbonGalleryGroup >* prop);
-    static SARibbonQml::RibbonGalleryGroup* groupAtCb(QQmlListProperty< SARibbonQml::RibbonGalleryGroup >* prop, ListIndex index);
+    static SARibbonQml::RibbonGalleryGroup* groupAtCb(QQmlListProperty< SARibbonQml::RibbonGalleryGroup >* prop,
+                                                      ListIndex index);
     static void clearGroupsCb(QQmlListProperty< SARibbonQml::RibbonGalleryGroup >* prop);
     static void appendViewportWidgetCb(QQmlListProperty< SARibbonQml::RibbonGalleryViewportWidget >* prop,
                                        SARibbonQml::RibbonGalleryViewportWidget* section);
     static ListIndex viewportWidgetCountCb(QQmlListProperty< SARibbonQml::RibbonGalleryViewportWidget >* prop);
-    static SARibbonQml::RibbonGalleryViewportWidget* viewportWidgetAtCb(QQmlListProperty< SARibbonQml::RibbonGalleryViewportWidget >* prop,
-                                                                        ListIndex index);
+    static SARibbonQml::RibbonGalleryViewportWidget*
+    viewportWidgetAtCb(QQmlListProperty< SARibbonQml::RibbonGalleryViewportWidget >* prop, ListIndex index);
     static void clearViewportWidgetsCb(QQmlListProperty< SARibbonQml::RibbonGalleryViewportWidget >* prop);
 
     void updateGridMetrics();
@@ -281,8 +288,8 @@ private:
     // leaf attaches them visually into its popup slots)
     QVector< SARibbonQml::RibbonGalleryViewportWidget* > mViewportWidgets;
     int mCurrentGroupIndex = 0;
-    int mStretchFactor     = 0;  ///< 0 = legacy equal share (contract default)
-    int mDisplayRow        = 1;  ///< widgets DisplayOneRow parity
+    int mStretchFactor     = 0;   ///< 0 = legacy equal share (contract default)
+    int mDisplayRow        = 1;   ///< widgets DisplayOneRow parity
     int mGridMinimumWidth  = 80;  ///< widgets example gridMinimumWidth parity
     int mScrollRow         = 0;
     // widgets SARibbonGalleryGroup::IconWithWordWrapText parity: the leaf has

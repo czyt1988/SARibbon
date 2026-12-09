@@ -9,6 +9,11 @@
 #include <QSizeGrip>
 #include <QActionGroup>
 #include <QScreen>
+#include <QStyle>
+#include <QTimer>
+#include <QSet>
+#include <QScopedValueRollback>
+#include <SARibbonCore/SARibbonCoreUtil.h>
 #include "SARibbonQt5Compat.hpp"
 #include "SARibbonElementManager.h"
 #include "SARibbonUtil.h"
@@ -75,7 +80,7 @@ public:
         mButtonLayout->addWidget(mButtonDown);
         mButtonLayout->addWidget(mButtonMore);
         QBoxLayout::Direction layoutDir = SA::saIsRTL() ? QBoxLayout::LeftToRight : QBoxLayout::RightToLeft;
-        mLayout = new QBoxLayout(layoutDir);
+        mLayout                         = new QBoxLayout(layoutDir);
         mLayout->setSpacing(0);
         mLayout->setContentsMargins(0, 0, 0, 0);
         mLayout->addLayout(mButtonLayout);
@@ -174,6 +179,9 @@ SARibbonGalleryViewport::SARibbonGalleryViewport(QWidget* parent) : QScrollArea(
     m_sizeGrip->setFixedSize(16, 16);
     m_sizeGrip->setCursor(Qt::SizeFDiagCursor);
     m_sizeGrip->raise();  // 保证在最上层
+
+    // QSizeGrip 遵守顶层控件的最小尺寸，避免被拖成不可用的尺寸
+    setMinimumSize(200, 120);
 }
 
 /**
@@ -274,28 +282,446 @@ int SARibbonGalleryViewport::galleryHeight() const
 }
 
 /**
- * @brief 根据宽度计算高度推荐值
- * @param w
- * @return
+ * \if ENGLISH
+ * @brief Natural content height at the given popup width
+ * @param w Popup width (outer window width)
+ * @return Height the vertical layout needs so no group is squeezed
+ * @details Uses the same width the groups will actually receive: frame,
+ *          scroll bar extent and layout margins are subtracted first. Widgets
+ *          without a width-dependent height contribute their size hint; a
+ *          negative height-for-width falls back to the size hint.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 指定弹窗宽度下的自然内容高度
+ * @param w 弹窗宽度（外层窗口宽度）
+ * @return 垂直布局所需的完整高度（保证不压缩任何组）
+ * @details 扣除边框、滚动条与布局边距，使用各组实际得到的宽度计算；没有
+ *          宽度相关高度的控件使用 sizeHint，heightForWidth 返回负值时回退
+ *          到 sizeHint。
+ * \endif
  */
 int SARibbonGalleryViewport::heightHintForWidth(int w) const
 {
-    const QList< QWidget* > cws = m_contentWidget->findChildren< QWidget* >(QString(), Qt::FindDirectChildrenOnly);
-    int h                       = 0;
-    for (QWidget* widget : cws) {
+    const int cw = contentWidthFor(w);
+    int h        = 0;
+    int visible  = 0;
+    for (int i = 0; i < m_layout->count(); ++i) {
+        QWidget* widget = m_layout->itemAt(i)->widget();
+        if (!widget || widget->isHidden()) {
+            continue;
+        }
+        int wh = 0;
         if (widget->hasHeightForWidth()) {
-            h += widget->heightForWidth(w);
+            wh = widget->heightForWidth(cw);
+        }
+        if (wh <= 0) {
+            wh = widget->sizeHint().height();
+        }
+        h += wh;
+        ++visible;
+    }
+    const QMargins mag = m_layout->contentsMargins();
+    // 这里返回的是弹窗(外层)高度：内容布局高度加上滚动区域边框，再留 1px 余量，
+    // 避免因为取整刚好触发滚动条
+    h += mag.top() + mag.bottom() + m_layout->spacing() * qMax(visible - 1, 0);
+    return h + 2 * frameWidth() + 1;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Width the content widget receives inside a popup of the given width
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 指定宽度的弹窗里内容窗口实际得到的宽度
+ * \endif
+ */
+int SARibbonGalleryViewport::contentWidthFor(int popupWidth) const
+{
+    const QMargins mag = m_layout->contentsMargins();
+    // 弹窗可见时以内容窗口的实际宽度为准：滚动条是否出现、边框多宽都已由
+    // QScrollArea 落定，预测值哪怕差 1px 也会在列边界上多出一行
+    if (isVisible() && m_contentWidget && m_contentWidget->width() > 0) {
+        return qMax(m_contentWidget->width() - mag.left() - mag.right(), 1);
+    }
+    // 不可见时按最坏情况预留滚动条宽度：无论滚动条当前是否出现，网格列数与
+    // 内容高度都从同一宽度推导，避免滚动条显隐导致列数在 0/1 之间来回跳动
+    const int w = popupWidth - 2 * frameWidth() - style()->pixelMetric(QStyle::PM_ScrollBarExtent) - mag.left()
+                  - mag.right();
+    return qMax(w, 1);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Recompute every group's grid metrics from the inline gallery height
+ * \param galleryHeight Height of the inline gallery the popup hangs below
+ * @details The popup reuses the inline cell size (same item appearance); the
+ *          stale metrics were the root cause of the popup being sized before
+ *          the groups knew their real height.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 按内联图库高度重新计算所有组的网格度量
+ * @param galleryHeight 弹窗所挂靠的内联图库高度
+ * @details 弹窗沿用内联单元格尺寸（条目外观一致）；此前弹窗在组的度量
+ *          更新之前就被定尺寸，正是内容被压缩的根因。
+ * \endif
+ */
+void SARibbonGalleryViewport::refreshGroupGridMetrics(int galleryHeight)
+{
+    const QList< SARibbonGalleryGroup* > groups = galleryGroupList();
+    for (SARibbonGalleryGroup* group : groups) {
+        group->recalcGridSize(galleryHeight);
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Pin every group to its natural height at the popup width
+ * @param popupWidth Outer popup width
+ * @details QVBoxLayout shrinks widgets to their minimum size when the viewport
+ *          is shorter than the preferred height, which squeezed every group
+ *          into its 70px QListView minimum. Pinning the groups makes the
+ *          content widget taller than the viewport instead, so the scroll area
+ *          scrolls. Custom widgets only get a minimum so user layouts keep
+ *          their expanding behavior.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把每个组固定在其当前弹窗宽度下的自然高度
+ * @param popupWidth 弹窗外层宽度
+ * @details 视口高度小于首选高度时 QVBoxLayout 会把控件压到最小尺寸，所有组
+ *          因此被压成 QListView 的 70px 最小值。固定组高度后内容窗口高于
+ *          视口，滚动区域就会滚动。自定义控件只设最小高度，保留其扩展行为。
+ * \endif
+ */
+void SARibbonGalleryViewport::applyContentMinimums(int popupWidth)
+{
+    if (m_applyingMinimums) {
+        return;
+    }
+    QScopedValueRollback< bool > guard(m_applyingMinimums, true);
+    const int cw = contentWidthFor(popupWidth);
+    int total    = 0;
+    int visible  = 0;
+    for (int i = 0; i < m_layout->count(); ++i) {
+        QWidget* widget = m_layout->itemAt(i)->widget();
+        if (!widget || widget->isHidden()) {
+            continue;
+        }
+        int wh = 0;
+        if (widget->hasHeightForWidth()) {
+            wh = widget->heightForWidth(cw);
+        }
+        if (wh <= 0) {
+            wh = widget->sizeHint().height();
+        }
+        wh = qMax(wh, widget->minimumSizeHint().height());
+        if (qobject_cast< SARibbonGalleryGroup* >(widget)) {
+            // 组的高度必须精确等于自然高度，多出的空间留在底部，不能拉伸
+            widget->setFixedHeight(wh);
         } else {
-            h += widget->sizeHint().height();
+            widget->setMinimumHeight(wh);
+        }
+        total += wh;
+        ++visible;
+    }
+    const QMargins mag = m_layout->contentsMargins();
+    // 内容窗口的最小高度只算布局本身，滚动区域边框由弹窗高度承担
+    total += mag.top() + mag.bottom() + m_layout->spacing() * qMax(visible - 1, 0);
+    m_contentWidget->setMinimumHeight(total);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Smallest popup width that keeps one grid column visible
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 至少能显示一列网格的最小弹窗宽度
+ * \endif
+ */
+int SARibbonGalleryViewport::contentMinimumWidth() const
+{
+    int w = 0;
+    for (int i = 0; i < m_layout->count(); ++i) {
+        QWidget* widget = m_layout->itemAt(i)->widget();
+        if (!widget || widget->isHidden()) {
+            continue;
+        }
+        int ww = widget->minimumSizeHint().width();
+        if (SARibbonGalleryGroup* group = qobject_cast< SARibbonGalleryGroup* >(widget)) {
+            ww = qMax(ww, group->gridSize().width() + 2 * group->frameWidth());
+        }
+        w = qMax(w, ww);
+    }
+    const QMargins mag = m_layout->contentsMargins();
+    return w + mag.left() + mag.right() + 2 * frameWidth() + style()->pixelMetric(QStyle::PM_ScrollBarExtent);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Shrink the popup height to the real content height once the layout settled
+ * @details While the popup is hidden the content width has to be predicted, which
+ *          can reserve one column too few and make the fit taller than needed.
+ *          After show the content widget reports its real width, so this pass
+ *          replaces the prediction with the exact natural height. A remembered
+ *          user size always wins and is left untouched.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 布局稳定后把弹窗高度收拢到真实内容高度
+ * @details 弹窗不可见时内容宽度只能预测，可能少算一列而把高度估大。显示后
+ *          内容窗口给出真实宽度，本函数用精确自然高度替换预测值。记住的
+ *          用户尺寸优先，不会被改动。
+ * \endif
+ */
+void SARibbonGalleryViewport::refitPopupToContent()
+{
+    if (!isVisible() || m_hasUserSize || m_maxPopupHeight <= 0) {
+        return;
+    }
+    refreshGroupGridMetrics(galleryHeight());
+    applyContentMinimums(width());
+    const int natural = heightHintForWidth(width());
+    const int minH    = qMin(120, m_maxPopupHeight);
+    // 只收拢、不放大：显示时的高度已经由“下方/上方可用空间”夹紧过，
+    // 这里若按自然高度长回去，会把翻到上方的弹窗重新顶出锚点
+    const int allowedH = m_lastProgrammaticSize.isValid() ? m_lastProgrammaticSize.height() : height();
+    const int newH     = qBound(minH, qMin(natural, allowedH), allowedH);
+    if (newH != height()) {
+        // 先更新基准尺寸再 resize：resizeEvent 会把与基准不同的尺寸当成用户拖动，
+        // 程序收拢高度不能触发这条判定
+        m_lastProgrammaticSize = QSize(width(), newH);
+        resize(width(), newH);
+    }
+    // 程序行为结束后把基准对齐到最终尺寸，关闭时不会误判成用户调整
+    m_lastProgrammaticSize = size();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Remember the current size when it differs from the last programmatic size
+ * @details Called when the popup hides: a grip drag is the only way the size can
+ *          differ from the size popupGeometry calculated, so this is where a
+ *          user size is captured without racing the show path.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 当前尺寸与最近一次程序计算尺寸不同时记住它
+ * @details 在弹窗隐藏时调用：尺寸只可能通过手柄拖动偏离 popupGeometry 计算
+ *          的结果，因此在这里捕获用户尺寸不会和显示流程竞态。
+ * \endif
+ */
+void SARibbonGalleryViewport::captureUserSizeIfChanged()
+{
+    if (!isVisible()) {
+        return;
+    }
+    if (m_lastProgrammaticSize.isValid() && size() == m_lastProgrammaticSize) {
+        return;
+    }
+    m_userSize    = size();
+    m_hasUserSize = true;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Compute the popup geometry for the given rectangles
+ * @param anchorRect The gallery rectangle in global coordinates
+ * @param ribbonRect The enclosing ribbon bar rectangle in global coordinates
+ * @param availableRect The screen available geometry (task bar excluded)
+ * @return Geometry to apply before show()
+ * @details The width is the narrowest one whose natural content fits the
+ *          available height (core calcGalleryPopupFit), so many items widen the
+ *          popup instead of stacking into a tall squeezed column. Height and
+ *          position are clamped to the screen; below the ribbon is preferred,
+ *          above it is the fallback. A remembered user size wins over the
+ *          fitted size but is still clamped to the screen.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 计算弹窗几何
+ * @param anchorRect 图库在全局坐标下的矩形
+ * @param ribbonRect 所属 RibbonBar 在全局坐标下的矩形
+ * @param availableRect 屏幕可用区域（不含任务栏）
+ * @return show() 之前应设置的几何
+ * @details 宽度取“自然内容能落进可用高度”的最窄值（core
+ *          calcGalleryPopupFit），内容多时弹窗变宽，而不是堆成又高又窄的
+ *          一列。高度与位置夹紧到屏幕内；优先 Ribbon 下方，放不下再翻到
+ *          上方。记住的用户尺寸优先于拟合尺寸，但仍夹紧到屏幕内。
+ * \endif
+ */
+QRect SARibbonGalleryViewport::popupGeometry(const QRect& anchorRect, const QRect& ribbonRect, const QRect& availableRect)
+{
+    refreshGroupGridMetrics(galleryHeight());
+
+    const int edgeMargin = 4;
+    const int minWidth   = qMax(200, contentMinimumWidth());
+    const int maxWidth   = qMax(minWidth, availableRect.width() - 2 * edgeMargin);
+    const int maxHeight  = qMax(120, availableRect.height() - 2 * edgeMargin);
+    const int minHeight  = qMin(120, maxHeight);
+
+    // 垂直可用空间先算：宽度拟合只能使用“下方或上方”中较大的一侧，
+    // 不能按整屏高度选宽度，否则窗口在屏幕下半部时会选出一个放不下的弹窗
+    const int gap        = 2;
+    const int belowY     = ribbonRect.bottom() + 1 + gap;
+    const int belowSpace = availableRect.bottom() + 1 - belowY;
+    const int aboveY     = ribbonRect.top() - gap;
+    const int aboveSpace = aboveY - availableRect.top();
+    const int sideBudget = qMax(minHeight, qMax(belowSpace, aboveSpace) - edgeMargin);
+    const int fitBudget  = qMin(maxHeight, sideBudget);
+
+    const QMargins mag = m_layout->contentsMargins();
+    const int chromeWidth = mag.left() + mag.right() + 2 * frameWidth() + style()->pixelMetric(QStyle::PM_ScrollBarExtent);
+    int chromeHeight          = mag.top() + mag.bottom() + 2 * frameWidth() + 1;
+    const int visibleChildren = [ this ]() {
+        int n = 0;
+        for (int i = 0; i < m_layout->count(); ++i) {
+            QWidget* widget = m_layout->itemAt(i)->widget();
+            if (widget && !widget->isHidden()) {
+                ++n;
+            }
+        }
+        return n;
+    }();
+    chromeHeight += m_layout->spacing() * qMax(visibleChildren - 1, 0);
+
+    QList< SA::GalleryPopupGroupMetrics > metrics;
+    QSet< QLabel* > titleLabels;
+    for (QLabel* label : m_widgetToTitleLabel) {
+        titleLabels.insert(label);
+    }
+    for (int i = 0; i < m_layout->count(); ++i) {
+        QWidget* widget = m_layout->itemAt(i)->widget();
+        if (!widget || widget->isHidden()) {
+            continue;
+        }
+        if (SARibbonGalleryGroup* group = qobject_cast< SARibbonGalleryGroup* >(widget)) {
+            SA::GalleryPopupGroupMetrics m;
+            m.itemCount     = group->model() ? group->model()->rowCount(QModelIndex()) : 0;
+            m.cellWidth     = qMax(group->gridSize().width(), 1);
+            m.cellHeight    = qMax(group->gridSize().height(), 1);
+            m.viewportInset = 2 * group->frameWidth();
+            if (QLabel* title = titleLabel(group)) {
+                m.titleHeight = title->sizeHint().height();
+            }
+            metrics.append(m);
+        } else if (!titleLabels.contains(qobject_cast< QLabel* >(widget))) {
+            // 自定义节不参与列数计算，高度整体计入固定开销；组标题的高度已经
+            // 计入对应 group 的 titleHeight，不能在这里重复加一次
+            chromeHeight += widget->sizeHint().height();
         }
     }
-    QMargins mag = m_layout->contentsMargins();
-    // 最后加上margin
-    h += mag.top();
-    h += mag.bottom();
-    h += frameWidth() * 2;
-    // 再加2是为了留2px余量避免显示滚动条
-    return h + 2;
+
+    int w = 0;
+    int h = 0;
+    if (m_hasUserSize && m_userSize.isValid()) {
+        w = qBound(minWidth, m_userSize.width(), maxWidth);
+        h = qBound(minHeight, m_userSize.height(), maxHeight);
+    } else {
+        // 先按“舒适高度”（可用侧空间的 85%）找宽度：内容能放下时不要顶满，
+        // 更宽更扁的弹窗比又窄又高的一列更好用；舒适预算放不下时才用满可用高度
+        const int comfortHeight = qMax(qMin(240, fitBudget), fitBudget * 85 / 100);
+        SA::GalleryPopupFit fit =
+            SA::calcGalleryPopupFit(metrics, chromeWidth, chromeHeight, minWidth, maxWidth, comfortHeight);
+        if (!fit.fits) {
+            fit = SA::calcGalleryPopupFit(metrics, chromeWidth, chromeHeight, minWidth, maxWidth, fitBudget);
+        }
+        w = fit.width;
+        h = qBound(minHeight, heightHintForWidth(w), maxHeight);
+    }
+
+    // 水平位置：LTR 与图库左缘对齐；RTL 与右缘对齐（弹窗向左展开）
+    int x = SA::saIsRTL() ? (anchorRect.right() + 1 - w) : anchorRect.left();
+    x     = qBound(availableRect.left() + edgeMargin, x, availableRect.right() + 1 - w - edgeMargin);
+
+    // 垂直位置：优先 Ribbon 下方；上方放得下就翻上去；都放不下时用空间大的一侧并滚动
+    int y = belowY;
+    if (h <= belowSpace) {
+        y = belowY;
+    } else if (h <= aboveSpace) {
+        y = aboveY - h;
+    } else if (belowSpace >= aboveSpace) {
+        h = qBound(minHeight, belowSpace - edgeMargin, maxHeight);
+        y = belowY;
+    } else {
+        h = qBound(minHeight, aboveSpace - edgeMargin, maxHeight);
+        y = aboveY - h;
+    }
+    y = qBound(availableRect.top() + edgeMargin, y, availableRect.bottom() + 1 - h - edgeMargin);
+
+    m_maxPopupHeight       = maxHeight;
+    m_lastProgrammaticSize = QSize(w, h);
+    applyContentMinimums(w);
+    return QRect(x, y, w, h);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Remembered popup size, invalid when the user never resized it
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 记住的弹窗尺寸；用户从未调整过大小时为无效 QSize
+ * \endif
+ */
+QSize SARibbonGalleryViewport::userPopupSize() const
+{
+    return m_hasUserSize ? m_userSize : QSize();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Remember a popup size for the following popups
+ * @details Use it to restore a size persisted by the application; the size is
+ *          clamped to the screen on every show.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 记住一个弹窗尺寸供后续弹出使用
+ * @details 应用若要自行持久化尺寸，可在下次显示前调用；每次显示仍会夹紧到
+ *          屏幕内。
+ * \endif
+ */
+void SARibbonGalleryViewport::setUserPopupSize(const QSize& size)
+{
+    if (!size.isValid() || size.width() <= 0 || size.height() <= 0) {
+        clearUserPopupSize();
+        return;
+    }
+    m_userSize    = size;
+    m_hasUserSize = true;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Forget the remembered popup size
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 清除记住的弹窗尺寸
+ * \endif
+ */
+void SARibbonGalleryViewport::clearUserPopupSize()
+{
+    m_userSize    = QSize();
+    m_hasUserSize = false;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Whether a user popup size is remembered
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 是否记住了用户弹窗尺寸
+ * \endif
+ */
+bool SARibbonGalleryViewport::hasUserPopupSize() const
+{
+    return m_hasUserSize;
 }
 
 /**
@@ -344,18 +770,21 @@ void SARibbonGalleryViewport::showEvent(QShowEvent* e)
 {
     QScrollArea::showEvent(e);
     qApp->installEventFilter(this);  // 监听整个应用的所有事件
-    // 弹窗显示时重新计算所有group的grid尺寸，确保尺寸正确
-    const int h                           = galleryHeight();
-    const QList< SARibbonGalleryGroup* > groups = galleryGroupList();
-    for (SARibbonGalleryGroup* group : groups) {
-        group->recalcGridSize(h);
-    }
+    // 弹窗显示时重新计算所有组的网格尺寸，确保内容度量与布局基于同一次结果
+    refreshGroupGridMetrics(galleryHeight());
+    applyContentMinimums(width());
+    // 本次显示采用程序尺寸作为基准；用户拖动手柄造成的偏离在关闭时另记
+    m_lastProgrammaticSize = size();
+    // 内容窗口在本次 show 的布局完成后才拿到真实宽度，下一轮事件循环再收拢高度
+    QTimer::singleShot(0, this, &SARibbonGalleryViewport::refitPopupToContent);
 }
 
 void SARibbonGalleryViewport::hideEvent(QHideEvent* e)
 {
-    QScrollArea::hideEvent(e);
+    // 手柄拖动是尺寸偏离程序计算值的唯一途径，关闭时把用户尺寸记下来
+    captureUserSizeIfChanged();
     qApp->removeEventFilter(this);  // 隐藏后不监听,避免监听太多
+    QScrollArea::hideEvent(e);
 }
 
 /**
@@ -384,6 +813,15 @@ void SARibbonGalleryViewport::resizeEvent(QResizeEvent* e)
     const int y = viewport()->height() - gripSize;
     m_sizeGrip->move(x, y);
     m_sizeGrip->raise();  // 再保险一次
+    // 宽度变化会改变每组列数与自然高度，必须同步固定高度，
+    // 否则用户把弹窗拖窄后 QVBoxLayout 又会把组压扁
+    applyContentMinimums(width());
+    // 可见状态下偏离程序尺寸的唯一来源就是手柄拖动；立刻记住它，
+    // 这样待执行的 refitPopupToContent 不会再覆盖用户刚拖出的尺寸
+    if (isVisible() && m_lastProgrammaticSize.isValid() && size() != m_lastProgrammaticSize) {
+        m_userSize    = size();
+        m_hasUserSize = true;
+    }
 }
 
 //===================================================
@@ -462,6 +900,10 @@ SARibbonGalleryGroup* SARibbonGallery::addGalleryGroup()
 void SARibbonGallery::addGalleryGroup(SARibbonGalleryGroup* group)
 {
     group->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    // 弹窗里的组由外层 QScrollArea 负责滚动，组自身不再出现内部滚动条：
+    // 组被固定为自然高度后内部滚动条只会遮住最后一列/最后一行
+    group->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    group->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     SARibbonGalleryViewport* viewport = ensureGetPopupViewPort();
     viewport->addWidget(group, group->groupTitle());
     connect(group, &QAbstractItemView::clicked, this, &SARibbonGallery::onItemClicked);
@@ -773,53 +1215,24 @@ void SARibbonGallery::showMoreDetail()
         return;
 
     // 下拉锚在整个 Ribbon 下方，不覆盖 Ribbon；下方空间不足时再翻到上方
-    QRect anchor(mapToGlobal(QPoint(0, 0)), size());
-    int ribbonBottom = anchor.bottom();
+    const QRect anchor(mapToGlobal(QPoint(0, 0)), size());
+    QRect ribbonRect  = anchor;
     QWidget* ancestor = this;
     while (ancestor->parentWidget()) {
         ancestor = ancestor->parentWidget();
         if (QByteArray(ancestor->metaObject()->className()).contains("SARibbonBar")) {
-            ribbonBottom = ancestor->mapToGlobal(QPoint(0, ancestor->height())).y();
+            ribbonRect = QRect(ancestor->mapToGlobal(QPoint(0, 0)), ancestor->size());
             break;
         }
     }
-    QPoint start = QPoint(anchor.left(), ribbonBottom + 2);
-    const QScreen* scr = QGuiApplication::screenAt(start);
+    const QScreen* scr = QGuiApplication::screenAt(anchor.center());
     if (!scr)  // 罕见情况：跨屏拖动后原屏幕消失
         scr = QGuiApplication::primaryScreen();
-    const QRect avail = scr->availableGeometry();  // 去掉任务栏/Dock
+    const QRect avail = scr ? scr->availableGeometry() : QRect(0, 0, 1024, 768);
 
-    int w = width();
-    if (d_ptr->mCurrentViewportGroup)
-        w = qMax(w, d_ptr->mCurrentViewportGroup->width());
-    // MATLAB 式下拉按最宽的一组内容展开，而不是跟着 Ribbon 里的小图库宽度
-    if (QWidget* content = d_ptr->mPopupWidget->widget())
-        w = qMax(w, content->sizeHint().width());
-    for (SARibbonGalleryGroup* g : d_ptr->mPopupWidget->galleryGroupList()) {
-        w = qMax(w, g->sizeHint().width());
-    }
-    w += style()->pixelMetric(QStyle::PM_ScrollBarExtent);
-
-    /* ---- 宽度不超过屏幕右边缘 ---- */
-    w = qMin(w, avail.right() - start.x() + 1);
-    w = qMax(w, 1);  // 保险：至少 1 px
-
-    /* ---- 计算期望高度：按完整内容布局算，避免只显示前两组 ---- */
-    // QListView 的默认 sizeHint 是 256x192，会把弹窗顶成半屏高；按实际内容高度算
-    int h = d_ptr->mPopupWidget->heightHintForWidth(w);
-
-    /* ---- 下方放不下时翻到上方 ---- */
-    if (start.y() + h > avail.bottom() + 1) {
-        const int above = anchor.top() - avail.top() - 4;
-        if (above > 120) {
-            h = qMin(h, above);
-            start.setY(anchor.top() - 4 - h);
-        } else {
-            start.setY(qMax(avail.top(), avail.bottom() + 1 - h));
-        }
-    }
-
-    d_ptr->mPopupWidget->setGeometry(start.x(), start.y(), w, h);
+    // 尺寸与位置全部由视口按内容、窗口与屏幕计算；用户拖过手柄时沿用用户尺寸
+    const QRect geo = d_ptr->mPopupWidget->popupGeometry(anchor, ribbonRect, avail);
+    d_ptr->mPopupWidget->setGeometry(geo);
     d_ptr->mPopupWidget->show();
 }
 

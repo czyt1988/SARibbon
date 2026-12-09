@@ -329,6 +329,15 @@ The expanded effect of this gallery is as follows:
 
 ![saribbon-gallery-expand](../../assets/pic/saribbon-gallery-expand.png)
 
+The expanded Gallery viewport lays itself out from the content, the window and the screen: with many items it widens the popup (picking the narrowest width that fits every group within the available screen space) instead of stacking everything into one squeezed column; content that still does not fit gets a vertical scroll bar; when there is not enough room below the ribbon the popup flips above it. A size grip in the bottom-right corner lets the user resize it, and that size is remembered for the following popups (clamped to the screen). To persist the size yourself:
+
+```cpp
+SARibbonGalleryViewport* vp = gallery->getPopupViewPort();
+QSize saved = vp->userPopupSize();        // invalid until the user resizes it
+vp->setUserPopupSize(savedFromSettings);  // restore before the next popup
+vp->clearUserPopupSize();                 // back to the fitted size
+```
+
 ## Context Category
 
 Context Category is a special type of tab page that usually appears only under specific conditions (such as when an object is selected). The most common examples are "Picture Tools" and "Table Tools" in Word, which appear when a picture or table is selected. Such conditionally displayed tabs are called context tabs.
@@ -828,6 +837,11 @@ group->addItem(item3);
 | `galleryGroupList()` | `QList<SARibbonGalleryGroup*>` | Get all GalleryGroups |
 | `galleryHeight()` | int | Get the Gallery height |
 | `heightHintForWidth(int)` | int | Get the recommended height based on width |
+| `popupGeometry(anchor, ribbon, available)` | `QRect` | Compute the popup geometry from the anchor, ribbon and screen rectangles |
+| `userPopupSize()` | `QSize` | Remembered user popup size (invalid when never resized) |
+| `setUserPopupSize(QSize)` | void | Remember a size for the following popups |
+| `clearUserPopupSize()` | void | Forget the remembered size |
+| `hasUserPopupSize()` | bool | Whether a user size is remembered |
 
 ### Code Example
 

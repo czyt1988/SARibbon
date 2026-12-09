@@ -26,6 +26,11 @@ public:
     QList<SARibbonGalleryGroup*> galleryGroupList() const;
     int galleryHeight() const;
     int heightHintForWidth(int w) const;
+    QRect popupGeometry(const QRect& anchorRect, const QRect& ribbonRect, const QRect& availableRect);
+    QSize userPopupSize() const;
+    void setUserPopupSize(const QSize& size);
+    void clearUserPopupSize();
+    bool hasUserPopupSize() const;
 };
 
 class SARibbonGallery : QFrame

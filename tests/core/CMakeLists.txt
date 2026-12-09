@@ -133,3 +133,27 @@ set_target_properties(core_BarRegionsSolver PROPERTIES
     AUTOMOC ON
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
 )
+
+# Gallery popup fitting (3.0): pure core, no widgets dependency. Locks the
+# "narrowest width that fits the height budget" rule shared by widgets/QML.
+add_executable(core_GalleryPopupFit tst_galleryPopupFit.cpp)
+target_link_libraries(core_GalleryPopupFit PRIVATE
+    SARibbonCore
+    Qt${QT_VERSION_MAJOR}::Test
+    Qt${QT_VERSION_MAJOR}::Core
+    Qt${QT_VERSION_MAJOR}::Gui
+)
+if(NOT SARIBBON_BUILD_STATIC_LIBS)
+    add_custom_command(TARGET core_GalleryPopupFit POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:SARibbonCore> $<TARGET_FILE_DIR:core_GalleryPopupFit>
+        COMMENT "Copy SARibbonCore next to core_GalleryPopupFit"
+    )
+endif()
+add_test(NAME core_GalleryPopupFit COMMAND core_GalleryPopupFit)
+set_tests_properties(core_GalleryPopupFit PROPERTIES LABELS core TIMEOUT 120
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+set_target_properties(core_GalleryPopupFit PROPERTIES
+    AUTOMOC ON
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
+)

@@ -207,6 +207,16 @@ public:
     int galleryHeight() const;
     // 根据宽度计算高度推荐值
     int heightHintForWidth(int w) const;
+    // Compute the popup geometry for the given anchor, ribbon bar and screen rectangles
+    QRect popupGeometry(const QRect& anchorRect, const QRect& ribbonRect, const QRect& availableRect);
+    // Remembered popup size set by the user through the size grip (invalid when never resized)
+    QSize userPopupSize() const;
+    // Remember a popup size for the following popups (call clearUserPopupSize to forget it)
+    void setUserPopupSize(const QSize& size);
+    // Forget the remembered popup size
+    void clearUserPopupSize();
+    // Whether a user popup size is remembered
+    bool hasUserPopupSize() const;
 public Q_SLOTS:
     void onTitleChanged(QWidget* w, const QString& title);
 
@@ -221,6 +231,25 @@ private:
     QVBoxLayout* m_layout;                           ///< 内容窗口的布局
     QMap< QWidget*, QLabel* > m_widgetToTitleLabel;  ///< 窗口到标题标签的映射
     QSizeGrip* m_sizeGrip;                           ///< 尺寸调整手柄
+    QSize m_userSize;                                ///< 用户通过手柄记住的弹窗尺寸
+    QSize m_lastProgrammaticSize;                    ///< 最近一次计算出的弹窗尺寸
+    int m_maxPopupHeight { 0 };                      ///< 当前屏幕允许的弹窗最大高度
+    bool m_hasUserSize { false };                    ///< 是否记住了用户尺寸
+    bool m_applyingMinimums { false };               ///< 防止最小高度回灌触发的重入
+
+    // Recompute every group's grid metrics from the inline gallery height
+    void refreshGroupGridMetrics(int galleryHeight);
+    // Pin each group to its natural height at the popup width so the vertical
+    // layout can never squeeze the groups (the scroll area scrolls instead)
+    void applyContentMinimums(int popupWidth);
+    // Width the content widget gets inside a popup of the given width
+    int contentWidthFor(int popupWidth) const;
+    // Smallest popup width that keeps one grid column visible
+    int contentMinimumWidth() const;
+    // Shrink the popup height to the real content height once the layout settled
+    void refitPopupToContent();
+    // Capture the grip size when it differs from the last programmatic size
+    void captureUserSizeIfChanged();
 };
 
 #endif  // SARIBBONGALLERY_H

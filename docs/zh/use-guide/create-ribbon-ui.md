@@ -389,6 +389,15 @@ void MyRibbonMainWindow::buildGalleryExample(){
 
 ![saribbon-gallery-expand](../../assets/pic/saribbon-gallery-expand.png)
 
+弹出的 Gallery 视口会按内容、窗口和屏幕自动排版：内容多时优先加宽弹窗（在屏幕可用范围内找出能放下全部组的最窄宽度），而不是把内容压成一列；仍然放不下时出现纵向滚动条；Ribbon 下方空间不足时会翻到上方显示。弹窗右下角有尺寸手柄，拖动后的尺寸会在本次运行内记住，下次弹出沿用（超出屏幕时自动夹紧）。如需由应用自行持久化尺寸：
+
+```cpp
+SARibbonGalleryViewport* vp = gallery->getPopupViewPort();
+QSize saved = vp->userPopupSize();        // 用户从未调整过时返回无效 QSize
+vp->setUserPopupSize(savedFromSettings);  // 下次弹出前恢复
+vp->clearUserPopupSize();                 // 回到按内容自动计算的尺寸
+```
+
 ## Context Category(上下文标签页)
 
 Context Category 是一种特殊标签页，通常在特定条件下（如选中某个对象）才显示，最常见的就是word中的“图片工具”和“表格工具”，是在选中图片或表格时才出现，这种有条件显示的标签称之为上下文标签
@@ -884,6 +893,11 @@ group->addItem(item3);
 | `galleryGroupList()` | `QList<SARibbonGalleryGroup*>` | 获取所有 GalleryGroup |
 | `galleryHeight()` | int | 获取 Gallery 高度 |
 | `heightHintForWidth(int)` | int | 根据宽度获取推荐高度 |
+| `popupGeometry(anchor, ribbon, available)` | `QRect` | 按锚点、Ribbon 与屏幕可用区域计算弹窗几何 |
+| `userPopupSize()` | `QSize` | 用户记住的弹窗尺寸（从未调整时无效） |
+| `setUserPopupSize(QSize)` | void | 为后续弹出记住一个尺寸 |
+| `clearUserPopupSize()` | void | 清除记住的尺寸 |
+| `hasUserPopupSize()` | bool | 是否记住了用户尺寸 |
 
 ### 代码示例
 

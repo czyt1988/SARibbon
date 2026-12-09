@@ -212,10 +212,9 @@ bool isOperatingSystemInDarkMode()
     // Windows: Read registry AppsUseLightTheme
     // DWORD value 0 = dark mode, 1 = light mode
     // Registry path: HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize
-    QSettings settings(
-        "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-        QSettings::NativeFormat);
-    bool ok = false;
+    QSettings settings("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                       QSettings::NativeFormat);
+    bool ok   = false;
     int value = settings.value("AppsUseLightTheme", 1).toInt(&ok);
     return (ok && value == 0);
 #elif defined(Q_OS_MACOS)
@@ -352,11 +351,8 @@ QSize calcGalleryGridCellSize(int galleryHeight, int displayRow, int gridMinimum
  *          move：三个样式分支、4px 悬停位移预留与单元过矮时的回退均未改动。
  * \endif
  */
-GalleryCellMetrics calcGalleryCellMetrics(int cellWidth,
-                                          int cellHeight,
-                                          int lineSpacing,
-                                          int spacing,
-                                          GalleryCaptionStyle captionStyle)
+GalleryCellMetrics
+calcGalleryCellMetrics(int cellWidth, int cellHeight, int lineSpacing, int spacing, GalleryCaptionStyle captionStyle)
 {
     // 鼠标悬停时图标会有轻微位移，布局过满会超出显示范围，因此预留一点缩放余量
     const int shiftpix = 4;
@@ -364,9 +360,9 @@ GalleryCellMetrics calcGalleryCellMetrics(int cellWidth,
     GalleryCellMetrics m;
     switch (captionStyle) {
     case GalleryCaptionStyle::SingleLine: {
-        m.captionHeight  = lineSpacing;
-        const int iconH  = cellHeight - m.captionHeight - 2 * spacing - shiftpix;
-        m.iconSize       = iconH > 0 ? QSize(iconW, iconH) : QSize(iconW, cellHeight - 2 * spacing - shiftpix);
+        m.captionHeight = lineSpacing;
+        const int iconH = cellHeight - m.captionHeight - 2 * spacing - shiftpix;
+        m.iconSize      = iconH > 0 ? QSize(iconW, iconH) : QSize(iconW, cellHeight - 2 * spacing - shiftpix);
         break;
     }
     case GalleryCaptionStyle::WordWrap: {
@@ -384,6 +380,71 @@ GalleryCellMetrics calcGalleryCellMetrics(int cellWidth,
     }
     }
     return m;
+}
+
+namespace
+{
+/**
+ * \if ENGLISH
+ * @brief Total natural content height of all groups at one grid width
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 指定网格宽度下所有组的自然内容总高度
+ * \endif
+ */
+int galleryPopupContentHeight(const QList< GalleryPopupGroupMetrics >& groups, int gridWidth, int chromeHeight)
+{
+    int h = qMax(chromeHeight, 0);
+    for (const GalleryPopupGroupMetrics& g : groups) {
+        const int cellW = qMax(g.cellWidth, 1);
+        const int cellH = qMax(g.cellHeight, 1);
+        const int count = qMax(g.itemCount, 0);
+        // 组的边框会吃掉横向像素，列数必须按组内 viewport 宽度计算，
+        // 否则 2px 边框就足以让 5 列退化成 4 列、内容多出一整行
+        const int viewW = qMax(gridWidth - qMax(g.viewportInset, 0), 1);
+        const int cols  = qMax(viewW / cellW, 1);
+        const int rows  = (count + cols - 1) / cols;
+        h += qMax(g.titleHeight, 0) + rows * cellH;
+    }
+    return h;
+}
+}
+
+GalleryPopupFit calcGalleryPopupFit(const QList< GalleryPopupGroupMetrics >& groups,
+                                    int chromeWidth,
+                                    int chromeHeight,
+                                    int minWidth,
+                                    int maxWidth,
+                                    int heightBudget)
+{
+    GalleryPopupFit fit;
+    const int lo = qMax(minWidth, 1);
+    const int hi = qMax(maxWidth, lo);
+    // 宽度越大列数越多、总高度单调不增，因此可在 [lo, hi] 上二分最小可容纳宽度
+    auto contentHeightAt = [ &groups, chromeWidth, chromeHeight ](int popupWidth) {
+        return galleryPopupContentHeight(groups, qMax(popupWidth - chromeWidth, 1), chromeHeight);
+    };
+    int chosen = hi;
+    if (contentHeightAt(lo) <= heightBudget) {
+        chosen = lo;
+    } else if (contentHeightAt(hi) <= heightBudget) {
+        int a = lo;
+        int b = hi;
+        while (a < b) {
+            const int mid = a + (b - a) / 2;
+            if (contentHeightAt(mid) <= heightBudget) {
+                b = mid;
+            } else {
+                a = mid + 1;
+            }
+        }
+        chosen = a;
+    }
+    fit.width  = chosen;
+    fit.height = contentHeightAt(chosen);
+    fit.fits   = fit.height <= heightBudget;
+    return fit;
 }
 
 /**
@@ -511,8 +572,8 @@ ColorUnderIconMetrics calcColorUnderIconMetrics(const QSize& iconSlot, const QSi
     if (slotW <= 0 || slotH <= 0) {
         return m;
     }
-    const int colorHeight = colorBandHeight(slotH);
-    const int margin      = ColorToolButtonConstants::COLOR_BLOCK_MARGIN;
+    const int colorHeight    = colorBandHeight(slotH);
+    const int margin         = ColorToolButtonConstants::COLOR_BLOCK_MARGIN;
     const int iconAreaHeight = slotH - colorHeight - margin;
     if (colorHeight <= 0 || iconAreaHeight <= 0) {
         return m;

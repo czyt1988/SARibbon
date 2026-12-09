@@ -2020,11 +2020,11 @@ Item {
  * @details Widgets SARibbonGalleryViewport parity: a QSizeGrip lets the user
  *          resize the popped viewport by dragging its bottom corner. The QML
  *          grip sets an explicit popup size that wins over the fitted
- *          defaults; width and height stay clamped to the window space so a
- *          drag can never push the popup off-screen, and a reopen discards
- *          the user size (widgets showMoreDetail re-fits before every show).
+ *          defaults and is REMEMBERED across opens (clamped to the window
+ *          space); resetViewportSize() returns to the fitted size. Width and
+ *          height stay clamped so a drag can never push the popup off-screen.
  *          RTL mirrors the grip to the bottom-LEFT corner and grows the
- *          popup leftward (the right edge stays put, x shifts).
+ *          popup leftward (the right edge stays put, x follows the width).
  */
 void TestConformanceQml::galleryViewportResizeGrip()
 {
@@ -2143,7 +2143,11 @@ Item {
     };
     auto closeTo = [](qreal v, qreal expected, qreal tol = 3.0) { return qAbs(v - expected) <= tol; };
 
-    const qreal baseW = popupItem->width();   // = max(gallery width, 300) = 500
+    // the fitted width is computed from the published grid metrics; let the
+    // last grid-metrics round settle before taking the baseline (the width is
+    // no longer the constant max(root.width, 300))
+    QTest::qWait(80);
+    const qreal baseW = popupItem->width();   // recommended fitted width
     const qreal baseH = popupItem->height();  // fitted content height
 
     // ---- a down/right drag grows the popup by the drag delta ----
@@ -2171,11 +2175,19 @@ Item {
     drag(-250, 0);
     QVERIFY2(closeTo(popupItem->width(), 300), "the width clamps at the minimum");
 
-    // ---- the user size is one-shot: a reopen returns to the fitted size ----
+    // ---- the user size is REMEMBERED: a reopen keeps it (clamped to the
+    // window), exactly like the widgets viewport reusing userPopupSize() ----
+    const qreal lastUserW = popupObj->property("width").toReal();
+    const qreal lastUserH = popupObj->property("height").toReal();
     QMetaObject::invokeMethod(popupObj, "close");
     QTRY_VERIFY(!popupItem->isVisible());
     QMetaObject::invokeMethod(leaf, "openViewport");
     QTRY_VERIFY(popupItem->isVisible());
+    QTRY_VERIFY(closeTo(popupItem->width(), lastUserW));
+    QTRY_VERIFY(closeTo(popupItem->height(), lastUserH));
+
+    // ---- resetViewportSize() drops the remembered size and refits ----
+    QVERIFY(QMetaObject::invokeMethod(popupObj, "resetViewportSize"));
     QTRY_VERIFY(closeTo(popupItem->width(), baseW));
     QTRY_VERIFY(closeTo(popupItem->height(), baseH));
 

@@ -8,9 +8,11 @@
 #include <QQuickItem>
 #include <QFontMetrics>
 
-namespace SARibbonQml {
+namespace SARibbonQml
+{
 
-namespace {
+namespace
+{
 // widgets parity: SARibbonGallery::setGalleryButtonMaximumWidth default 15
 constexpr int kButtonStripWidth = 15;
 // widgets parity: SARibbonGallery minimum width (addGallery gives it a Large
@@ -53,8 +55,12 @@ QUrl RibbonGallery::leafUrl() const
 
 QQmlListProperty< RibbonGalleryGroup > RibbonGallery::groups()
 {
-    return QQmlListProperty< RibbonGalleryGroup >(this, this, &RibbonGallery::appendGroupCb, &RibbonGallery::groupCountCb,
-                                                  &RibbonGallery::groupAtCb, &RibbonGallery::clearGroupsCb);
+    return QQmlListProperty< RibbonGalleryGroup >(this,
+                                                  this,
+                                                  &RibbonGallery::appendGroupCb,
+                                                  &RibbonGallery::groupCountCb,
+                                                  &RibbonGallery::groupAtCb,
+                                                  &RibbonGallery::clearGroupsCb);
 }
 
 int RibbonGallery::groupCount() const
@@ -94,7 +100,9 @@ void RibbonGallery::clear()
 
 QQmlListProperty< RibbonGalleryViewportWidget > RibbonGallery::viewportWidgets()
 {
-    return QQmlListProperty< RibbonGalleryViewportWidget >(this, this, &RibbonGallery::appendViewportWidgetCb,
+    return QQmlListProperty< RibbonGalleryViewportWidget >(this,
+                                                           this,
+                                                           &RibbonGallery::appendViewportWidgetCb,
                                                            &RibbonGallery::viewportWidgetCountCb,
                                                            &RibbonGallery::viewportWidgetAtCb,
                                                            &RibbonGallery::clearViewportWidgetsCb);
@@ -218,7 +226,7 @@ int RibbonGallery::scrollRow() const
 
 void RibbonGallery::setScrollRow(int row)
 {
-    const int maxRow = qMax(totalRows() - mDisplayRow, 0);
+    const int maxRow  = qMax(totalRows() - mDisplayRow, 0);
     const int clamped = qBound(0, row, maxRow);
     if (mScrollRow == clamped) {
         return;
@@ -324,6 +332,80 @@ int RibbonGallery::gridColumns() const
 int RibbonGallery::totalRows() const
 {
     return mTotalRows;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Recommended width for the expanded viewport at the given max width and height budget
+ * @param maxWidth Available viewport width (window width minus margins)
+ * @param heightBudget Available viewport height (window space below the gallery)
+ * @return Width the leaf should use for the popup
+ * @details Uses the shared core calcGalleryPopupFit with the very cell size the
+ *          inline grid publishes, so the popup opens wide enough for the
+ *          content to fit the available height instead of stacking into a tall
+ *          single column. The 85% comfort cap keeps a content-heavy popup from
+ *          touching the window bottom; when even that cannot fit, the full
+ *          budget is used and the viewport scrolls. Custom sections join the
+ *          fixed height because they do not reflow with the grid width.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 指定最大宽度与高度预算下，展开视口的推荐宽度
+ * @param maxWidth 可用视口宽度（窗口宽度减去边距）
+ * @param heightBudget 可用视口高度（窗口内画廊下方的空间）
+ * @return 叶子应使用的弹窗宽度
+ * @details 用内联网格发布的同一单元格尺寸调用 core 的 calcGalleryPopupFit，
+ *          让弹窗按内容展开到能落进可用高度，而不是堆成又高又窄的一列。
+ *          85% 的舒适上限避免内容多时弹窗顶到窗口底；连舒适上限都放不下时
+ *          才用满预算并滚动。自定义节不随网格宽度回流，按固定高度计入。
+ * \endif
+ */
+int RibbonGallery::recommendedViewportWidth(int maxWidth, int heightBudget) const
+{
+    const int cellW = qMax(mGridSize.width(), 1);
+    const int cellH = qMax(mGridSize.height(), 1);
+    if (maxWidth <= 0 || heightBudget <= 0 || cellW <= 1) {
+        return qMax(maxWidth, 300);
+    }
+
+    const QFontMetrics fm  = RibbonMetrics::instance()->coreMetrics().fontMetrics();
+    const int titleHeight  = fm.lineSpacing() + 2;
+    const int sectionCount = viewportWidgetCount();
+    QList< SA::GalleryPopupGroupMetrics > metrics;
+    metrics.reserve(groupCount());
+    for (int i = 0; i < groupCount(); ++i) {
+        RibbonGalleryGroup* group = groupAt(i);
+        if (!group) {
+            continue;
+        }
+        SA::GalleryPopupGroupMetrics m;
+        m.itemCount   = group->itemCount();
+        m.cellWidth   = cellW;
+        m.cellHeight  = cellH;
+        m.titleHeight = titleHeight;
+        metrics.append(m);
+    }
+
+    // 弹窗 padding 4*2 + border 2；垂直方向再加每组 title 与网格之间的 1px
+    // 间距、组/节之间的 2px 间距，以及自定义节自己的内容高度
+    int chromeWidth  = 10;
+    int chromeHeight = 8 + groupCount() * 1 + qMax(groupCount() + sectionCount - 1, 0) * 2;
+    for (int i = 0; i < sectionCount; ++i) {
+        RibbonGalleryViewportWidget* section = viewportWidgetAt(i);
+        if (!section) {
+            continue;
+        }
+        chromeHeight += titleHeight + qMax(int(section->implicitHeight()), 1);
+    }
+
+    const int minWidth = 300;
+    const int comfort  = qMax(qMin(240, heightBudget), heightBudget * 85 / 100);
+    SA::GalleryPopupFit fit =
+        SA::calcGalleryPopupFit(metrics, chromeWidth, chromeHeight, minWidth, qMax(maxWidth, minWidth), comfort);
+    if (!fit.fits) {
+        fit = SA::calcGalleryPopupFit(metrics, chromeWidth, chromeHeight, minWidth, qMax(maxWidth, minWidth), heightBudget);
+    }
+    return fit.width;
 }
 
 int RibbonGallery::buttonStripWidth() const
@@ -451,9 +533,8 @@ QSize RibbonGallery::sizeHint() const
     // largeHeight); the width hint is the base width — the core panel engine
     // distributes the panel's extra width over expanding items (stretchFactor)
     const SARibbon::Core::SARibbonMetrics& m = RibbonMetrics::instance()->coreMetrics();
-    const int largeH = largeButtonHeightContext() > 0
-                           ? largeButtonHeightContext()
-                           : m.calcCategoryHeight(true, false) - m.panelTitleHeight - 4 - 2;
+    const int largeH                         = largeButtonHeightContext() > 0 ? largeButtonHeightContext()
+                                                                              : m.calcCategoryHeight(true, false) - m.panelTitleHeight - 4 - 2;
     return QSize(kGalleryBaseWidth, qMax(largeH, 22));
 }
 
@@ -511,7 +592,7 @@ void RibbonGallery::appendGroupInternal(RibbonGalleryGroup* group)
         // item list changes alter the row count of the grid AND may bring in
         // items whose selectable flag the host has to watch (re-wiring drops
         // the old connections first, so this cannot double-connect)
-        QObject::connect(group, &RibbonGalleryGroup::itemsChanged, this, [this, group]() {
+        QObject::connect(group, &RibbonGalleryGroup::itemsChanged, this, [ this, group ]() {
             watchGroupItems(group);
             updateGridMetrics();
         });
@@ -546,7 +627,7 @@ void RibbonGallery::clearGroupsCb(QQmlListProperty< RibbonGalleryGroup >* prop)
 
 // ---- viewport widget list property callbacks ----
 void RibbonGallery::appendViewportWidgetCb(QQmlListProperty< RibbonGalleryViewportWidget >* prop,
-                                            RibbonGalleryViewportWidget* section)
+                                           RibbonGalleryViewportWidget* section)
 {
     auto* self = static_cast< RibbonGallery* >(prop->data);
     if (self && section && !self->mViewportWidgets.contains(section)) {
@@ -627,7 +708,7 @@ void RibbonGallery::watchGroupItems(RibbonGalleryGroup* group)
             continue;
         }
         disconnect(item, nullptr, this, nullptr);
-        connect(item, &RibbonGalleryItem::selectableChanged, this, [this]() { validateCurrentItemIndex(); });
+        connect(item, &RibbonGalleryItem::selectableChanged, this, [ this ]() { validateCurrentItemIndex(); });
     }
 }
 
@@ -665,24 +746,24 @@ void RibbonGallery::updateGridMetrics()
     // cell size from the shared core helper (identical to the widgets
     // SARibbonGalleryGroup::recalcGridSize for the same inputs)
     const int bodyH = qMax(int(height()) - 2, 0);
-    mGridSize = SA::calcGalleryGridCellSize(bodyH, mDisplayRow, mGridMinimumWidth, 0);
+    mGridSize       = SA::calcGalleryGridCellSize(bodyH, mDisplayRow, mGridMinimumWidth, 0);
     // icon box + caption band from the same core helper the widgets group uses,
     // so the leaf reserves exactly the band the widgets delegate paints into;
     // only the line-spacing input comes from this side (RibbonMetrics, not a
     // widget's fontMetrics())
-    const QFontMetrics fm = RibbonMetrics::instance()->coreMetrics().fontMetrics();
-    const SA::GalleryCellMetrics cm
-        = SA::calcGalleryCellMetrics(mGridSize.width(), mGridSize.height(), fm.lineSpacing(), kCellSpacing, toCoreCaptionStyle(mCaptionStyle));
+    const QFontMetrics fm           = RibbonMetrics::instance()->coreMetrics().fontMetrics();
+    const SA::GalleryCellMetrics cm = SA::calcGalleryCellMetrics(
+        mGridSize.width(), mGridSize.height(), fm.lineSpacing(), kCellSpacing, toCoreCaptionStyle(mCaptionStyle));
     mCaptionHeight  = cm.captionHeight;
     mCellIconWidth  = cm.iconSize.width();
     mCellIconHeight = cm.iconSize.height();
     // columns: available width minus the scroll strip, at least one column
     const int availW = qMax(int(width()) - kButtonStripWidth - 2, 1);
-    mGridColumns = qMax(availW / qMax(mGridSize.width(), 1), 1);
+    mGridColumns     = qMax(availW / qMax(mGridSize.width(), 1), 1);
     // total rows of the current group
     RibbonGalleryGroup* group = groupAt(mCurrentGroupIndex);
-    const int count = group ? group->itemCount() : 0;
-    mTotalRows = (count + mGridColumns - 1) / mGridColumns;
+    const int count           = group ? group->itemCount() : 0;
+    mTotalRows                = (count + mGridColumns - 1) / mGridColumns;
     // re-clamp the scroll position against the new row count
     setScrollRow(mScrollRow);
     // the item list may have shrunk under the current mark

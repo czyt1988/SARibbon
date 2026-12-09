@@ -99,10 +99,7 @@ bool SA_RIBBON_CORE_EXPORT isEnableSystemDarkModeAutoSwitch();
  *          输入推导出相同单元。
  * \endif
  */
-QSize SA_RIBBON_CORE_EXPORT calcGalleryGridCellSize(int galleryHeight,
-                                                    int displayRow,
-                                                    int gridMinimumWidth,
-                                                    int gridMaximumWidth);
+QSize SA_RIBBON_CORE_EXPORT calcGalleryGridCellSize(int galleryHeight, int displayRow, int gridMinimumWidth, int gridMaximumWidth);
 
 /**
  * \if ENGLISH
@@ -135,7 +132,7 @@ enum class GalleryCaptionStyle
  */
 struct SA_RIBBON_CORE_EXPORT GalleryCellMetrics
 {
-    QSize iconSize;      ///< icon box inside the cell (widgets setIconSize parity)
+    QSize iconSize;           ///< icon box inside the cell (widgets setIconSize parity)
     int captionHeight { 0 };  ///< caption band height reserved at the cell bottom
 };
 
@@ -169,11 +166,79 @@ struct SA_RIBBON_CORE_EXPORT GalleryCellMetrics
  *          回退分支一字未改。
  * \endif
  */
-GalleryCellMetrics SA_RIBBON_CORE_EXPORT calcGalleryCellMetrics(int cellWidth,
-                                                                int cellHeight,
-                                                                int lineSpacing,
-                                                                int spacing,
-                                                                GalleryCaptionStyle captionStyle);
+GalleryCellMetrics SA_RIBBON_CORE_EXPORT
+calcGalleryCellMetrics(int cellWidth, int cellHeight, int lineSpacing, int spacing, GalleryCaptionStyle captionStyle);
+
+/**
+ * \if ENGLISH
+ * @brief Metrics of one gallery group used to fit the expanded viewport
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 用于计算展开视口尺寸的单个画廊组度量
+ * \endif
+ */
+struct SA_RIBBON_CORE_EXPORT GalleryPopupGroupMetrics
+{
+    int itemCount { 0 };      ///< number of entries in the group
+    int cellWidth { 1 };      ///< grid cell width
+    int cellHeight { 1 };     ///< grid cell height
+    int titleHeight { 0 };    ///< caption height shown above the grid
+    int viewportInset { 0 };  ///< horizontal pixels between group width and its grid viewport (frame)
+};
+
+/**
+ * \if ENGLISH
+ * @brief Fitted expanded-viewport geometry
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 展开视口的拟合尺寸
+ * \endif
+ */
+struct SA_RIBBON_CORE_EXPORT GalleryPopupFit
+{
+    int width { 0 };      ///< chosen popup width in pixels
+    int height { 0 };     ///< natural content height at that width
+    bool fits { false };  ///< true when height is within the supplied budget
+};
+
+/**
+ * \if ENGLISH
+ * @brief Choose the narrowest expanded-viewport width whose content fits the height budget
+ * @param groups Per-group metrics; the same popup width is shared by every group
+ * @param chromeWidth Horizontal pixels outside the grid (margins, frame, scroll bar)
+ * @param chromeHeight Vertical pixels outside the group grids (margins, frame, custom sections)
+ * @param minWidth Minimum popup width
+ * @param maxWidth Maximum popup width (usually the available screen width)
+ * @param heightBudget Available popup content height
+ * @return Chosen width, its natural content height and whether the budget was met
+ * @details Walks the smallest width that keeps the total grid height inside the
+ *          budget; when even maxWidth cannot fit, maxWidth is returned with
+ *          fits == false so the caller can scroll. Groups share one width, so
+ *          the per-group column counts come from grid width / cell width.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 选择内容能放进高度预算的最窄展开视口宽度
+ * @param groups 每个画廊组的度量；所有组共享同一个弹窗宽度
+ * @param chromeWidth 网格之外的横向像素（边距、边框、滚动条）
+ * @param chromeHeight 组网格之外的纵向像素（边距、边框、自定义节）
+ * @param minWidth 弹窗最小宽度
+ * @param maxWidth 弹窗最大宽度（通常是屏幕可用宽度）
+ * @param heightBudget 弹窗内容可用的高度
+ * @return 选定的宽度、该宽度下的自然内容高度以及是否满足高度预算
+ * @details 取能让所有网格总高度落进预算的最窄宽度；即使 maxWidth 也放不下时
+ *          返回 maxWidth 且 fits == false，由调用方滚动。所有组共享同一宽度，
+ *          因此每组列数 = 网格宽度 / 单元格宽度。
+ * \endif
+ */
+GalleryPopupFit SA_RIBBON_CORE_EXPORT calcGalleryPopupFit(const QList< GalleryPopupGroupMetrics >& groups,
+                                                          int chromeWidth,
+                                                          int chromeHeight,
+                                                          int minWidth,
+                                                          int maxWidth,
+                                                          int heightBudget);
 
 /**
  * \if ENGLISH
@@ -243,14 +308,14 @@ QList< QColor > SA_RIBBON_CORE_EXPORT colorPaletteShades(const QList< QColor >& 
  */
 namespace ColorToolButtonConstants
 {
-constexpr qreal COLOR_BLOCK_RATIO     = 0.25;  ///< band height as a ratio of the icon slot height
-constexpr int COLOR_BLOCK_MIN_HEIGHT  = 3;     ///< band height lower bound
-constexpr int COLOR_BLOCK_MARGIN      = 1;     ///< gap between the icon box and the band
-constexpr int DEFAULT_COLOR_ICON_SIZE = 32;    ///< side of the generated fill-to-icon swatch
-constexpr int INVALID_COLOR_PEN_WIDTH = 1;     ///< pen width of the invalid-color outline
-constexpr int INVALID_COLOR_LINE_RATIO = 3;    ///< denominator of the invalid-color slash inset
-constexpr int ICON_ONLY_MIN_HINT_EXTRA_WIDTH  = 16;  ///< minimum size hint surplus over the icon box, horizontally
-constexpr int ICON_ONLY_MIN_HINT_EXTRA_HEIGHT = 15;  ///< minimum size hint surplus over the icon box, vertically
+constexpr qreal COLOR_BLOCK_RATIO             = 0.25;  ///< band height as a ratio of the icon slot height
+constexpr int COLOR_BLOCK_MIN_HEIGHT          = 3;     ///< band height lower bound
+constexpr int COLOR_BLOCK_MARGIN              = 1;     ///< gap between the icon box and the band
+constexpr int DEFAULT_COLOR_ICON_SIZE         = 32;    ///< side of the generated fill-to-icon swatch
+constexpr int INVALID_COLOR_PEN_WIDTH         = 1;     ///< pen width of the invalid-color outline
+constexpr int INVALID_COLOR_LINE_RATIO        = 3;     ///< denominator of the invalid-color slash inset
+constexpr int ICON_ONLY_MIN_HINT_EXTRA_WIDTH  = 16;    ///< minimum size hint surplus over the icon box, horizontally
+constexpr int ICON_ONLY_MIN_HINT_EXTRA_HEIGHT = 15;    ///< minimum size hint surplus over the icon box, vertically
 }
 
 /**
