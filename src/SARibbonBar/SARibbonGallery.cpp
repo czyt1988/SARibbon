@@ -585,12 +585,11 @@ void SARibbonGalleryViewport::updatePopupBackground()
  * @param anchorRect The gallery rectangle in global coordinates
  * @param availableRect The screen available geometry (task bar excluded)
  * @return Geometry to apply before show()
- * @details The popup keeps the inline gallery's width and left edge (the
- *          WPS-style dropdown), and gets the natural content height clamped to
- *          the room below the gallery. Content that still does not fit scrolls;
- *          when the room below is too small the popup flips above the gallery.
- *          A remembered user size wins over the defaults but is still clamped
- *          to the screen.
+ * @details The popup keeps the inline gallery's width and left edge, and its top
+ *          edge is flush with the gallery's top edge (it expands downward over
+ *          the gallery). The height is the natural content height clamped to the
+ *          screen bottom; content that still does not fit scrolls. A remembered
+ *          user size wins over the defaults but is still clamped to the screen.
  * \endif
  *
  * \if CHINESE
@@ -598,9 +597,9 @@ void SARibbonGalleryViewport::updatePopupBackground()
  * @param anchorRect 图库在全局坐标下的矩形
  * @param availableRect 屏幕可用区域（不含任务栏）
  * @return show() 之前应设置的几何
- * @details 弹窗默认与内联 Gallery 等宽且左缘对齐（WPS 式下拉），高度取内容
- *          自然高度并夹到图库下方的可用空间；仍放不下时滚动，下方空间太小
- *          时翻到图库上方。记住的用户尺寸优先于默认值，但仍夹紧到屏幕内。
+ * @details 弹窗与内联 Gallery 等宽、左缘对齐，且顶边紧贴 Gallery 上缘（向下
+ *          展开并覆盖 Gallery）。高度取内容自然高度并夹到屏幕底边；仍放不下
+ *          时滚动。记住的用户尺寸优先于默认值，但仍夹紧到屏幕内。
  * \endif
  */
 QRect SARibbonGalleryViewport::popupGeometry(const QRect& anchorRect, const QRect& availableRect)
@@ -628,33 +627,17 @@ QRect SARibbonGalleryViewport::popupGeometry(const QRect& anchorRect, const QRec
     const int maxX = qMax(minX, availableRect.right() + 1 - w - edgeMargin);
     x              = qBound(minX, x, maxX);
 
-    // 垂直：紧贴图库下缘；下方放不下再翻到图库上方；都放不下时用空间大的一侧并滚动
-    const int gap        = 2;
-    const int belowY     = anchorRect.bottom() + 1 + gap;
-    const int belowSpace = availableRect.bottom() + 1 - belowY;
-    const int aboveY     = anchorRect.top() - gap;
-    const int aboveSpace = aboveY - availableRect.top();
-    int y                = belowY;
-    if (h <= belowSpace) {
-        y = belowY;
-    } else if (h <= aboveSpace) {
-        y = aboveY - h;
-    } else if (belowSpace >= aboveSpace) {
-        h = qBound(minHeight, belowSpace - edgeMargin, maxHeight);
-        y = belowY;
-    } else {
-        h = qBound(minHeight, aboveSpace - edgeMargin, maxHeight);
-        y = aboveY - h;
-    }
-    h              = qMin(h, maxHeight);
-    const int minY = availableRect.top() + edgeMargin;
-    const int maxY = qMax(minY, availableRect.bottom() + 1 - h - edgeMargin);
-    y              = qBound(minY, y, maxY);
+    // 垂直：弹窗顶边紧贴图库上缘，向下展开并覆盖图库；高度夹到屏幕底边，
+    // 放不下时由外层滚动区域滚动
+    const int topY = qBound(availableRect.top() + edgeMargin, anchorRect.top(), availableRect.bottom() + 1 - edgeMargin);
+    const int heightBelowTop = qMax(1, availableRect.bottom() + 1 - topY - edgeMargin);
+    h                        = qMin(h, heightBelowTop);
+    h                        = qMax(h, qMin(minHeight, heightBelowTop));
 
-    m_maxPopupHeight       = maxHeight;
+    m_maxPopupHeight       = heightBelowTop;
     m_lastProgrammaticSize = QSize(w, h);
     applyContentMinimums(w);
-    return QRect(x, y, w, h);
+    return QRect(x, topY, w, h);
 }
 
 /**
