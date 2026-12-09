@@ -207,8 +207,8 @@ public:
     int galleryHeight() const;
     // 根据宽度计算高度推荐值
     int heightHintForWidth(int w) const;
-    // Compute the popup geometry for the given anchor, ribbon bar and screen rectangles
-    QRect popupGeometry(const QRect& anchorRect, const QRect& ribbonRect, const QRect& availableRect);
+    // Compute the popup geometry for the given anchor and screen rectangles
+    QRect popupGeometry(const QRect& anchorRect, const QRect& availableRect);
     // Remembered popup size set by the user through the size grip (invalid when never resized)
     QSize userPopupSize() const;
     // Remember a popup size for the following popups (call clearUserPopupSize to forget it)
@@ -244,12 +244,12 @@ private:
     void applyContentMinimums(int popupWidth);
     // Width the content widget gets inside a popup of the given width
     int contentWidthFor(int popupWidth) const;
-    // Smallest popup width that keeps one grid column visible
-    int contentMinimumWidth() const;
     // Shrink the popup height to the real content height once the layout settled
     void refitPopupToContent();
     // Capture the grip size when it differs from the last programmatic size
     void captureUserSizeIfChanged();
+    // Paint the popup on the theme's input surface (white for light themes)
+    void updatePopupBackground();
 };
 
 #endif  // SARIBBONGALLERY_H
