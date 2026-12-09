@@ -2,6 +2,8 @@
 
 ## 2026-12-07 -> 未发布（分支 dev-2.0）
 
+- 修复：Gallery 弹出视口的布局与尺寸——初始尺寸按内容、窗口和屏幕计算，内容多时优先加宽而不是把各组压成一列（此前按过期网格度量定尺寸，`QVBoxLayout` 会把每个组压到 `QListView` 的 70px 最小高度）；仍然放不下时由外层滚动区域滚动，Ribbon 下方空间不足时翻到上方；右下角手柄拖出的尺寸在本次运行内记住并在下次弹出沿用（超出屏幕自动夹紧）；新增 `SARibbonGalleryViewport::userPopupSize()` / `setUserPopupSize()` / `clearUserPopupSize()` / `hasUserPopupSize()`，应用可据此自行持久化尺寸；
+
 - 修复：可扩展面板（`SARibbonPanel::setExpanding()`，`addGallery()` 传入 `expanding=true` 时自动开启）会把 category 的剩余宽度整块吃掉，即使面板内容自身有宽度上限（例如 `SARibbonGallery::setMaximumWidth()`）。超出内容上限的宽度只能在面板内部变成空白，表现为「图库没多宽，面板却一直拉到窗口右边」。现在 `SARibbonCategoryLayout` 按面板内容实际还能吸收的宽度截断拉伸量：新增 `SARibbonPanelLayout::maximumExpandedWidth()` 与转发的 `SARibbonPanel::maximumExpandedWidth()`，按列统计「可扩展 item 的 `maximumWidth` 上限」，内容不受限（默认 `QWidget::maximumWidth()`）时返回 0、保持原有「吃满剩余宽度」的行为。该修复原始提交基于 v2.9.9（分支 `fix/expanding-panel-max-width`），本次回合到 2.10.x 维护线。
 - 测试：新增 `SARibbonExpandingPanelWidthTest`（限宽画廊时面板不被过度拉伸且 ≥ 画廊宽度；画廊不限宽时面板仍吃满 category）。
 
