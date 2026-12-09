@@ -6,38 +6,569 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>800</width>
-    <height>600</height>
+    <width>1280</width>
+    <height>720</height>
    </rect>
   </property>
   <property name="windowTitle">
-   <string>MainWindow</string>
+   <string>SARibbon UI Form Demo</string>
   </property>
-  <widget class="QWidget" name="centralwidget"/>
-  <widget class="QMenuBar" name="menubar">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>800</width>
-     <height>21</height>
-    </rect>
-   </property>
+  <property name="windowIcon">
+   <iconset resource="resource.qrc">
+    <normaloff>:/uiform/icon/about.svg</normaloff>:/uiform/icon/about.svg</iconset>
+  </property>
+  <widget class="QWidget" name="centralWidget">
+   <layout class="QVBoxLayout" name="centralLayout">
+    <property name="spacing">
+     <number>0</number>
+    </property>
+    <property name="leftMargin">
+     <number>6</number>
+    </property>
+    <property name="topMargin">
+     <number>6</number>
+    </property>
+    <property name="rightMargin">
+     <number>6</number>
+    </property>
+    <property name="bottomMargin">
+     <number>6</number>
+    </property>
+    <item>
+     <widget class="SARibbonBar" name="ribbonBar">
+      <property name="geometry">
+       <rect>
+        <x>0</x>
+        <y>0</y>
+        <width>1264</width>
+        <height>160</height>
+       </rect>
+      </property>
+      <widget class="SARibbonCategory" name="categoryHome">
+       <property name="geometry">
+        <rect>
+         <x>0</x>
+         <y>0</y>
+         <width>1240</width>
+         <height>130</height>
+        </rect>
+       </property>
+       <property name="windowTitle">
+        <string>Home</string>
+       </property>
+       <widget class="SARibbonPanel" name="panelFile">
+        <property name="geometry">
+         <rect>
+          <x>0</x>
+          <y>0</y>
+          <width>280</width>
+          <height>120</height>
+         </rect>
+        </property>
+       </widget>
+       <widget class="SARibbonPanel" name="panelClipboard">
+        <property name="geometry">
+         <rect>
+          <x>290</x>
+          <y>0</y>
+          <width>200</width>
+          <height>120</height>
+         </rect>
+        </property>
+       </widget>
+       <widget class="SARibbonPanel" name="panelFont">
+        <property name="geometry">
+         <rect>
+          <x>500</x>
+          <y>0</y>
+          <width>250</width>
+          <height>120</height>
+         </rect>
+        </property>
+        <widget class="QComboBox" name="comboFontFamily">
+         <property name="geometry">
+          <rect>
+           <x>10</x>
+           <y>14</y>
+           <width>140</width>
+           <height>24</height>
+          </rect>
+         </property>
+         <property name="editable">
+          <bool>true</bool>
+         </property>
+         <item>
+          <property name="text">
+           <string>Segoe UI</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Calibri</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Arial</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Times New Roman</string>
+          </property>
+         </item>
+        </widget>
+        <widget class="QSpinBox" name="spinFontSize">
+         <property name="geometry">
+          <rect>
+           <x>160</x>
+           <y>14</y>
+           <width>70</width>
+           <height>24</height>
+          </rect>
+         </property>
+         <property name="minimum">
+          <number>6</number>
+         </property>
+         <property name="maximum">
+          <number>96</number>
+         </property>
+         <property name="value">
+          <number>11</number>
+         </property>
+        </widget>
+       </widget>
+       <widget class="SARibbonPanel" name="panelParagraph">
+        <property name="geometry">
+         <rect>
+          <x>760</x>
+          <y>0</y>
+          <width>190</width>
+          <height>120</height>
+         </rect>
+        </property>
+       </widget>
+       <widget class="SARibbonPanel" name="panelGallery">
+        <property name="geometry">
+         <rect>
+          <x>960</x>
+          <y>0</y>
+          <width>128</width>
+          <height>120</height>
+         </rect>
+        </property>
+       </widget>
+       <widget class="SARibbonPanel" name="panelHelp">
+        <property name="geometry">
+         <rect>
+          <x>1100</x>
+          <y>0</y>
+          <width>120</width>
+          <height>120</height>
+         </rect>
+        </property>
+       </widget>
+      </widget>
+      <widget class="SARibbonCategory" name="categoryInsert">
+       <property name="geometry">
+        <rect>
+         <x>0</x>
+         <y>0</y>
+         <width>420</width>
+         <height>130</height>
+        </rect>
+       </property>
+       <property name="windowTitle">
+        <string>Insert</string>
+       </property>
+       <widget class="SARibbonPanel" name="panelTable">
+        <property name="geometry">
+         <rect>
+          <x>0</x>
+          <y>0</y>
+          <width>220</width>
+          <height>120</height>
+         </rect>
+        </property>
+       </widget>
+       <widget class="SARibbonPanel" name="panelInsertObjects">
+        <property name="geometry">
+         <rect>
+          <x>230</x>
+          <y>0</y>
+          <width>320</width>
+          <height>120</height>
+         </rect>
+        </property>
+       </widget>
+      </widget>
+     </widget>
+    </item>
+    <item>
+     <widget class="QTabWidget" name="tabWidget">
+      <property name="currentIndex">
+       <number>0</number>
+      </property>
+      <widget class="QWidget" name="pageDocument">
+       <attribute name="title">
+        <string>Document</string>
+       </attribute>
+       <layout class="QVBoxLayout" name="documentLayout">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QTextEdit" name="textEdit"/>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="pageHelp">
+       <attribute name="title">
+        <string>How to edit this form</string>
+       </attribute>
+       <layout class="QVBoxLayout" name="helpLayout">
+        <item>
+         <widget class="QLabel" name="helpLabel">
+          <property name="textFormat">
+           <enum>Qt::RichText</enum>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignLeft|Qt::AlignTop</set>
+          </property>
+          <property name="text">
+           <string>&lt;h3&gt;Editing this example in Qt Designer&lt;/h3&gt;
+&lt;p&gt;This window is a normal &lt;b&gt;MainWindow.ui&lt;/b&gt; form, so every ribbon element below can be edited visually:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;b&gt;Ribbon bar&lt;/b&gt;: &lt;i&gt;ribbonBar&lt;/i&gt; is a promoted &lt;b&gt;SARibbonBar&lt;/b&gt; (header &lt;code&gt;SARibbonBar.h&lt;/code&gt;, base class QWidget). It is laid out at the top of the central widget so the form previews like the running window; &lt;code&gt;setRibbonBar()&lt;/code&gt; then moves it into the QMainWindow menu slot.&lt;/li&gt;
+&lt;li&gt;&lt;b&gt;Categories&lt;/b&gt;: &lt;i&gt;categoryHome&lt;/i&gt; and &lt;i&gt;categoryInsert&lt;/i&gt; are promoted &lt;b&gt;SARibbonCategory&lt;/b&gt; children of the ribbon bar. Add another promoted widget to the ribbon bar to get a new tab.&lt;/li&gt;
+&lt;li&gt;&lt;b&gt;Panels&lt;/b&gt;: &lt;i&gt;panelFile&lt;/i&gt;, &lt;i&gt;panelClipboard&lt;/i&gt;, &lt;i&gt;panelFont&lt;/i&gt;, &lt;i&gt;panelParagraph&lt;/i&gt;, &lt;i&gt;panelGallery&lt;/i&gt;, &lt;i&gt;panelHelp&lt;/i&gt;, &lt;i&gt;panelTable&lt;/i&gt; and &lt;i&gt;panelInsertObjects&lt;/i&gt; are promoted &lt;b&gt;SARibbonPanel&lt;/b&gt; children of the categories.&lt;/li&gt;
+&lt;li&gt;&lt;b&gt;Actions&lt;/b&gt;: every command lives in the action editor of this form (New, Save, Bold, Insert Table, ...) with its icon, shortcut and checkable flag.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;What the form cannot express is the &lt;b&gt;placement&lt;/b&gt; of an action inside a panel (large / medium / small) and the panel title. Those are applied in &lt;i&gt;MainWindow.cpp&lt;/i&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;ribbonBar()-&amp;gt;addCategoryPage(ui-&amp;gt;categoryHome)&lt;/code&gt; registers a category declared in the form.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;ui-&amp;gt;panelClipboard-&amp;gt;setPanelName(...)&lt;/code&gt; gives a panel its visible title.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;ui-&amp;gt;panelClipboard-&amp;gt;addLargeAction(ui-&amp;gt;actionPaste)&lt;/code&gt; places a form action; &lt;code&gt;addMediumAction&lt;/code&gt; / &lt;code&gt;addSmallAction&lt;/code&gt; do the same at other sizes.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;addSmallWidget&lt;/code&gt; embeds the font family combo box and the font size spin box declared in &lt;i&gt;panelFont&lt;/i&gt;.&lt;/li&gt;
+&lt;li&gt;The gallery in &lt;i&gt;panelGallery&lt;/i&gt; is built in code because its items are generated, not designed.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Because custom widgets are promoted in the form, &lt;i&gt;uic&lt;/i&gt; needs the three headers listed in the &lt;b&gt;customwidgets&lt;/b&gt; block: &lt;code&gt;SARibbonBar.h&lt;/code&gt;, &lt;code&gt;SARibbonCategory.h&lt;/code&gt; and &lt;code&gt;SARibbonPanel.h&lt;/code&gt;.&lt;/p&gt;</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+   </layout>
   </widget>
-  <widget class="QStatusBar" name="statusbar"/>
-  <action name="actionFile">
+  <widget class="QStatusBar" name="statusBar"/>
+  <action name="actionNew">
    <property name="icon">
     <iconset resource="resource.qrc">
-     <normaloff>:/uiform/folder-checkmark.svg</normaloff>:/uiform/folder-checkmark.svg</iconset>
+     <normaloff>:/uiform/icon/new.svg</normaloff>:/uiform/icon/new.svg</iconset>
    </property>
    <property name="text">
-    <string>File</string>
+    <string>New</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+N</string>
+   </property>
+  </action>
+  <action name="actionOpen">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/open.svg</normaloff>:/uiform/icon/open.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Open</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+O</string>
+   </property>
+  </action>
+  <action name="actionSave">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/save.svg</normaloff>:/uiform/icon/save.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Save</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+S</string>
+   </property>
+  </action>
+  <action name="actionSaveAs">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/save-as.svg</normaloff>:/uiform/icon/save-as.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Save As</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+S</string>
+   </property>
+  </action>
+  <action name="actionPrint">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/print.svg</normaloff>:/uiform/icon/print.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Print</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+P</string>
+   </property>
+  </action>
+  <action name="actionCut">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/cut.svg</normaloff>:/uiform/icon/cut.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Cut</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+X</string>
+   </property>
+  </action>
+  <action name="actionCopy">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/copy.svg</normaloff>:/uiform/icon/copy.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Copy</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+C</string>
+   </property>
+  </action>
+  <action name="actionPaste">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/paste.svg</normaloff>:/uiform/icon/paste.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Paste</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+V</string>
+   </property>
+  </action>
+  <action name="actionFormatPainter">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/format-painter.svg</normaloff>:/uiform/icon/format-painter.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Format Painter</string>
+   </property>
+   <property name="toolTip">
+    <string>Copy the formatting of the selection (checkable action)</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionBold">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/bold.svg</normaloff>:/uiform/icon/bold.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Bold</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+B</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionItalic">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/italic.svg</normaloff>:/uiform/icon/italic.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Italic</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+I</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionUnderline">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/underline.svg</normaloff>:/uiform/icon/underline.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Underline</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+U</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionAlignLeft">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/align-left.svg</normaloff>:/uiform/icon/align-left.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Align Left</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionAlignCenter">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/align-center.svg</normaloff>:/uiform/icon/align-center.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Align Center</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionAlignRight">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/align-right.svg</normaloff>:/uiform/icon/align-right.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Align Right</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionBulletList">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/bullet-list.svg</normaloff>:/uiform/icon/bullet-list.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Bullet List</string>
+   </property>
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+  </action>
+  <action name="actionInsertTable">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/insert-table.svg</normaloff>:/uiform/icon/insert-table.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Insert Table</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+T</string>
+   </property>
+  </action>
+  <action name="actionMergeCells">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/merge-cells.svg</normaloff>:/uiform/icon/merge-cells.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Merge Cells</string>
+   </property>
+  </action>
+  <action name="actionInsertRow">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/insert-row.svg</normaloff>:/uiform/icon/insert-row.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Insert Row</string>
+   </property>
+  </action>
+  <action name="actionInsertPicture">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/insert-picture.svg</normaloff>:/uiform/icon/insert-picture.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Insert Picture</string>
+   </property>
+  </action>
+  <action name="actionInsertChart">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/insert-chart.svg</normaloff>:/uiform/icon/insert-chart.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Insert Chart</string>
+   </property>
+  </action>
+  <action name="actionInsertLink">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/insert-link.svg</normaloff>:/uiform/icon/insert-link.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Insert Link</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+K</string>
+   </property>
+  </action>
+  <action name="actionAbout">
+   <property name="icon">
+    <iconset resource="resource.qrc">
+     <normaloff>:/uiform/icon/about.svg</normaloff>:/uiform/icon/about.svg</iconset>
+   </property>
+   <property name="text">
+    <string>About</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>SARibbonBar</class>
+   <extends>QWidget</extends>
+   <header>SARibbonBar.h</header>
+  </customwidget>
+  <customwidget>
+   <class>SARibbonCategory</class>
+   <extends>QWidget</extends>
+   <header>SARibbonCategory.h</header>
+  </customwidget>
+  <customwidget>
+   <class>SARibbonPanel</class>
+   <extends>QWidget</extends>
+   <header>SARibbonPanel.h</header>
+  </customwidget>
+ </customwidgets>
  <resources>
   <include location="resource.qrc"/>
  </resources>

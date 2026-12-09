@@ -34,12 +34,14 @@ else()
     if(ANDROID)
         add_library(uiform SHARED
             ${PROJECT_SOURCES}
+            resource.qrc
         )
 # Define properties for Android with Qt 5 after find_package() calls as:
 #    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
     else()
         add_executable(uiform
             ${PROJECT_SOURCES}
+            resource.qrc
         )
     endif()
 endif()
@@ -66,6 +68,8 @@ set_target_properties(uiform PROPERTIES
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
+    DEBUG_POSTFIX ${CMAKE_DEBUG_POSTFIX}
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
 include(GNUInstallDirs)

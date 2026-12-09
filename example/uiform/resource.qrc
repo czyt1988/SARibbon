@@ -1,5 +1,35 @@
 <RCC>
     <qresource prefix="/uiform">
-        <file>folder-checkmark.svg</file>
+        <file>icon/new.svg</file>
+        <file>icon/open.svg</file>
+        <file>icon/save.svg</file>
+        <file>icon/save-as.svg</file>
+        <file>icon/print.svg</file>
+        <file>icon/cut.svg</file>
+        <file>icon/copy.svg</file>
+        <file>icon/paste.svg</file>
+        <file>icon/format-painter.svg</file>
+        <file>icon/bold.svg</file>
+        <file>icon/italic.svg</file>
+        <file>icon/underline.svg</file>
+        <file>icon/align-left.svg</file>
+        <file>icon/align-center.svg</file>
+        <file>icon/align-right.svg</file>
+        <file>icon/bullet-list.svg</file>
+        <file>icon/insert-table.svg</file>
+        <file>icon/merge-cells.svg</file>
+        <file>icon/insert-row.svg</file>
+        <file>icon/insert-picture.svg</file>
+        <file>icon/insert-chart.svg</file>
+        <file>icon/insert-link.svg</file>
+        <file>icon/about.svg</file>
+        <file>icon/gallery-item1.svg</file>
+        <file>icon/gallery-item2.svg</file>
+        <file>icon/gallery-item3.svg</file>
+        <file>icon/gallery-item4.svg</file>
+        <file>icon/gallery-item5.svg</file>
+        <file>icon/gallery-item6.svg</file>
+        <file>icon/gallery-item7.svg</file>
+        <file>icon/gallery-item8.svg</file>
     </qresource>
 </RCC>
