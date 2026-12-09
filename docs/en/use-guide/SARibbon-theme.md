@@ -6,6 +6,29 @@
 - ✅ **Fully custom themes**: write any style with QSS, see [Design Your Own Theme](./design-your-theme.md)
 - ✅ **JSON palette configuration**: customize colors via palette JSON files without editing QSS, see [JSON Theme Configuration Guide](./json-theme-config.md)
 
+## Theme Overview
+
+The image below is generated in one command by `MainWindowExample`: the window is created once and
+only the theme is switched, so every row shares the exact same geometry and differs only by theme
+(title row + tabs + panel area):
+
+![SARibbon theme overview](../../assets/screenshot/theme-gallery.png)
+
+Regenerate it with:
+
+```powershell
+.\scripts\capture-theme-gallery.ps1
+# output: docs/assets/screenshot/theme-gallery.png
+```
+
+The script locates (or builds) `MainWindowExample` and calls its `--capture-themes` mode, which
+stacks all 10 built-in themes into one PNG (grouped by the example's family table: Classic,
+Office 2013, Office 2016, Office 2021, Dark). You can also run it directly:
+
+```powershell
+build\bin\Release\MainWindowExample.exe --capture-themes out\themes.png --capture-width 1600
+```
+
 ## Theme Switching Flow
 
 ```mermaid

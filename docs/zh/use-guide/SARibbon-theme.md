@@ -39,6 +39,25 @@ enum class SARibbonTheme
 !!! info "默认主题"
     `SARibbonTheme::RibbonThemeOffice2021Blue` 是 SARibbon 的默认主题，在 `SARibbonMainWindow` 和 `SARibbonWidget` 的 PrivateData 初始化器中显式设置。
 
+## 主题总览
+
+下图由 `MainWindowExample` 一键生成：窗口只创建一次，仅切换主题，因此每行的几何完全一致，差异只来自主题本身（标题栏 + 标签栏 + 面板区）：
+
+![SARibbon主题总览](../../assets/screenshot/theme-gallery.png)
+
+重新生成：
+
+```powershell
+.\scripts\capture-theme-gallery.ps1
+# 输出：docs/assets/screenshot/theme-gallery.png
+```
+
+脚本会自动定位（或构建）`MainWindowExample`，调用其 `--capture-themes` 模式把全部 10 套内置主题纵向排布成一张 PNG（按示例里的家族表分组：Classic、Office 2013、Office 2016、Office 2021、Dark）。也可直接运行：
+
+```powershell
+build\bin\Release\MainWindowExample.exe --capture-themes out\themes.png --capture-width 1600
+```
+
     当操作系统处于暗色模式（Dark Mode）且当前主题为 `RibbonThemeOffice2021Blue` 时，SARibbon 会自动切换至 `RibbonThemeDark`。检测在构造函数中完成，主题的兜底重应用通过 `QTimer::singleShot(0)` 延迟到事件循环启动后执行，确保 `QApplication` 上下文完整可用。
 
     若不希望主题跟随系统颜色模式自动切换，可在构造窗口之前调用 `SA::setEnableSystemDarkModeAutoSwitch(false)` 关闭，详见 [关闭系统暗色模式自动切换](#关闭系统暗色模式自动切换)。

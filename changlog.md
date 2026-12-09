@@ -2,6 +2,11 @@
 
 ## 2026-12-07 -> 未发布（分支 dev-2.0）
 
+- 示例：`example/` 按 dev（3.0）的示例改动同步。`MainWindowExample` 把原 `MdiAreaWindowExample` 的 MDI 演示并入（中央区改为 `QTabWidget`：日志视图 + MDI 工作区，新增 “MDI” 分类做新建/层叠/平铺/全部关闭/标签视图，最大化子窗口时的角落按钮注册到无边框框架），应用按钮弹出改为 Office Word 式文件后台视图（`ApplicationWidget` 重写为导航列表 + 页面栈 + 底栏的后台骨架，经 `SARibbonMainWindow::setApplicationWidget()` 绑定，命令通过 `commandTriggered()` 记入日志），主题下拉按家族分组，新增 `--capture-themes` 主题画廊模式（`themegallery.cpp` + `scripts/capture-theme-gallery.ps1`，输出 `docs/assets/screenshot/theme-gallery.png` 供文档插图）；同步示例级修复：右侧栏与系统按钮栏的 help 命令改用唯一 objectName（避免动作管理器重复 key 警告）、窗口退出时先断开图标染色缓存的 `destroyed` 连接（避免访问已释放缓存）。2.x 保留 `SARibbonButtonGroupWidget` / `rightButtonGroup()` 等既有 API，主题家族表由示例本地维护（2.x 仍是 10 套扁平枚举主题，未引入 3.0 的 `SARibbonThemeData` 主题引擎）。
+- 示例：`uiform` 改为完全由 `MainWindow.ui` 声明 ribbon（提升的 `SARibbonBar`/`SARibbonCategory`/`SARibbonPanel`、23 个 QAction、字体下拉与字号微调），代码只负责注册容器、决定 action 尺寸并创建 gallery；新增 31 个手绘 SVG 图标集；可执行文件输出目录统一到 `bin`。
+- 示例：`WidgetWithRibbon` 改为三个标签页对应文本/图像/数据分析三套不同的 ribbon（不同分类、面板、gallery 与控件），顶部新增统一主题选择器，新增 37 个 SVG 图标。
+- 测试：示例构建验证（Qt 6.7.3 + MSVC 2019）：`MainWindowExample` / `uiform` / `WidgetWithRibbon` 编译通过，主题画廊与后台视图、MDI 工作区截图核对。
+
 - 修复：Gallery 弹出视口的布局、尺寸与底色——弹窗默认与内联 Gallery **等宽、左缘对齐，且顶边紧贴 Gallery 上缘**（向下展开并覆盖 Gallery），高度按内容计算并夹到屏幕底边，内容多时由外层滚动区域滚动，而不是把各组压成一列（此前按过期网格度量定尺寸，`QVBoxLayout` 会把每个组压到 `QListView` 的 70px 最小高度）；浅色主题下弹窗内容区固定为白色（不再跟随面板的灰色 `content-bg`），深色主题沿用主题底色；右下角手柄拖出的尺寸在本次运行内记住并在下次弹出沿用（超出屏幕自动夹紧）；新增 `SARibbonGalleryViewport::userPopupSize()` / `setUserPopupSize()` / `clearUserPopupSize()` / `hasUserPopupSize()`，应用可据此自行持久化尺寸；
 
 - 修复：可扩展面板（`SARibbonPanel::setExpanding()`，`addGallery()` 传入 `expanding=true` 时自动开启）会把 category 的剩余宽度整块吃掉，即使面板内容自身有宽度上限（例如 `SARibbonGallery::setMaximumWidth()`）。超出内容上限的宽度只能在面板内部变成空白，表现为「图库没多宽，面板却一直拉到窗口右边」。现在 `SARibbonCategoryLayout` 按面板内容实际还能吸收的宽度截断拉伸量：新增 `SARibbonPanelLayout::maximumExpandedWidth()` 与转发的 `SARibbonPanel::maximumExpandedWidth()`，按列统计「可扩展 item 的 `maximumWidth` 上限」，内容不受限（默认 `QWidget::maximumWidth()`）时返回 0、保持原有「吃满剩余宽度」的行为。该修复原始提交基于 v2.9.9（分支 `fix/expanding-panel-max-width`），本次回合到 2.10.x 维护线。

@@ -4,12 +4,51 @@
 
 The primary example for SARibbon. Demonstrates the complete feature set of the Ribbon UI in a single application. This is the best starting point for developers new to SARibbon.
 
-The example shows a full-featured main window with ribbon bar, application button, quick access toolbar, contextual categories, gallery widgets, and a text editing area. It covers all six ribbon layout styles, theme switching, ribbon customization via dialog, action persistence, and RTL support.
+The example shows a full-featured main window with ribbon bar, application button, quick access toolbar, contextual categories, gallery widgets, an MDI workspace and a text editing area. It covers all six ribbon layout styles, theme switching, ribbon customization via dialog, action persistence, and RTL support.
+
+## Application button and backstage
+
+A `SARibbonBar` creates its application button automatically, and the example keeps the default
+button. Clicking it opens an Office Word style backstage (`ApplicationWidget`, a
+`SARibbonApplicationWidget` subclass) that is bound with
+`SARibbonMainWindow::setApplicationWidget()`. The backstage skeleton (navigation list, page
+stack, footer) is declared in `ApplicationWidget.ui`; the navigation entries, template tiles,
+recent files and printers are filled in code, and every command is reported through
+`commandTriggered()` into the log view. `Esc`, the close button or a click on the mask closes it.
+
+## MDI workspace
+
+The MDI demo that used to live in the separate `MdiAreaWindowExample` is folded into this
+example: the central area is a `QTabWidget` with the "Ribbon demo" log view and an "MDI
+workspace" page. The "MDI" category creates sub windows and arranges them (cascade, tile, close
+all) and can switch the area to tabbed view. Maximizing a sub window moves Qt's
+minimize/restore/close controls into the ribbon bar corner; SARibbon paints them with vector
+glyphs (`SARibbonMdiControlsStyle`) so they stay sharp on high-DPI screens.
+
+## Theme gallery
+
+The example can render every built-in theme into one stacked PNG, which is handy for
+reviews, docs and regression checks:
+
+```powershell
+# From the repository root (builds the example if needed, writes docs/assets/screenshot/theme-gallery.png)
+.\scripts\capture-theme-gallery.ps1
+```
+
+Or call the executable directly:
+
+```powershell
+MainWindowExample.exe --capture-themes out\themes.png --capture-width 1600
+```
+
+Each row uses the same window geometry and differs only by theme, so the output is a
+fair visual comparison across all theme families. `--capture-themes` exits
+without entering the event loop.
 
 ## Key Classes
 
 - `MainWindow` — inherits `SARibbonMainWindow`, demonstrates comprehensive ribbon integration
-- `ApplicationWidget` — custom application menu widget shown when clicking the top-left button
+- `ApplicationWidget` — Office Word style backstage shown when clicking the top-left button
 - `SARibbonBar` — the ribbon bar itself, managing categories and layout styles
 - `SARibbonCategory` — tab pages that host panels and controls
 - `SARibbonPanel` — logical groupings of actions within a category
@@ -27,4 +66,4 @@ cmake --build . --target MainWindowExample
 
 ## What to Look For
 
-Run the executable and explore the ribbon tabs. Click the application button in the top-left corner to see the custom menu. Use the "Style" panel to switch between six layout styles (Loose/Compact, 1-3 rows). Try the theme dropdown to switch between the six built-in themes. Contextual categories appear when triggered from the ribbon. The "Customize" action opens a dialog to reorganize panels and actions.
+Run the executable and explore the ribbon tabs. Click the "File" application button in the top-left corner to see the Word style backstage. Use the "Style" panel to switch between six layout styles (Loose/Compact, 1-3 rows). Try the theme dropdown to switch between the ten built-in themes grouped by family (Classic, Office 2013, Office 2016, Office 2021 and Dark). Contextual categories appear when triggered from the ribbon. The "MDI" tab creates and arranges document sub windows. The "Customize" action opens a dialog to reorganize panels and actions.

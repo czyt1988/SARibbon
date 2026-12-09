@@ -29,6 +29,7 @@
 #include "SARibbonThemePalette.h"
 #include "SARibbonThemeManager.h"
 #include "ApplicationWidget.h"
+#include "ribbonthemes.h"
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -43,10 +44,16 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMdiArea>
+#include <QMdiSubWindow>
+#include <QImage>
+#include <QPainter>
+#include <QPixmap>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
 #include <QStatusBar>
+#include <QTabWidget>
 #include <QTextEdit>
 #include <QTextStream>
 #include <QXmlStreamWriter>
@@ -97,6 +104,78 @@
         __TMP_LASTTIMES = ___TMP_INT;                                                                                     \
     } while (0)
 
+namespace
+{
+/**
+ * @brief Lighten icons for dark ribbon themes while keeping their internal detail
+ * @details The example icons are colored SVGs designed for a light header. Flattening
+ *          them to a single color turns filled icons (save, folders) into blobs, so the
+ *          tint blends each pixel toward white with SourceAtop: alpha is preserved,
+ *          hue and internal contrast survive, and dark strokes become legible on a
+ *          dark header without shipping a second icon set.
+ */
+QIcon tintIconForDarkHeader(const QIcon& source, int whiteAlpha)
+{
+    if (source.isNull()) {
+        return source;
+    }
+    QIcon tinted;
+    const int sizes[] = { 16, 18, 20, 24, 32, 40, 48, 64 };
+    for (int side : sizes) {
+        QPixmap pm = source.pixmap(QSize(side, side));
+        if (pm.isNull()) {
+            continue;
+        }
+        QImage image = pm.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        QPainter painter(&image);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+        painter.fillRect(image.rect(), QColor(255, 255, 255, qBound(0, whiteAlpha, 255)));
+        painter.end();
+        tinted.addPixmap(QPixmap::fromImage(image));
+    }
+    return tinted;
+}
+
+// Whether a tool button belongs to one of the header caption rows.
+bool isHeaderRowButton(const QWidget* button)
+{
+    const QWidget* row = button ? button->parentWidget() : nullptr;
+    if (!row) {
+        return false;
+    }
+    const QString name = row->objectName();
+    return name == QLatin1String("objSARibbonQuickAccessBar") || name == QLatin1String("objSARibbonRightButtonGroup")
+           || name == QLatin1String("SASystemButtonGroup");
+}
+
+// 2.x has no theme descriptor table: a theme is "dark" or has a colored header
+// based on its enum value. Keep this next to the tint logic so both read together.
+bool isDarkTheme(SARibbonTheme theme)
+{
+    switch (theme) {
+    case SARibbonTheme::RibbonThemeOffice2016Dark:
+    case SARibbonTheme::RibbonThemeOffice2021Dark:
+    case SARibbonTheme::RibbonThemeDark:
+    case SARibbonTheme::RibbonThemeDark2:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Themes with a colored caption row but a light content area.
+bool isDarkHeaderTheme(SARibbonTheme theme)
+{
+    switch (theme) {
+    case SARibbonTheme::RibbonThemeOffice2016Blue:
+    case SARibbonTheme::RibbonThemeOffice2016Green:
+        return true;
+    default:
+        return false;
+    }
+}
+}  // namespace
+
 /**
  * \if ENGLISH
  * @brief Constructor, initializes the main window and Ribbon interface
@@ -117,16 +196,28 @@ MainWindow::MainWindow(QWidget* parent) : SARibbonMainWindow(parent), ui(new Ui:
 /**
  * \if ENGLISH
  * @brief Destructor
- * @details Cleans up the UI resources
+ * @details Cleans up the UI resources. The icon-tint caches are keyed by raw
+ *          pointers and are cleaned up from QObject::destroyed lambdas that write
+ *          into them; the child actions/buttons are deleted in the base-class
+ *          destructor, i.e. after this class's members are already gone, so those
+ *          connections must be cut here first.
  * \endif
  *
  * \if CHINESE
  * @brief 析构函数
- * @details 清理UI资源
+ * @details 清理UI资源。图标染色缓存以裸指针为键，由 QObject::destroyed 的 lambda
+ *          负责清理；子动作/按钮要到基类析构时才删除，那时本类成员已经销毁，
+ *          因此必须先在这里断开这些连接，否则退出时会访问已释放的缓存。
  * \endif
  */
 MainWindow::~MainWindow()
 {
+    // The tint lambdas run while the base class deletes the child actions/buttons,
+    // so drop the child -> this connections while the caches are still alive.
+    const QList< QObject* > childObjects = findChildren< QObject* >();
+    for (QObject* child : childObjects) {
+        child->disconnect(this);
+    }
     delete ui;
 }
 
@@ -158,8 +249,12 @@ void MainWindow::initUI()
     setWindowModified(true);
 
     SARibbonBar* ribbonBar = this->ribbonBar();
-    setContentsMargins(1, 0, 1, 0);
+    setContentsMargins(0, 0, 0, 0);
     ribbonBar->setContentsMargins(4, 0, 4, 0);
+
+    // Central area: the log view from the .ui form plus the MDI workspace this example
+    // demonstrates (the standalone MdiAreaWindowExample was merged into this example).
+    createWorkspace();
 
     connect(ribbonBar, &SARibbonBar::actionTriggered, this, [ this ](QAction* triggeredAction) {
         ui->textBrowser->append(QString("action object name=%1 triggered").arg(triggeredAction->objectName()));
@@ -199,6 +294,13 @@ void MainWindow::initUI()
     ribbonBar->addCategoryPage(categoryColor);
     createCategoryColor(categoryColor);
     PRINT_COST("add category color page");
+
+    SARibbonCategory* categoryMdi = new SARibbonCategory();
+    categoryMdi->setCategoryName(tr("MDI"));
+    categoryMdi->setObjectName(("categoryMdi"));
+    ribbonBar->addCategoryPage(categoryMdi);
+    createCategoryMdi(categoryMdi);
+    PRINT_COST("add category mdi page");
 
     createContextCategory1();
     PRINT_COST("add context1 category page");
@@ -285,11 +387,91 @@ void MainWindow::initUI()
     mChangeTitleBkColorTimer.setInterval(5000);
     mChangeTitleBkColorTimer.start();
     connect(&mChangeTitleBkColorTimer, &QTimer::timeout, this, &MainWindow::onChangedTitleTimeout);
+    // The example ships light-colored SVG icons; tint them for dark themes so the
+    // gallery and normal runs stay legible.
+    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, &MainWindow::applyThemeIconTint);
+    applyThemeIconTint(ribbonTheme());
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     QTimer::singleShot(0, this, &QWidget::showMaximized);
 #else
     showMaximized();
 #endif
+}
+
+/**
+ * \if ENGLISH
+ * @brief Tints ribbon button icons for dark surfaces or colored headers
+ * @details The example icons are dark SVG strokes designed for a light header. Dark
+ *          themes tint every view; a colored header with light content (Office 2016
+ *          Blue/Green) tints only the caption-row views, so panel icons keep their
+ *          normal contrast on the light content area. Original icons are cached per
+ *          view and restored when a light theme is applied.
+ * @param theme Theme that has just been applied
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 在深色表面或彩色标题栏下为 ribbon 按钮图标调色
+ * @details 示例图标是面向浅色标题栏的深色线条 SVG。深色主题对所有视图调色；
+ *          「彩色标题栏 + 浅色内容区」（Office 2016 蓝/绿）只调标题行视图，
+ *          面板图标在浅色内容区保持原有对比度。原图标按视图缓存，切回浅色主题时恢复。
+ * @param theme 刚应用的主题
+ * \endif
+ */
+void MainWindow::applyThemeIconTint(SARibbonTheme theme)
+{
+    const bool darkContent = isDarkTheme(theme);
+    const bool darkHeader  = isDarkHeaderTheme(theme);
+
+    // Restore every view and command first: a theme switch may move between
+    // "tint commands" and "tint caption views only".
+    for (auto it = mOriginalButtonIcons.constBegin(); it != mOriginalButtonIcons.constEnd(); ++it) {
+        if (QToolButton* button = qobject_cast< QToolButton* >(it.key())) {
+            button->setIcon(it.value());
+        }
+    }
+    mOriginalButtonIcons.clear();
+    for (auto it = mOriginalActionIcons.constBegin(); it != mOriginalActionIcons.constEnd(); ++it) {
+        if (QAction* action = it.key()) {
+            action->setIcon(it.value());
+        }
+    }
+    mOriginalActionIcons.clear();
+
+    if (!darkContent && !darkHeader) {
+        return;
+    }
+
+    if (darkContent) {
+        // Dark content: tint the command icons themselves, so every view (and the
+        // menus built from the same actions) stays legible and action changes do
+        // not reset a button back to its dark glyph.
+        const QList< QAction* > actions = findChildren< QAction* >();
+        for (QAction* action : actions) {
+            if (!action || action->icon().isNull()) {
+                continue;
+            }
+            mOriginalActionIcons.insert(action, action->icon());
+            connect(action, &QObject::destroyed, this, [ this, action ]() { mOriginalActionIcons.remove(action); });
+            action->setIcon(tintIconForDarkHeader(action->icon(), 160));
+        }
+        return;
+    }
+
+    // Colored header with light content (Office 2016 Blue/Green, Office 2021 Blue/Green):
+    // only the caption-row views need light glyphs; panel icons must keep their
+    // contrast on the light content area. Views are tinted individually.
+    const QList< SARibbonToolButton* > buttons = findChildren< SARibbonToolButton* >();
+    for (SARibbonToolButton* button : buttons) {
+        if (!button || !isHeaderRowButton(button)) {
+            continue;
+        }
+        if (button->defaultAction() == nullptr || button->icon().isNull()) {
+            continue;
+        }
+        mOriginalButtonIcons.insert(button, button->icon());
+        connect(button, &QObject::destroyed, this, [ this, button ]() { mOriginalButtonIcons.remove(button); });
+        button->setIcon(tintIconForDarkHeader(button->icon(), 205));
+    }
 }
 
 /**
@@ -397,12 +579,17 @@ void MainWindow::createRibbonApplicationButton()
     }
     ribbonAppBtn->setMenu(mMenuApplicationBtn);
 #else
-    mAppWidget = new ApplicationWidget(this);
-    mAppWidget->hide();
-    connect(applicationButton, &QAbstractButton::clicked, this, [ this ](bool checked) {
-        Q_UNUSED(checked);
-        this->mAppWidget->show();
-    });
+    // Office Word style backstage: the ApplicationWidget is a SARibbonApplicationWidget
+    // subclass whose skeleton lives in ApplicationWidget.ui. Binding it through
+    // SARibbonMainWindow::setApplicationWidget() is all that is needed: the main window
+    // toggles it on application button clicks and reparents it if required.
+    if (!mAppWidget) {
+        mAppWidget = new ApplicationWidget(this);
+        setApplicationWidget(mAppWidget);
+        connect(mAppWidget, &ApplicationWidget::commandTriggered, this, [ this ](const QString& command) {
+            ui->textBrowser->append(tr("[backstage] %1").arg(command));
+        });
+    }
 #endif
 }
 
@@ -2006,19 +2193,19 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     mComboboxRibbonTheme = new QComboBox();
     mComboboxRibbonTheme->setWindowTitle(tr("RibbonTheme"));
     mComboboxRibbonTheme->setObjectName("RibbonTheme");
-    mComboboxRibbonTheme->addItem(tr("Windows 7"), static_cast< int >(SARibbonTheme::RibbonThemeWindows7));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Office 2013"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2013));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Office 2016 Blue"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2016Blue));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Office 2021 Blue"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Blue));
-    mComboboxRibbonTheme->addItem(tr("Office 2021 Green"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Green));
-    mComboboxRibbonTheme->addItem(tr("Office 2021 Dark"), static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Dark));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Dark"), static_cast< int >(SARibbonTheme::RibbonThemeDark));
-    mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
-    mComboboxRibbonTheme->addItem(tr("Dark 2"), static_cast< int >(SARibbonTheme::RibbonThemeDark2));
+    // Family-grouped list shared with the theme gallery: 2.x has a flat SARibbonTheme
+    // enum, so the grouping table lives in ribbonthemes.h instead of in the core.
+    {
+        QString currentFamily;
+        const QVector< RibbonThemeEntry >& themeEntries = ribbonThemeEntries();
+        for (const RibbonThemeEntry& entry : themeEntries) {
+            if (!currentFamily.isEmpty() && entry.family != currentFamily) {
+                mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
+            }
+            currentFamily = entry.family;
+            mComboboxRibbonTheme->addItem(entry.name, static_cast< int >(entry.theme));
+        }
+    }
     mComboboxRibbonTheme->setCurrentIndex(mComboboxRibbonTheme->findData(static_cast< int >(ribbonTheme())));
     mComboboxRibbonTheme->setSizeAdjustPolicy(QComboBox::AdjustToContentsOnFirstShow);
     connect(
@@ -2675,6 +2862,231 @@ void MainWindow::createCategoryColor(SARibbonCategory* categoryPage)
 
 /**
  * \if ENGLISH
+ * @brief Create the central workspace: the log view from the .ui form and the MDI workspace
+ * @details The log view (QTextBrowser) is declared in mainwindow.ui as the central widget.
+ *          It is moved into the first tab of a QTabWidget and an QMdiArea becomes the second
+ *          tab, so one example demonstrates both the ordinary and the MDI usage.
+ *          The QMdiArea keeps the standard sub window behaviour; when a sub window is
+ *          maximized Qt moves its self-drawn minimize/restore/close controls into the menu
+ *          bar corner, and this window's ribbon bar is that menu bar.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 创建中央工作区：.ui 表单里的日志视图 + MDI 工作区
+ * @details 日志视图（QTextBrowser）在 mainwindow.ui 中声明为中央窗口部件。这里把它移入
+ *          QTabWidget 的第一页，第二页放 QMdiArea，从而让一个例子同时演示普通用法和 MDI 用法。
+ *          QMdiArea 保持标准的子窗口行为；子窗口最大化时，Qt 会把其自绘的最小化/还原/关闭
+ *          控件移动到菜单栏角落，而本窗口的 ribbon bar 就是那个菜单栏。
+ * \endif
+ */
+void MainWindow::createWorkspace()
+{
+    mWorkspaceTabs = new QTabWidget(this);
+    mWorkspaceTabs->setObjectName(QStringLiteral("workspaceTabs"));
+    mWorkspaceTabs->setDocumentMode(true);
+    // Reparenting the log view into the tab widget takes it out of the .ui central widget
+    // layout; setCentralWidget() then deletes the now empty .ui central widget.
+    mWorkspaceTabs->addTab(ui->textBrowser, tr("Ribbon demo"));
+
+    mMdiArea = new QMdiArea(mWorkspaceTabs);
+    mMdiArea->setObjectName(QStringLiteral("mdiArea"));
+    mMdiArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    mMdiArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    mWorkspaceTabs->addTab(mMdiArea, tr("MDI workspace"));
+
+    setCentralWidget(mWorkspaceTabs);
+    connect(mMdiArea, &QMdiArea::subWindowActivated, this, &MainWindow::onMdiSubWindowActivated);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Create the MDI category: window creation, arrangement and the workspace view mode
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 创建 MDI 分类：窗口创建、排列以及工作区视图模式
+ * \endif
+ */
+void MainWindow::createCategoryMdi(SARibbonCategory* page)
+{
+    SARibbonPanel* panelWindows = page->addPanel(tr("Windows"));
+    panelWindows->setObjectName(QStringLiteral("panelMdiWindows"));
+
+    QAction* actNewWindow = createAction(tr("New Window"), ":/icon/icon/window-new.svg", "actionMdiNewWindow");
+    actNewWindow->setToolTip(tr("Add a document sub window to the MDI workspace"));
+    connect(actNewWindow, &QAction::triggered, this, &MainWindow::onMdiNewWindowTriggered);
+    panelWindows->addLargeAction(actNewWindow);
+
+    QAction* actCloseAll = createAction(tr("Close All"), ":/icon/icon/window-close-all.svg", "actionMdiCloseAll");
+    connect(actCloseAll, &QAction::triggered, this, &MainWindow::onMdiCloseAllTriggered);
+    panelWindows->addLargeAction(actCloseAll);
+
+    SARibbonPanel* panelLayout = page->addPanel(tr("Layout"));
+    panelLayout->setObjectName(QStringLiteral("panelMdiLayout"));
+    QAction* actCascade = createAction(tr("Cascade"), ":/icon/icon/window-cascade.svg", "actionMdiCascade");
+    connect(actCascade, &QAction::triggered, this, &MainWindow::onMdiCascadeTriggered);
+    panelLayout->addLargeAction(actCascade);
+
+    QAction* actTile = createAction(tr("Tile"), ":/icon/icon/window-tile.svg", "actionMdiTile");
+    connect(actTile, &QAction::triggered, this, &MainWindow::onMdiTileTriggered);
+    panelLayout->addLargeAction(actTile);
+
+    SARibbonPanel* panelView = page->addPanel(tr("Workspace"));
+    panelView->setObjectName(QStringLiteral("panelMdiWorkspace"));
+    QCheckBox* tabbedView = new QCheckBox(tr("Tabbed view"));
+    tabbedView->setObjectName(QStringLiteral("checkBoxMdiTabbedView"));
+    tabbedView->setToolTip(tr("Switch the MDI area between sub window and tabbed view"));
+    connect(tabbedView, &QCheckBox::toggled, this, [ this ](bool on) {
+        if (mMdiArea) {
+            mMdiArea->setViewMode(on ? QMdiArea::TabbedView : QMdiArea::SubWindowView);
+        }
+    });
+    panelView->addSmallWidget(tabbedView);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Add a document sub window to the MDI workspace and show the workspace tab
+ * @details Every sub window is connected to onMdiSubWindowStateChanged() so the frameless
+ *          helper knows about the maximize/restore controls Qt puts into the ribbon corner.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 向 MDI 工作区添加文档子窗口，并切换到工作区标签页
+ * @details 每个子窗口都连接到 onMdiSubWindowStateChanged()，这样无边框框架才能知道
+ *          Qt 放入 ribbon 角落的最大化/还原控件。
+ * \endif
+ */
+void MainWindow::onMdiNewWindowTriggered()
+{
+    if (!mMdiArea) {
+        return;
+    }
+    QTextEdit* editor = new QTextEdit();
+    editor->setPlainText(tr("Document %1\n\n"
+                            "Maximize this sub window: Qt moves its minimize/restore/close\n"
+                            "controls into the ribbon bar corner, and SARibbon paints them\n"
+                            "with sharp vector glyphs instead of the scaled theme parts.")
+                             .arg(mMdiArea->subWindowList().size() + 1));
+    QMdiSubWindow* subWindow = mMdiArea->addSubWindow(editor);
+    subWindow->setAttribute(Qt::WA_DeleteOnClose);
+    subWindow->setWindowTitle(tr("Document %1").arg(mMdiArea->subWindowList().size()));
+    subWindow->resize(420, 300);
+    subWindow->show();
+    connect(subWindow, &QMdiSubWindow::windowStateChanged, this, &MainWindow::onMdiSubWindowStateChanged);
+    if (mWorkspaceTabs) {
+        mWorkspaceTabs->setCurrentWidget(mMdiArea);
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Arrange the MDI sub windows in a cascade
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 以层叠方式排列 MDI 子窗口
+ * \endif
+ */
+void MainWindow::onMdiCascadeTriggered()
+{
+    if (mMdiArea) {
+        mMdiArea->cascadeSubWindows();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Tile the MDI sub windows
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 以平铺方式排列 MDI 子窗口
+ * \endif
+ */
+void MainWindow::onMdiTileTriggered()
+{
+    if (mMdiArea) {
+        mMdiArea->tileSubWindows();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Close all MDI sub windows
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 关闭所有 MDI 子窗口
+ * \endif
+ */
+void MainWindow::onMdiCloseAllTriggered()
+{
+    if (mMdiArea) {
+        mMdiArea->closeAllSubWindows();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Register the MDI corner controls for the frameless helper after a sub window change
+ * @details Maximizing a sub window makes Qt replace the menu bar corner widget, so the
+ *          hit-test registration has to follow it. Both subWindowActivated and
+ *          windowStateChanged are connected: closing every window while maximized and then
+ *          creating a new one fires only the former.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 子窗口变化后把 MDI 角落控件注册到无边框框架
+ * @details 子窗口最大化时 Qt 会替换菜单栏角落控件，命中测试注册必须跟着更新。
+ *          subWindowActivated 和 windowStateChanged 都要连接：最大化状态下关闭所有窗口
+ *          再新建时只会触发前者。
+ * \endif
+ */
+void MainWindow::onMdiSubWindowActivated(QMdiSubWindow* window)
+{
+#if SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
+    if (window) {
+        SARibbonBar* ribbon = ribbonBar();
+        QWidget* corner     = ribbon ? ribbon->cornerWidget(Qt::TopRightCorner) : nullptr;
+        if (corner && corner != mMdiCornerWidget) {
+            setFramelessHitTestVisible(corner);
+            mMdiCornerWidget = corner;
+        }
+    }
+#else
+    Q_UNUSED(window);
+#endif
+}
+
+/**
+ * \if ENGLISH
+ * @brief Register the MDI corner controls for the frameless helper when a sub window is maximized
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 子窗口最大化时把 MDI 角落控件注册到无边框框架
+ * \endif
+ */
+void MainWindow::onMdiSubWindowStateChanged(Qt::WindowStates oldState, Qt::WindowStates newState)
+{
+    Q_UNUSED(oldState);
+#if SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
+    if (newState.testFlag(Qt::WindowMaximized)) {
+        SARibbonBar* ribbon = ribbonBar();
+        QWidget* corner     = ribbon ? ribbon->cornerWidget(Qt::TopRightCorner) : nullptr;
+        if (corner && corner != mMdiCornerWidget) {
+            setFramelessHitTestVisible(corner);
+            mMdiCornerWidget = corner;
+        }
+    }
+#else
+    Q_UNUSED(newState);
+#endif
+}
+
+/**
+ * \if ENGLISH
  * @brief Create context category 1
  * @details Create context-related category pages, which are usually displayed under specific conditions.
  *          Context categories are special tabs that appear when certain objects or modes are active.
@@ -3016,7 +3428,9 @@ void MainWindow::createRightButtonGroup()
         return;
     }
     SARibbonButtonGroupWidget* rightBar = currentRibbonBar->rightButtonGroup();
-    QAction* actionHelp                 = createAction(tr("help"), ":/icon/icon/help.svg");
+    // 右侧栏和系统按钮栏各有一个 help 命令，objectName 必须唯一，
+    // 否则动作管理器按 key 注册时会报重复 key
+    QAction* actionHelp                 = createAction(tr("help"), ":/icon/icon/help.svg", "actionHelpRightButtonGroup");
     mActionVisibleAll                   = createAction(tr("Visible"), ":/icon/icon/visible-true.svg");
     mActionVisibleAll->setCheckable(true);
     mActionVisibleAll->setChecked(true);
@@ -3046,7 +3460,7 @@ void MainWindow::createWindowButtonGroupBar()
         return;
     }
     QAction* actionLogin = new QAction(QIcon(), tr("Login"), this);
-    QAction* actionHelp  = createAction(tr("help"), ":/icon/icon/help.svg");
+    QAction* actionHelp  = createAction(tr("help"), ":/icon/icon/help.svg", "actionHelpWindowButtonBar");
     connect(actionLogin, &QAction::triggered, this, &MainWindow::onLoginActionTriggered);
     connect(actionHelp, &QAction::triggered, this, &MainWindow::onActionHelpTriggered);
     windowButtonBar->addAction(actionLogin);
