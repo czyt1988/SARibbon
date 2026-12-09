@@ -11,11 +11,11 @@
 #include <QScreen>
 #include <QStyle>
 #include <QTimer>
-#include <QSet>
 #include <QScopedValueRollback>
-#include <SARibbonCore/SARibbonCoreUtil.h>
+#include <SARibbonCore/SARibbonThemeData.h>
 #include "SARibbonQt5Compat.hpp"
 #include "SARibbonElementManager.h"
+#include "SARibbonMainWindow.h"
 #include "SARibbonUtil.h"
 
 #define ICON_ARROW_UP QIcon(":/SARibbon/image/resource/ArrowUp.png")
@@ -158,17 +158,14 @@ SARibbonGalleryViewport::SARibbonGalleryViewport(QWidget* parent) : QScrollArea(
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 
     // 配置滚动区域
+    setObjectName(QStringLiteral("SARibbonGalleryViewport"));
     setWidget(m_contentWidget);
     setWidgetResizable(true);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
-    // 背景色
-    QPalette pal = palette();
-    pal.setBrush(QPalette::Window, pal.brush(QPalette::Base));
-    setPalette(pal);
-    m_contentWidget->setPalette(pal);  // 确保视口背景一致
-    m_contentWidget->setAutoFillBackground(true);
+    // 背景：浅色主题用白色文档面（不是面板的灰色 content-bg），深色主题交给 QSS
+    updatePopupBackground();
 
     // 配置尺寸手柄
     m_sizeGrip->setFixedSize(16, 16);
@@ -435,33 +432,6 @@ void SARibbonGalleryViewport::applyContentMinimums(int popupWidth)
 
 /**
  * \if ENGLISH
- * @brief Smallest popup width that keeps one grid column visible
- * \endif
- *
- * \if CHINESE
- * @brief 至少能显示一列网格的最小弹窗宽度
- * \endif
- */
-int SARibbonGalleryViewport::contentMinimumWidth() const
-{
-    int w = 0;
-    for (int i = 0; i < m_layout->count(); ++i) {
-        QWidget* widget = m_layout->itemAt(i)->widget();
-        if (!widget || widget->isHidden()) {
-            continue;
-        }
-        int ww = widget->minimumSizeHint().width();
-        if (SARibbonGalleryGroup* group = qobject_cast< SARibbonGalleryGroup* >(widget)) {
-            ww = qMax(ww, group->gridSize().width() + 2 * group->frameWidth());
-        }
-        w = qMax(w, ww);
-    }
-    const QMargins mag = m_layout->contentsMargins();
-    return w + mag.left() + mag.right() + 2 * frameWidth() + style()->pixelMetric(QStyle::PM_ScrollBarExtent);
-}
-
-/**
- * \if ENGLISH
  * @brief Shrink the popup height to the real content height once the layout settled
  * @details While the popup is hidden the content width has to be predicted, which
  *          can reserve one column too few and make the fit taller than needed.
@@ -528,117 +498,127 @@ void SARibbonGalleryViewport::captureUserSizeIfChanged()
 
 /**
  * \if ENGLISH
+ * @brief Paint the popup on the theme's input surface
+ * @details The popup is a document-like browser, not a toolbar: light themes
+ *          must show a white surface even when the theme's panel/content
+ *          background is grey (Office 2016 Blue uses #f1f1f1 for panels).
+ *          Dark themes keep the theme QSS surface. The widget-level sheet wins
+ *          over the theme's SARibbonGalleryViewport rule, and the palette is
+ *          pushed to the viewport/content widget so the transparent gallery
+ *          groups sit on the same colour.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把弹窗画在主题的输入区底色上
+ * @details 弹窗是文档式浏览面，不是工具条：浅色主题下即使面板/content 底色
+ *          是灰色（Office 2016 Blue 的面板是 #f1f1f1），弹窗内容区也应为
+ *          白色。深色主题沿用主题 QSS 的底色。控件级样式表优先于主题的
+ *          SARibbonGalleryViewport 规则，并把调色板同步给 viewport 和内容
+ *          窗口，透明背景的画廊组才会落在同一颜色上。
+ * \endif
+ */
+void SARibbonGalleryViewport::updatePopupBackground()
+{
+    // 主题判断：优先所属 SARibbonMainWindow 的 ribbonTheme，独立使用时按系统深浅色
+    bool dark = QApplication::palette().color(QPalette::Window).lightness() < 128;
+    for (QWidget* p = parentWidget(); p; p = p->parentWidget()) {
+        if (SARibbonMainWindow* mw = qobject_cast< SARibbonMainWindow* >(p)) {
+            dark = SARibbon::Core::SARibbonThemeData::isDarkTheme(mw->ribbonTheme());
+            break;
+        }
+    }
+    if (dark) {
+        // 深色主题交给主题 QSS，清掉可能残留的浅色覆盖
+        setStyleSheet(QString());
+        setPalette(QApplication::palette());
+        if (QWidget* vp = viewport()) {
+            vp->setStyleSheet(QString());
+            vp->setPalette(QApplication::palette());
+            vp->setAutoFillBackground(false);
+        }
+        if (m_contentWidget) {
+            m_contentWidget->setStyleSheet(QString());
+            m_contentWidget->setPalette(QApplication::palette());
+            m_contentWidget->setAutoFillBackground(false);
+        }
+        return;
+    }
+
+    const QColor bg(Qt::white);
+    QPalette pal = palette();
+    pal.setColor(QPalette::Window, bg);
+    pal.setColor(QPalette::Base, bg);
+    setPalette(pal);
+    setAutoFillBackground(true);
+    if (QWidget* vp = viewport()) {
+        vp->setPalette(pal);
+        vp->setAutoFillBackground(true);
+    }
+    if (m_contentWidget) {
+        m_contentWidget->setPalette(pal);
+        m_contentWidget->setAutoFillBackground(true);
+    }
+    // 主题 QSS 给 SARibbonGalleryViewport 设了 content-bg（浅色主题下可能是
+    // 灰面），用对象名选择器提高优先级，保证弹窗内容区是白色
+    setStyleSheet(QStringLiteral("QScrollArea#SARibbonGalleryViewport { background-color: #ffffff; }"));
+}
+
+/**
+ * \if ENGLISH
  * @brief Compute the popup geometry for the given rectangles
  * @param anchorRect The gallery rectangle in global coordinates
- * @param ribbonRect The enclosing ribbon bar rectangle in global coordinates
  * @param availableRect The screen available geometry (task bar excluded)
  * @return Geometry to apply before show()
- * @details The width is the narrowest one whose natural content fits the
- *          available height (core calcGalleryPopupFit), so many items widen the
- *          popup instead of stacking into a tall squeezed column. Height and
- *          position are clamped to the screen; below the ribbon is preferred,
- *          above it is the fallback. A remembered user size wins over the
- *          fitted size but is still clamped to the screen.
+ * @details The popup keeps the inline gallery's width and left edge (the
+ *          WPS-style dropdown), and gets the natural content height clamped to
+ *          the room below the gallery. Content that still does not fit scrolls;
+ *          when the room below is too small the popup flips above the gallery.
+ *          A remembered user size wins over the defaults but is still clamped
+ *          to the screen.
  * \endif
  *
  * \if CHINESE
  * @brief 计算弹窗几何
  * @param anchorRect 图库在全局坐标下的矩形
- * @param ribbonRect 所属 RibbonBar 在全局坐标下的矩形
  * @param availableRect 屏幕可用区域（不含任务栏）
  * @return show() 之前应设置的几何
- * @details 宽度取“自然内容能落进可用高度”的最窄值（core
- *          calcGalleryPopupFit），内容多时弹窗变宽，而不是堆成又高又窄的
- *          一列。高度与位置夹紧到屏幕内；优先 Ribbon 下方，放不下再翻到
- *          上方。记住的用户尺寸优先于拟合尺寸，但仍夹紧到屏幕内。
+ * @details 弹窗默认与内联 Gallery 等宽且左缘对齐（WPS 式下拉），高度取内容
+ *          自然高度并夹到图库下方的可用空间；仍放不下时滚动，下方空间太小
+ *          时翻到图库上方。记住的用户尺寸优先于默认值，但仍夹紧到屏幕内。
  * \endif
  */
-QRect SARibbonGalleryViewport::popupGeometry(const QRect& anchorRect, const QRect& ribbonRect, const QRect& availableRect)
+QRect SARibbonGalleryViewport::popupGeometry(const QRect& anchorRect, const QRect& availableRect)
 {
     refreshGroupGridMetrics(galleryHeight());
 
     const int edgeMargin = 4;
-    const int minWidth   = qMax(200, contentMinimumWidth());
-    const int maxWidth   = qMax(minWidth, availableRect.width() - 2 * edgeMargin);
+    const int maxWidth   = qMax(1, availableRect.width() - 2 * edgeMargin);
     const int maxHeight  = qMax(120, availableRect.height() - 2 * edgeMargin);
     const int minHeight  = qMin(120, maxHeight);
 
-    // 垂直可用空间先算：宽度拟合只能使用“下方或上方”中较大的一侧，
-    // 不能按整屏高度选宽度，否则窗口在屏幕下半部时会选出一个放不下的弹窗
-    const int gap        = 2;
-    const int belowY     = ribbonRect.bottom() + 1 + gap;
-    const int belowSpace = availableRect.bottom() + 1 - belowY;
-    const int aboveY     = ribbonRect.top() - gap;
-    const int aboveSpace = aboveY - availableRect.top();
-    const int sideBudget = qMax(minHeight, qMax(belowSpace, aboveSpace) - edgeMargin);
-    const int fitBudget  = qMin(maxHeight, sideBudget);
-
-    const QMargins mag = m_layout->contentsMargins();
-    const int chromeWidth = mag.left() + mag.right() + 2 * frameWidth() + style()->pixelMetric(QStyle::PM_ScrollBarExtent);
-    int chromeHeight          = mag.top() + mag.bottom() + 2 * frameWidth() + 1;
-    const int visibleChildren = [ this ]() {
-        int n = 0;
-        for (int i = 0; i < m_layout->count(); ++i) {
-            QWidget* widget = m_layout->itemAt(i)->widget();
-            if (widget && !widget->isHidden()) {
-                ++n;
-            }
-        }
-        return n;
-    }();
-    chromeHeight += m_layout->spacing() * qMax(visibleChildren - 1, 0);
-
-    QList< SA::GalleryPopupGroupMetrics > metrics;
-    QSet< QLabel* > titleLabels;
-    for (QLabel* label : m_widgetToTitleLabel) {
-        titleLabels.insert(label);
-    }
-    for (int i = 0; i < m_layout->count(); ++i) {
-        QWidget* widget = m_layout->itemAt(i)->widget();
-        if (!widget || widget->isHidden()) {
-            continue;
-        }
-        if (SARibbonGalleryGroup* group = qobject_cast< SARibbonGalleryGroup* >(widget)) {
-            SA::GalleryPopupGroupMetrics m;
-            m.itemCount     = group->model() ? group->model()->rowCount(QModelIndex()) : 0;
-            m.cellWidth     = qMax(group->gridSize().width(), 1);
-            m.cellHeight    = qMax(group->gridSize().height(), 1);
-            m.viewportInset = 2 * group->frameWidth();
-            if (QLabel* title = titleLabel(group)) {
-                m.titleHeight = title->sizeHint().height();
-            }
-            metrics.append(m);
-        } else if (!titleLabels.contains(qobject_cast< QLabel* >(widget))) {
-            // 自定义节不参与列数计算，高度整体计入固定开销；组标题的高度已经
-            // 计入对应 group 的 titleHeight，不能在这里重复加一次
-            chromeHeight += widget->sizeHint().height();
-        }
-    }
-
-    int w = 0;
+    // 默认宽度与内联 Gallery 完全一致；手柄拖出的用户尺寸优先
+    int w = qMax(qMin(anchorRect.width(), maxWidth), 1);
     int h = 0;
     if (m_hasUserSize && m_userSize.isValid()) {
-        w = qBound(minWidth, m_userSize.width(), maxWidth);
+        w = qBound(1, m_userSize.width(), maxWidth);
         h = qBound(minHeight, m_userSize.height(), maxHeight);
     } else {
-        // 先按“舒适高度”（可用侧空间的 85%）找宽度：内容能放下时不要顶满，
-        // 更宽更扁的弹窗比又窄又高的一列更好用；舒适预算放不下时才用满可用高度
-        const int comfortHeight = qMax(qMin(240, fitBudget), fitBudget * 85 / 100);
-        SA::GalleryPopupFit fit =
-            SA::calcGalleryPopupFit(metrics, chromeWidth, chromeHeight, minWidth, maxWidth, comfortHeight);
-        if (!fit.fits) {
-            fit = SA::calcGalleryPopupFit(metrics, chromeWidth, chromeHeight, minWidth, maxWidth, fitBudget);
-        }
-        w = fit.width;
         h = qBound(minHeight, heightHintForWidth(w), maxHeight);
     }
 
-    // 水平位置：LTR 与图库左缘对齐；RTL 与右缘对齐（弹窗向左展开）
-    int x = SA::saIsRTL() ? (anchorRect.right() + 1 - w) : anchorRect.left();
-    x     = qBound(availableRect.left() + edgeMargin, x, availableRect.right() + 1 - w - edgeMargin);
+    // 水平：与图库左缘对齐（等宽时右缘也自然对齐），窗口边缘处整体左移
+    int x          = anchorRect.left();
+    const int minX = availableRect.left() + edgeMargin;
+    const int maxX = qMax(minX, availableRect.right() + 1 - w - edgeMargin);
+    x              = qBound(minX, x, maxX);
 
-    // 垂直位置：优先 Ribbon 下方；上方放得下就翻上去；都放不下时用空间大的一侧并滚动
-    int y = belowY;
+    // 垂直：紧贴图库下缘；下方放不下再翻到图库上方；都放不下时用空间大的一侧并滚动
+    const int gap        = 2;
+    const int belowY     = anchorRect.bottom() + 1 + gap;
+    const int belowSpace = availableRect.bottom() + 1 - belowY;
+    const int aboveY     = anchorRect.top() - gap;
+    const int aboveSpace = aboveY - availableRect.top();
+    int y                = belowY;
     if (h <= belowSpace) {
         y = belowY;
     } else if (h <= aboveSpace) {
@@ -650,7 +630,10 @@ QRect SARibbonGalleryViewport::popupGeometry(const QRect& anchorRect, const QRec
         h = qBound(minHeight, aboveSpace - edgeMargin, maxHeight);
         y = aboveY - h;
     }
-    y = qBound(availableRect.top() + edgeMargin, y, availableRect.bottom() + 1 - h - edgeMargin);
+    h              = qMin(h, maxHeight);
+    const int minY = availableRect.top() + edgeMargin;
+    const int maxY = qMax(minY, availableRect.bottom() + 1 - h - edgeMargin);
+    y              = qBound(minY, y, maxY);
 
     m_maxPopupHeight       = maxHeight;
     m_lastProgrammaticSize = QSize(w, h);
@@ -770,6 +753,8 @@ void SARibbonGalleryViewport::showEvent(QShowEvent* e)
 {
     QScrollArea::showEvent(e);
     qApp->installEventFilter(this);  // 监听整个应用的所有事件
+    // 主题可能在构造之后才应用到窗口，显示前同步一次弹窗底色
+    updatePopupBackground();
     // 弹窗显示时重新计算所有组的网格尺寸，确保内容度量与布局基于同一次结果
     refreshGroupGridMetrics(galleryHeight());
     applyContentMinimums(width());
@@ -1214,24 +1199,15 @@ void SARibbonGallery::showMoreDetail()
     if (Q_UNLIKELY(!d_ptr->mPopupWidget))
         return;
 
-    // 下拉锚在整个 Ribbon 下方，不覆盖 Ribbon；下方空间不足时再翻到上方
+    // 弹窗与内联 Gallery 等宽、左缘对齐，并紧贴 Gallery 下缘；下方不够再翻上去
     const QRect anchor(mapToGlobal(QPoint(0, 0)), size());
-    QRect ribbonRect  = anchor;
-    QWidget* ancestor = this;
-    while (ancestor->parentWidget()) {
-        ancestor = ancestor->parentWidget();
-        if (QByteArray(ancestor->metaObject()->className()).contains("SARibbonBar")) {
-            ribbonRect = QRect(ancestor->mapToGlobal(QPoint(0, 0)), ancestor->size());
-            break;
-        }
-    }
     const QScreen* scr = QGuiApplication::screenAt(anchor.center());
     if (!scr)  // 罕见情况：跨屏拖动后原屏幕消失
         scr = QGuiApplication::primaryScreen();
     const QRect avail = scr ? scr->availableGeometry() : QRect(0, 0, 1024, 768);
 
     // 尺寸与位置全部由视口按内容、窗口与屏幕计算；用户拖过手柄时沿用用户尺寸
-    const QRect geo = d_ptr->mPopupWidget->popupGeometry(anchor, ribbonRect, avail);
+    const QRect geo = d_ptr->mPopupWidget->popupGeometry(anchor, avail);
     d_ptr->mPopupWidget->setGeometry(geo);
     d_ptr->mPopupWidget->show();
 }

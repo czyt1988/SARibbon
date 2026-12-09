@@ -2,7 +2,7 @@
 
 ## 2026-12-07 -> 未发布
 
-- 修复：Gallery 弹出视口的布局与尺寸（widgets 与 QML 前端一致）——初始尺寸按内容、窗口和屏幕计算，内容多时优先加宽而不是把各组压成一列（此前按过期网格度量定尺寸，`QVBoxLayout` 会把每个组压到 `QListView` 的 70px 最小高度）；仍然放不下时由外层滚动区域滚动，Ribbon 下方空间不足时翻到上方；右下角手柄拖出的尺寸在本次运行内记住并在下次弹出沿用（超出屏幕自动夹紧）。QML 侧新增 `resetViewportSize()` 回到自动拟合尺寸；新增 `SARibbonGalleryViewport::userPopupSize()` / `setUserPopupSize()` / `clearUserPopupSize()` / `hasUserPopupSize()`，应用可据此自行持久化尺寸；
+- 修复：Gallery 弹出视口的布局、尺寸与底色（widgets 与 QML 前端一致）——弹窗默认与内联 Gallery **等宽、左缘对齐并紧贴其下缘**（WPS 式下拉），高度按内容计算并夹到屏幕可用空间，内容多时由外层滚动区域滚动，而不是把各组压成一列（此前按过期网格度量定尺寸，`QVBoxLayout` 会把每个组压到 `QListView` 的 70px 最小高度）；Gallery 下方空间不足时翻到上方；浅色主题下弹窗内容区固定为白色（不再跟随面板的灰色 `content-bg`），深色主题沿用主题底色；右下角手柄拖出的尺寸在本次运行内记住并在下次弹出沿用（超出屏幕自动夹紧）。QML 侧新增 `resetViewportSize()` 回到默认尺寸；新增 `SARibbonGalleryViewport::userPopupSize()` / `setUserPopupSize()` / `clearUserPopupSize()` / `hasUserPopupSize()`，应用可据此自行持久化尺寸；
 
 - 变更：3.0 主题体系重组为 **8 个系列、23 套主题**——Modern（Modern Light/Blue/Green/Dark/Midnight，5 套）、Engineering（Light/Dark/Silver/Amber/Blueprint/Drafting，6 套）、High Contrast（Yellow/Cyan/White，3 套）、Windows 7（Aero，1 套）、Office 2013（White，1 套）、Office 2016（Blue/Green/Dark，3 套）、Classic（Blue/Silver，2 套）、Tonal（Light/Dark，2 套）；
 - 破坏性改名（旧枚举值已删除或改名，旧代码需要迁移）：

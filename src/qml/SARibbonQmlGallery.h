@@ -174,9 +174,6 @@ public:
     Q_INVOKABLE void scrollUp();
     Q_INVOKABLE void scrollDown();
 
-    /// Recommended width for the expanded viewport at the given max width and height budget
-    Q_INVOKABLE int recommendedViewportWidth(int maxWidth, int heightBudget) const;
-
     // Activate an entry of the CURRENT group by index (leaf cell click +
     // tests); emits triggered; disabled entries are ignored
     Q_INVOKABLE void activateItem(int index);

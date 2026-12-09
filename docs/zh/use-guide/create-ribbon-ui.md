@@ -389,13 +389,13 @@ void MyRibbonMainWindow::buildGalleryExample(){
 
 ![saribbon-gallery-expand](../../assets/pic/saribbon-gallery-expand.png)
 
-弹出的 Gallery 视口会按内容、窗口和屏幕自动排版：内容多时优先加宽弹窗（在屏幕可用范围内找出能放下全部组的最窄宽度），而不是把内容压成一列；仍然放不下时出现纵向滚动条；Ribbon 下方空间不足时会翻到上方显示。弹窗右下角有尺寸手柄，拖动后的尺寸会在本次运行内记住，下次弹出沿用（超出屏幕时自动夹紧）。如需由应用自行持久化尺寸：
+弹出的 Gallery 视口默认与内联 Gallery **等宽、左缘对齐，并紧贴 Gallery 下缘**（WPS 式下拉）：高度按内容计算并夹到屏幕可用空间，内容多时出现纵向滚动条而不是把组压扁；Gallery 下方空间不足时翻到上方显示。浅色主题下弹窗内容区固定为白色（即使面板底色是灰色），深色主题沿用主题底色。弹窗右下角有尺寸手柄，拖动后的尺寸会在本次运行内记住，下次弹出沿用（超出屏幕时自动夹紧）。如需由应用自行持久化尺寸：
 
 ```cpp
 SARibbonGalleryViewport* vp = gallery->getPopupViewPort();
 QSize saved = vp->userPopupSize();        // 用户从未调整过时返回无效 QSize
 vp->setUserPopupSize(savedFromSettings);  // 下次弹出前恢复
-vp->clearUserPopupSize();                 // 回到按内容自动计算的尺寸
+vp->clearUserPopupSize();                 // 回到与 Gallery 等宽的默认尺寸
 ```
 
 ## Context Category(上下文标签页)
@@ -893,7 +893,7 @@ group->addItem(item3);
 | `galleryGroupList()` | `QList<SARibbonGalleryGroup*>` | 获取所有 GalleryGroup |
 | `galleryHeight()` | int | 获取 Gallery 高度 |
 | `heightHintForWidth(int)` | int | 根据宽度获取推荐高度 |
-| `popupGeometry(anchor, ribbon, available)` | `QRect` | 按锚点、Ribbon 与屏幕可用区域计算弹窗几何 |
+| `popupGeometry(anchor, available)` | `QRect` | 按图库锚点与屏幕可用区域计算弹窗几何 |
 | `userPopupSize()` | `QSize` | 用户记住的弹窗尺寸（从未调整时无效） |
 | `setUserPopupSize(QSize)` | void | 为后续弹出记住一个尺寸 |
 | `clearUserPopupSize()` | void | 清除记住的尺寸 |

@@ -2143,12 +2143,12 @@ Item {
     };
     auto closeTo = [](qreal v, qreal expected, qreal tol = 3.0) { return qAbs(v - expected) <= tol; };
 
-    // the fitted width is computed from the published grid metrics; let the
-    // last grid-metrics round settle before taking the baseline (the width is
-    // no longer the constant max(root.width, 300))
+    // the popup is exactly as wide as the inline gallery (WPS-style dropdown);
+    // let the first layout round settle before taking the baseline
     QTest::qWait(80);
-    const qreal baseW = popupItem->width();   // recommended fitted width
-    const qreal baseH = popupItem->height();  // fitted content height
+    QCOMPARE(int(popupItem->width()), int(rootItem->width()));
+    const qreal baseW = popupItem->width();   // = inline gallery width
+    const qreal baseH = popupItem->height();  // content height
 
     // ---- a down/right drag grows the popup by the drag delta ----
     drag(0, 250);

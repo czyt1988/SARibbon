@@ -73,6 +73,11 @@ Rectangle {
     // no cell sees the pointer any more: clear any hover preview
     onHoverCountChanged: if (root.hoverCount === 0) root.reportHover(-1)
 
+    // the expanded viewport is a document-like white surface in light themes
+    // (panel content-bg may be grey, e.g. Office 2016 Blue); dark themes keep
+    // the theme's content colour (widgets updatePopupBackground parity)
+    readonly property color viewportBg: RibbonTheme.dark ? RibbonTheme.contentBg : "#ffffff"
+
     anchors.fill: parent
     color: RibbonTheme.contentBg
     border.width: 1
@@ -342,27 +347,26 @@ Rectangle {
     // like the widgets side — its viewport pops the very same gallery group
     // widgets, so the expanded view is never a downscaled copy. Tall content
     // scrolls (the widgets viewport is a QScrollArea).
-    // Initial width: the host runs the shared core calcGalleryPopupFit with the
-    // published cell size and the window space below the gallery, so many items
-    // widen the popup instead of stacking into one tall column (widgets
-    // SARibbonGalleryViewport::popupGeometry parity). The popup opens below the
-    // gallery, or above it when there is no usable room below.
+    // The popup keeps the inline gallery's width and left edge (WPS-style
+    // dropdown, widgets SARibbonGalleryViewport::popupGeometry parity) and
+    // hangs directly below it; the height is the content height clamped to the
+    // room below (or above when there is no usable room below).
     // A size grip sits on the bottom-right corner (widgets viewport QSizeGrip
     // parity). A drag sets an explicit user size that is REMEMBERED: the next
     // open keeps it (clamped to the window) instead of snapping back to the
-    // fitted defaults — exactly the widgets behaviour. resetViewportSize()
-    // drops the remembered size and returns to the fitted defaults.
+    // defaults — exactly the widgets behaviour. resetViewportSize()
+    // drops the remembered size and returns to the defaults.
     Popup {
         id: viewport
         objectName: "viewportPopup"
         padding: 4
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle {
-            color: RibbonTheme.contentBg
+            color: root ? root.viewportBg : "#ffffff"
             border.color: RibbonTheme.menuBorder
             radius: 4
         }
-        // window-space top of the gallery (both fitted and remembered paths
+        // window-space top of the gallery (both default and remembered paths
         // read it; the Window.window attached property notifies)
         function galleryTop() {
             if (!root) {
@@ -385,10 +389,11 @@ Rectangle {
             return below < 200 && topY > below;
         }
         y: openAbove ? -height : root.height
-        // horizontal fit: LTR sticks to the gallery's left edge, RTL to its
-        // right edge (the popup grows leftward); both shift left when the
-        // fitted width would cross the window's right edge. The binding keeps
-        // working while a grip drag changes the width.
+        // horizontal: the popup is exactly as wide as the inline gallery and
+        // sticks to its left edge; only a gallery that reaches past the window
+        // edge shifts the popup left. In RTL a grip drag keeps the right edge
+        // put (x follows the width). The binding keeps working while a drag
+        // changes the width.
         function xFit() {
             if (!root) {
                 return 0;
@@ -403,30 +408,9 @@ Rectangle {
             return Math.max(-rootX, Math.min(desired, maxX));
         }
         x: xFit()
-        // initial width from the shared core fit (host invokable). Reading the
-        // published grid metrics and the group list keeps the binding live when
-        // the inline gallery resizes or its content changes.
+        // default width = the inline gallery width (WPS-style dropdown)
         function widthFit() {
-            if (!root) {
-                return 300;
-            }
-            var minW = Math.max(root.width, 300);
-            if (!root.cppHost) {
-                return minW;
-            }
-            var cellW = root.cppHost.gridSize.width;
-            var groupCount = root.cppHost.groups ? root.cppHost.groups.length : 0;
-            if (cellW <= 1 || groupCount === 0) {
-                return minW;
-            }
-            var win = root.Window.window;
-            if (!win) {
-                return minW;
-            }
-            var below = win.height - (viewport.galleryTop() + root.height) - 8;
-            var budget = viewport.openAbove ? (viewport.galleryTop() - 8) : below;
-            var rec = root.cppHost.recommendedViewportWidth(Math.max(win.width - 8, 300), Math.max(budget, 120));
-            return Math.max(rec, minW);
+            return root ? Math.max(root.width, 1) : 300;
         }
         width: widthFit()
         // the fit expression as a named function so the height binding and

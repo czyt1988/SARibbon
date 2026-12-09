@@ -329,13 +329,13 @@ The expanded effect of this gallery is as follows:
 
 ![saribbon-gallery-expand](../../assets/pic/saribbon-gallery-expand.png)
 
-The expanded Gallery viewport lays itself out from the content, the window and the screen: with many items it widens the popup (picking the narrowest width that fits every group within the available screen space) instead of stacking everything into one squeezed column; content that still does not fit gets a vertical scroll bar; when there is not enough room below the ribbon the popup flips above it. A size grip in the bottom-right corner lets the user resize it, and that size is remembered for the following popups (clamped to the screen). To persist the size yourself:
+The expanded Gallery viewport is exactly as wide as the inline Gallery, sticks to its left edge and hangs directly below it (a WPS-style dropdown): its height is computed from the content and clamped to the available screen space, so too much content scrolls instead of squeezing the groups; when there is not enough room below the Gallery the popup flips above it. Light themes always use a white popup surface (even when the panel background is grey); dark themes keep the theme surface. A size grip in the bottom-right corner lets the user resize it, and that size is remembered for the following popups (clamped to the screen). To persist the size yourself:
 
 ```cpp
 SARibbonGalleryViewport* vp = gallery->getPopupViewPort();
 QSize saved = vp->userPopupSize();        // invalid until the user resizes it
 vp->setUserPopupSize(savedFromSettings);  // restore before the next popup
-vp->clearUserPopupSize();                 // back to the fitted size
+vp->clearUserPopupSize();                 // back to the gallery-width default
 ```
 
 ## Context Category
@@ -837,7 +837,7 @@ group->addItem(item3);
 | `galleryGroupList()` | `QList<SARibbonGalleryGroup*>` | Get all GalleryGroups |
 | `galleryHeight()` | int | Get the Gallery height |
 | `heightHintForWidth(int)` | int | Get the recommended height based on width |
-| `popupGeometry(anchor, ribbon, available)` | `QRect` | Compute the popup geometry from the anchor, ribbon and screen rectangles |
+| `popupGeometry(anchor, available)` | `QRect` | Compute the popup geometry from the gallery anchor and screen rectangles |
 | `userPopupSize()` | `QSize` | Remembered user popup size (invalid when never resized) |
 | `setUserPopupSize(QSize)` | void | Remember a size for the following popups |
 | `clearUserPopupSize()` | void | Forget the remembered size |

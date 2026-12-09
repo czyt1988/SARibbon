@@ -327,7 +327,7 @@ SARibbonGalleryGroup::item {
 /*RibbonGalleryViewport*/
 
 SARibbonGalleryViewport {
-  background-color: #ffffff;
+  background-color: {{input-base}};
 }
 
 /*SARibbonMenu*/
