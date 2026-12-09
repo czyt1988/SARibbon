@@ -348,9 +348,10 @@ Rectangle {
     // widgets, so the expanded view is never a downscaled copy. Tall content
     // scrolls (the widgets viewport is a QScrollArea).
     // The popup keeps the inline gallery's width and left edge (WPS-style
-    // dropdown, widgets SARibbonGalleryViewport::popupGeometry parity) and
-    // hangs directly below it; the height is the content height clamped to the
-    // room below (or above when there is no usable room below).
+    // dropdown, widgets SARibbonGalleryViewport::popupGeometry parity); its top
+    // edge is flush with the gallery's top edge and it expands downward over
+    // the gallery. The height is the content height clamped to the window
+    // bottom, so overflowing content scrolls.
     // A size grip sits on the bottom-right corner (widgets viewport QSizeGrip
     // parity). A drag sets an explicit user size that is REMEMBERED: the next
     // open keeps it (clamped to the window) instead of snapping back to the
@@ -375,20 +376,9 @@ Rectangle {
             var win = root.Window.window;
             return win ? root.mapToItem(win.contentItem, 0, 0).y : 0;
         }
-        // open above only when the room below is unusable and above is larger
-        readonly property bool openAbove: {
-            if (!root) {
-                return false;
-            }
-            var win = root.Window.window;
-            if (!win) {
-                return false;
-            }
-            var topY = viewport.galleryTop();
-            var below = win.height - (topY + root.height);
-            return below < 200 && topY > below;
-        }
-        y: openAbove ? -height : root.height
+        // top edge flush with the gallery's top edge; the popup covers the
+        // inline gallery and grows downward
+        y: 0
         // horizontal: the popup is exactly as wide as the inline gallery and
         // sticks to its left edge; only a gallery that reaches past the window
         // edge shifts the popup left. In RTL a grip drag keeps the right edge
@@ -425,9 +415,11 @@ Rectangle {
             if (!win) {
                 return Math.min(wanted, 420);
             }
-            var budget = viewport.openAbove ? (viewport.galleryTop() - 8)
-                                            : (win.height - (viewport.galleryTop() + root.height) - 8);
-            return Math.min(wanted, Math.max(budget, 200));
+            var budget = win.height - viewport.galleryTop() - 8;
+            if (budget <= 0) {
+                return 1;
+            }
+            return Math.max(Math.min(wanted, budget), Math.min(200, budget));
         }
         // height: content height clamped to the chosen side's space. A binding,
         // not an onAboutToShow snapshot: at aboutToShow the content column has
@@ -570,11 +562,12 @@ Rectangle {
                     if (!win) {
                         return Math.max(h, 200);
                     }
-                    // the same side budget heightFit uses, so a remembered
-                    // size can never push the popup past the window edge
-                    var topY = viewport.galleryTop();
-                    var budget = viewport.openAbove ? (topY - 8) : (win.height - (topY + root.height) - 8);
-                    return Math.max(200, Math.min(h, Math.max(budget, 200)));
+                    // the same budget heightFit uses: from the gallery's top
+                    // edge to the window bottom, so a remembered size can never
+                    // push the popup past the window edge
+                    var budget = Math.max(win.height - viewport.galleryTop() - 8, 1);
+                    var minH = Math.min(200, budget);
+                    return Math.max(minH, Math.min(h, budget));
                 }
                 // the grip glyph: three diagonal dents, widgets QSizeGrip
                 // style (theme colors, no hardcoded palette)

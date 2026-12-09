@@ -2165,11 +2165,12 @@ Item {
     // a left drag shrinks freely
     drag(-150, 0);
     QVERIFY2(closeTo(popupItem->width(), baseW - 150), "a leftward drag shrinks the width");
-    // past the window bottom (606 fits, 743 does not)
+    // past the window bottom (the popup starts at the gallery's top edge, so
+    // the whole 700px window minus the bottom margin is available)
     drag(0, 200);
-    QVERIFY2(closeTo(popupItem->height(), 700 - 86 - 8), "the height clamps at the window bottom margin");
-    // below the height minimum (606 - 450 = 156 < 200)
-    drag(0, -450);
+    QVERIFY2(closeTo(popupItem->height(), 700 - 8), "the height clamps at the window bottom margin");
+    // below the height minimum (692 - 600 = 92 < 200)
+    drag(0, -600);
     QVERIFY2(closeTo(popupItem->height(), 200), "the height clamps at the minimum");
     // below the width minimum (350 - 250 = 100 < 300)
     drag(-250, 0);

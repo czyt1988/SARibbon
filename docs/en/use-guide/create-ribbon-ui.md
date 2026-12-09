@@ -329,7 +329,7 @@ The expanded effect of this gallery is as follows:
 
 ![saribbon-gallery-expand](../../assets/pic/saribbon-gallery-expand.png)
 
-The expanded Gallery viewport is exactly as wide as the inline Gallery, sticks to its left edge and hangs directly below it (a WPS-style dropdown): its height is computed from the content and clamped to the available screen space, so too much content scrolls instead of squeezing the groups; when there is not enough room below the Gallery the popup flips above it. Light themes always use a white popup surface (even when the panel background is grey); dark themes keep the theme surface. A size grip in the bottom-right corner lets the user resize it, and that size is remembered for the following popups (clamped to the screen). To persist the size yourself:
+The expanded Gallery viewport is exactly as wide as the inline Gallery, sticks to its left edge and its top edge is flush with the gallery top edge (expanding downward over the gallery): its height is computed from the content and clamped to the screen bottom, so too much content scrolls instead of squeezing the groups. Light themes always use a white popup surface (even when the panel background is grey); dark themes keep the theme surface. A size grip in the bottom-right corner lets the user resize it, and that size is remembered for the following popups (clamped to the screen). To persist the size yourself:
 
 ```cpp
 SARibbonGalleryViewport* vp = gallery->getPopupViewPort();

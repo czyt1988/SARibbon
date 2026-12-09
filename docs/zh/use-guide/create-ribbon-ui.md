@@ -389,7 +389,7 @@ void MyRibbonMainWindow::buildGalleryExample(){
 
 ![saribbon-gallery-expand](../../assets/pic/saribbon-gallery-expand.png)
 
-弹出的 Gallery 视口默认与内联 Gallery **等宽、左缘对齐，并紧贴 Gallery 下缘**（WPS 式下拉）：高度按内容计算并夹到屏幕可用空间，内容多时出现纵向滚动条而不是把组压扁；Gallery 下方空间不足时翻到上方显示。浅色主题下弹窗内容区固定为白色（即使面板底色是灰色），深色主题沿用主题底色。弹窗右下角有尺寸手柄，拖动后的尺寸会在本次运行内记住，下次弹出沿用（超出屏幕时自动夹紧）。如需由应用自行持久化尺寸：
+弹出的 Gallery 视口默认与内联 Gallery **等宽、左缘对齐，且顶边紧贴 Gallery 上缘**（向下展开并覆盖 Gallery）：高度按内容计算并夹到屏幕底边，内容多时出现纵向滚动条而不是把组压扁。浅色主题下弹窗内容区固定为白色（即使面板底色是灰色），深色主题沿用主题底色。弹窗右下角有尺寸手柄，拖动后的尺寸会在本次运行内记住，下次弹出沿用（超出屏幕时自动夹紧）。如需由应用自行持久化尺寸：
 
 ```cpp
 SARibbonGalleryViewport* vp = gallery->getPopupViewPort();

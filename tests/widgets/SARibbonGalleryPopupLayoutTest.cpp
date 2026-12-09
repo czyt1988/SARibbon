@@ -32,7 +32,7 @@ class SARibbonGalleryPopupLayoutTest : public QObject
 private slots:
     void popupMatchesGalleryWidthAndPosition();
     void popupContentDoesNotSqueeze();
-    void popupFlipsAboveWhenBelowIsFull();
+    void popupClampsHeightAtScreenBottom();
     void popupRemembersUserSize();
     void popupClampsUserSizeToScreen();
     void popupKeepsMinimumSize();
@@ -122,8 +122,7 @@ void SARibbonGalleryPopupLayoutTest::popupMatchesGalleryWidthAndPosition()
     QVERIFY2(qAbs(popup.width() - anchor.width()) <= 1,
              qPrintable(QStringLiteral("popup width %1 != gallery width %2").arg(popup.width()).arg(anchor.width())));
     QVERIFY2(qAbs(popup.left() - anchor.left()) <= 1, "the popup sticks to the gallery's left edge");
-    QVERIFY2(popup.top() >= anchor.bottom() && popup.top() <= anchor.bottom() + 4,
-             "the popup hangs directly below the gallery");
+    QVERIFY2(qAbs(popup.top() - anchor.top()) <= 1, "the popup's top edge is flush with the gallery's top edge");
 
     // 8 items at this width fit without scrolling
     QVERIFY2(!viewport->verticalScrollBar()->isVisible(), "a short gallery still fits without scrolling");
@@ -155,20 +154,25 @@ void SARibbonGalleryPopupLayoutTest::popupContentDoesNotSqueeze()
 }
 
 /**
- * @brief The popup flips above the gallery when the space below is insufficient
+ * @brief A gallery near the screen bottom keeps its top edge and scrolls
  */
-void SARibbonGalleryPopupLayoutTest::popupFlipsAboveWhenBelowIsFull()
+void SARibbonGalleryPopupLayoutTest::popupClampsHeightAtScreenBottom()
 {
     Fixture f;
-    makeGallery(f, { 12 }, 300, 80);
-    // 把图库放到窗口底部，下方只剩一条窄缝
+    makeGallery(f, { 30 }, 300, 80);
+    // 把图库放到窗口底部：弹窗仍从图库上缘向下展开，高度只能到屏幕底边
     f.gallery->move(20, 430);
     showPopup(f);
 
     SARibbonGalleryViewport* viewport = f.gallery->getPopupViewPort();
     QVERIFY(viewport);
     const QRect anchor(f.gallery->mapToGlobal(QPoint(0, 0)), f.gallery->size());
-    QVERIFY2(viewport->geometry().bottom() <= anchor.top(), "the popup opens above the gallery when below is full");
+    const QRect avail = QGuiApplication::primaryScreen()->availableGeometry();
+    const QRect popup = viewport->geometry();
+    QVERIFY2(qAbs(popup.top() - anchor.top()) <= 1,
+             "the top edge stays attached to the gallery even near the screen bottom");
+    QVERIFY2(popup.bottom() <= avail.bottom(), "the popup does not run past the screen bottom");
+    QVERIFY2(viewport->verticalScrollBar()->isVisible(), "the clamped height scrolls the overflowing content");
 }
 
 /**
