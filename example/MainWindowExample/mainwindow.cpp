@@ -1,4 +1,4 @@
-﻿#include "mainwindow.h"
+#include "mainwindow.h"
 #include "ui_mainwindow.h"
 #if !SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
 #include "SAFramelessHelper.h"
@@ -33,6 +33,7 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QBrush>
 #include <QButtonGroup>
 #include <QCalendarWidget>
 #include <QDebug>
@@ -365,6 +366,10 @@ void MainWindow::initUI()
     // gallery and normal runs stay legible.
     connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, &MainWindow::applyThemeIconTint);
     applyThemeIconTint(ribbonTheme());
+    // Link the ribbon theme with the rest of the application: dock windows, the MDI workspace,
+    // dialogs and menus read the theme palette + the non-ribbon QSS layer.
+    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, &MainWindow::applyApplicationTheme);
+    applyApplicationTheme(ribbonTheme());
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     QTimer::singleShot(0, this, &QWidget::showMaximized);
@@ -448,6 +453,40 @@ void MainWindow::applyThemeIconTint(SARibbonTheme theme)
         mOriginalButtonIcons.insert(button, button->icon());
         connect(button, &QObject::destroyed, this, [ this, button ]() { mOriginalButtonIcons.remove(button); });
         button->setIcon(tintIconForDarkHeader(button->icon(), 205));
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Links the ribbon theme with the rest of the application
+ * @details A ribbon theme only styles ribbon widgets; dock contents, the MDI workspace, dialogs
+ *          and standard inputs keep the application palette. SA::applyThemeToApplication() supplies
+ *          both missing halves: a QPalette derived from the theme's palette JSON and a QSS layer for
+ *          non-ribbon widgets (dock titles, tabs, menus, inputs, MDI area). The QMdiArea paints its
+ *          workspace with its own background brush, which neither the palette nor QSS can repaint,
+ *          so the themed window color is pushed into it explicitly.
+ * @note The title bar of a QMdiSubWindow is drawn by the platform style and ignores palette and
+ *       QSS; switch to a palette-driven style such as Fusion if the frame itself must follow.
+ * @param theme Theme that has just been applied
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 让 ribbon 主题与应用其余部分联动
+ * @details ribbon 主题只给 ribbon 控件上色；停靠窗口内容、MDI 工作区、对话框和标准输入控件仍使用
+ *          应用调色板。SA::applyThemeToApplication() 补齐这两半：由主题调色板 JSON 生成的
+ *          QPalette，以及面向非 ribbon 控件的 QSS 层（停靠窗口标题、页签、菜单、输入控件、MDI
+ *          工作区）。QMdiArea 用自己的背景画刷绘制工作区，调色板与 QSS 都改不了它，因此这里显式
+ *          把主题窗口色写入。
+ * @note QMdiSubWindow 的标题栏由平台样式绘制，不响应调色板与 QSS；若连子窗口边框都要跟随主题，
+ *       请改用 Fusion 这类由调色板驱动的样式。
+ * @param theme 刚应用的主题
+ * \endif
+ */
+void MainWindow::applyApplicationTheme(SARibbonTheme theme)
+{
+    SA::applyThemeToApplication(theme);
+    if (mMdiArea) {
+        mMdiArea->setBackground(QBrush(qApp->palette().color(QPalette::Window)));
     }
 }
 

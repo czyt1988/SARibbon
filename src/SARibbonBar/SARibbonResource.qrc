@@ -1,8 +1,11 @@
-﻿<RCC>
+<RCC>
     <qresource prefix="/SARibbon/image">
         <file>resource/ArrowDown.png</file>
+        <file>resource/ArrowDownDark.png</file>
         <file>resource/ArrowMore.png</file>
+        <file>resource/ArrowMoreDark.png</file>
         <file>resource/ArrowUp.png</file>
+        <file>resource/ArrowUpDark.png</file>
         <file>resource/Titlebar_Shade.png</file>
         <file>resource/Titlebar_Unshade.png</file>
         <file>resource/define-color.svg</file>
@@ -18,6 +21,7 @@
     </qresource>
     <qresource prefix="/SARibbonTheme">
         <file>resource/theme-base.qss</file>
+        <file>resource/theme-application.qss</file>
         <file>resource/templates/office2016.qss</file>
         <file>resource/templates/office2021.qss</file>
         <file>resource/templates/dark.qss</file>

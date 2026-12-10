@@ -148,6 +148,9 @@ private:
     // Tints action icons for dark themes (and restores them for light themes)
     void applyThemeIconTint(SARibbonTheme theme);
 
+    // Applies the theme palette and the non-ribbon QSS layer so docks/dialogs/MDI follow the ribbon
+    void applyApplicationTheme(SARibbonTheme theme);
+
 private Q_SLOTS:
     // Test the checkable function in menu button popup mode
     void onMenuButtonPopupCheckableTest(bool checked);

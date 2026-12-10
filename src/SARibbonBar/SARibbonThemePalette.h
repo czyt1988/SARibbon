@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QString>
 #include <QByteArray>
+#include <QPalette>
 
 namespace SA {
 
@@ -167,6 +168,9 @@ public:
 
     // Check if this palette is a dark theme
     bool isDark() const;
+
+    // Build a QPalette for ordinary (non-ribbon) widgets from these tokens; unspecified roles come from base
+    QPalette toQPalette(const QPalette& base = QPalette()) const;
 
 private:
     struct DeriveRule

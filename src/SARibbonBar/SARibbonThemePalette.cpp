@@ -2,6 +2,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFile>
+#include <QStringList>
 
 namespace {
 // Apply a lighten/darken derive operation to a base color; reverses direction for dark themes
@@ -45,6 +46,32 @@ QColor blendColor(const QColor& base, const QColor& tint, int percent)
 QString cssColorName(const QColor& color)
 {
     return color.alpha() < 255 ? color.name(QColor::HexArgb) : color.name();
+}
+
+// Built-in indicator glyphs used when a palette does not name its own asset. The white variants are
+// drawn for dark surfaces, so every dark palette gets legible combo/spin arrows without carrying a
+// token for them; a theme can still override any of the three tokens in its JSON "fixed" block.
+QString defaultIndicatorAsset(const QString& tokenName, bool isDark)
+{
+    const QString prefix = QStringLiteral(":/SARibbon/image/resource/");
+    const QString suffix = isDark ? QStringLiteral("Dark.png") : QStringLiteral(".png");
+    if (tokenName == QLatin1String("arrow-down")) {
+        return prefix + QStringLiteral("ArrowDown") + suffix;
+    }
+    if (tokenName == QLatin1String("arrow-up")) {
+        return prefix + QStringLiteral("ArrowUp") + suffix;
+    }
+    if (tokenName == QLatin1String("arrow-more")) {
+        return prefix + QStringLiteral("ArrowMore") + suffix;
+    }
+    return QString();
+}
+
+// Text color that stays readable on top of an arbitrary surface (used for selection text when the
+// palette does not provide a dedicated "on brand" token).
+QColor readableTextColor(const QColor& background)
+{
+    return background.lightness() < 128 ? QColor(Qt::white) : QColor(Qt::black);
 }
 } // anonymous namespace
 
@@ -205,6 +232,9 @@ QColor SARibbonThemePalette::color(const QString& tokenName) const
  * @details Lookup order: raw strings first, then derived colors, then key colors,
  * then fixed colors. Raw strings take highest priority since they represent
  * complex CSS values that cannot be expressed as a single color.
+ * @note The built-in indicator asset tokens (arrow-up, arrow-down, arrow-more) resolve to the
+ *       light or dark glyph variant according to isDark() when the palette does not define them,
+ *       and selection-text resolves to a foreground that stays readable on selection-bg.
  * \endif
  *
  * \if CHINESE
@@ -214,6 +244,8 @@ QColor SARibbonThemePalette::color(const QString& tokenName) const
  *         如果标记未找到则返回空QString
  * @details 查找顺序：先查原始字符串，再查派生色，再查键色，最后查固定色。
  * 原始字符串优先级最高，因为它们代表无法用单一颜色表达的复杂CSS值。
+ * @note 内置指示器资源标记（arrow-up、arrow-down、arrow-more）在调色板未定义时按 isDark()
+ *       解析为浅色或深色字形资源；selection-text 解析为在 selection-bg 上仍可读的前景色。
  * \endif
  */
 QString SARibbonThemePalette::rawValue(const QString& tokenName) const
@@ -229,6 +261,25 @@ QString SARibbonThemePalette::rawValue(const QString& tokenName) const
     }
     if (m_fixedColors.contains(tokenName)) {
         return cssColorName(m_fixedColors.value(tokenName));
+    }
+    // Theme-independent defaults for the built-in indicator glyphs. They are resolved last so a
+    // theme palette can override them with its own asset in the "fixed" block.
+    const QString asset = defaultIndicatorAsset(tokenName, m_isDark);
+    if (!asset.isEmpty()) {
+        return asset;
+    }
+    // Foreground that stays readable on the selection surface. Light palettes use a pale
+    // selection-bg, so a hard-coded white text would disappear; the application QSS uses this token
+    // for selected tabs, menu items and item views.
+    if (tokenName == QLatin1String("selection-text")) {
+        const QColor selectionBg = color(QStringLiteral("selection-bg"));
+        if (selectionBg.isValid()) {
+            return cssColorName(readableTextColor(selectionBg));
+        }
+        const QColor text = color(QStringLiteral("text-color"));
+        if (text.isValid()) {
+            return cssColorName(text);
+        }
     }
     return QString();
 }
@@ -283,6 +334,117 @@ QHash<QString, QString> SARibbonThemePalette::variables() const
 bool SARibbonThemePalette::isDark() const
 {
     return m_isDark;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Build a QPalette for ordinary widgets from the palette tokens
+ * @details The ribbon QSS only covers ribbon widgets. Dock contents, MDI document widgets, dialogs
+ *          and other non-ribbon windows take their colors from the QPalette, so a theme switch
+ *          leaves them light unless the same tokens are translated into palette roles. This maps
+ *          the tokens onto the standard roles: Window/Button/ButtonText from content-bg and
+ *          text-color, Base/Text from input-bg and text-color, Highlight/HighlightedText from
+ *          selection-bg with a readable foreground, and the frame roles (Light/Midlight/Mid/Dark/
+ *          Shadow) derived from the window color. Tokens a palette does not define fall back to a
+ *          near equivalent or to the corresponding role already in @p base, so a partial or
+ *          user-defined palette still produces a usable palette.
+ * @param base Starting palette; roles the token set cannot fill are kept from it (defaults to the
+ *             application palette).
+ * @return A QPalette whose enabled, disabled and inactive color groups match the theme.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 使用调色板标记为普通控件构建 QPalette
+ * @details ribbon 的 QSS 只覆盖 ribbon 控件。停靠窗口内容、MDI 文档控件、对话框等非 ribbon 窗口
+ *          的颜色来自 QPalette，如果不把同一套标记翻译成调色板角色，切换主题后它们仍是浅色。
+ *          本函数把标记映射到标准角色：Window/Button/ButtonText 取 content-bg 与 text-color，
+ *          Base/Text 取 input-bg 与 text-color，Highlight/HighlightedText 取 selection-bg 与
+ *          可读的前景色，边框角色（Light/Midlight/Mid/Dark/Shadow）由窗口色派生。调色板未定义的
+ *          标记会退回近似值或 @p base 中对应角色，因此不完整或用户自定义的调色板依然可用。
+ * @param base 起始调色板；标记无法填充的角色从它保留（默认为应用调色板）。
+ * @return 一组 enabled/disabled/inactive 三个颜色组都与主题匹配的 QPalette。
+ * \endif
+ */
+QPalette SARibbonThemePalette::toQPalette(const QPalette& base) const
+{
+    QPalette pal = base;
+    auto pick    = [ this ](const QStringList& names, const QColor& fallback) -> QColor {
+        for (const QString& name : names) {
+            const QColor c = color(name);
+            if (c.isValid()) {
+                return c;
+            }
+        }
+        return fallback;
+    };
+
+    const QColor windowBg = pick({ QStringLiteral("content-bg") }, base.color(QPalette::Window));
+    const QColor text     = pick({ QStringLiteral("text-color") }, base.color(QPalette::WindowText));
+    const QColor accent   = pick({ QStringLiteral("accent") }, windowBg);
+    const QColor onAccent = pick({ QStringLiteral("titlebar-icon"), QStringLiteral("accent-text") },
+                                 readableTextColor(accent));
+    const QColor brand    = pick({ QStringLiteral("brand"), QStringLiteral("tab-accent") }, accent);
+    const QColor selectionBg = pick({ QStringLiteral("selection-bg"), QStringLiteral("tab-accent") }, brand);
+    const QColor selectionText = readableTextColor(selectionBg);
+    const QColor inputBg       = pick({ QStringLiteral("input-bg") }, windowBg);
+    const QColor inputBorder =
+        pick({ QStringLiteral("border-color"), QStringLiteral("menu-border") }, windowBg.darker(130));
+    const QColor hover = pick({ QStringLiteral("sys-button-hover"), QStringLiteral("content-hover-bg") },
+                              m_isDark ? windowBg.lighter(115) : windowBg.darker(105));
+    const QColor disabled = pick({ QStringLiteral("text-disabled"), QStringLiteral("subtitle") },
+                                 QColor(text.red(), text.green(), text.blue(), 110));
+
+    pal.setColor(QPalette::Window, windowBg);
+    pal.setColor(QPalette::WindowText, text);
+    pal.setColor(QPalette::Base, inputBg);
+    pal.setColor(QPalette::AlternateBase, hover);
+    pal.setColor(QPalette::Text, text);
+    pal.setColor(QPalette::Button, windowBg);
+    pal.setColor(QPalette::ButtonText, text);
+    pal.setColor(QPalette::BrightText, onAccent);
+    pal.setColor(QPalette::ToolTipBase, inputBg);
+    pal.setColor(QPalette::ToolTipText, text);
+    pal.setColor(QPalette::Highlight, selectionBg);
+    pal.setColor(QPalette::HighlightedText, selectionText);
+    pal.setColor(QPalette::Link, brand);
+    pal.setColor(QPalette::LinkVisited, m_isDark ? brand.lighter(125) : brand.darker(125));
+    pal.setColor(QPalette::Light, windowBg.lighter(150));
+    pal.setColor(QPalette::Midlight, windowBg.lighter(120));
+    pal.setColor(QPalette::Mid, windowBg.darker(130));
+    pal.setColor(QPalette::Dark, windowBg.darker(160));
+    pal.setColor(QPalette::Shadow, Qt::black);
+#if QT_VERSION >= QT_VERSION_CHECK(5, 12, 0)
+    pal.setColor(QPalette::PlaceholderText, disabled);
+#endif
+
+    // Disabled group: keep surfaces so disabled controls still read as part of the theme, but mute
+    // every foreground role.
+    pal.setColor(QPalette::Disabled, QPalette::Window, windowBg);
+    pal.setColor(QPalette::Disabled, QPalette::Base, inputBg);
+    pal.setColor(QPalette::Disabled, QPalette::Button, windowBg);
+    pal.setColor(QPalette::Disabled, QPalette::ToolTipBase, inputBg);
+    pal.setColor(QPalette::Disabled, QPalette::ToolTipText, disabled);
+    pal.setColor(QPalette::Disabled, QPalette::WindowText, disabled);
+    pal.setColor(QPalette::Disabled, QPalette::Text, disabled);
+    pal.setColor(QPalette::Disabled, QPalette::ButtonText, disabled);
+    pal.setColor(QPalette::Disabled, QPalette::Highlight, selectionBg.darker(m_isDark ? 80 : 120));
+    pal.setColor(QPalette::Disabled, QPalette::HighlightedText, disabled);
+
+    // Inactive group mirrors the enabled group; only the highlight is muted so an unfocused window
+    // does not keep the full brand color.
+    pal.setColor(QPalette::Inactive, QPalette::Window, windowBg);
+    pal.setColor(QPalette::Inactive, QPalette::WindowText, text);
+    pal.setColor(QPalette::Inactive, QPalette::Base, inputBg);
+    pal.setColor(QPalette::Inactive, QPalette::Text, text);
+    pal.setColor(QPalette::Inactive, QPalette::Button, windowBg);
+    pal.setColor(QPalette::Inactive, QPalette::ButtonText, text);
+    pal.setColor(QPalette::Inactive, QPalette::Highlight, selectionBg);
+    pal.setColor(QPalette::Inactive, QPalette::HighlightedText, selectionText);
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    pal.setColor(QPalette::Accent, brand);
+#endif
+    return pal;
 }
 
 /**

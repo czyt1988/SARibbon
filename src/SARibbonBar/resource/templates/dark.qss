@@ -382,7 +382,45 @@ SARibbonPanel > QComboBox::drop-down:hover {
   background-color: {{accent-hover}};
 }
 SARibbonPanel > QComboBox::down-arrow {
-  image: url(:/SARibbon/image/resource/ArrowDown.png);
+  image: url({{arrow-down}});
+}
+
+/*Panel下QSpinBox/QDoubleSpinBox的特化*/
+SARibbonPanel > QSpinBox,
+SARibbonPanel > QDoubleSpinBox {
+  border: 1px solid {{border-color}};
+  background-color: {{content-bg}};
+  color: {{text-color}};
+  selection-background-color: {{selection-bg}};
+  selection-color: {{white}};
+}
+SARibbonPanel > QSpinBox:hover,
+SARibbonPanel > QDoubleSpinBox:hover {
+  border: 1px solid {{input-focus}};
+}
+SARibbonPanel > QSpinBox::up-button,
+SARibbonPanel > QDoubleSpinBox::up-button {
+  subcontrol-origin: border;
+  subcontrol-position: top right;
+  width: 14px;
+  border: none;
+  background-color: transparent;
+}
+SARibbonPanel > QSpinBox::down-button,
+SARibbonPanel > QDoubleSpinBox::down-button {
+  subcontrol-origin: border;
+  subcontrol-position: bottom right;
+  width: 14px;
+  border: none;
+  background-color: transparent;
+}
+SARibbonPanel > QSpinBox::up-arrow,
+SARibbonPanel > QDoubleSpinBox::up-arrow {
+  image: url({{arrow-up}});
+}
+SARibbonPanel > QSpinBox::down-arrow,
+SARibbonPanel > QDoubleSpinBox::down-arrow {
+  image: url({{arrow-down}});
 }
 
 /*SARibbonSeparatorWidget*/

@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.15)
 
 # Find Qt Test
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Test Core Gui Widgets REQUIRED)
@@ -62,6 +62,7 @@ add_saribbon_test(SARibbonContextCategoryRTLTest SARibbonContextCategoryRTLTest.
 add_saribbon_test(SARibbonCategoryVisibilityTest SARibbonCategoryVisibilityTest.cpp)
 add_saribbon_test(SARibbonBarEventFilterTest SARibbonBarEventFilterTest.cpp)
 add_saribbon_test(ThemeCoverageTest ThemeCoverageTest.cpp)
+add_saribbon_test(SARibbonThemeDarkIndicatorTest SARibbonThemeDarkIndicatorTest.cpp)
 add_saribbon_test(SARibbonThemeAutoSwitchTest SARibbonThemeAutoSwitchTest.cpp)
 add_saribbon_test(SARibbonThemePaletteTest auto/SARibbonThemePalette/tst_themepalette.cpp)
 add_saribbon_test(SARibbonButtonGroupWidgetTest SARibbonButtonGroupWidgetTest.cpp)

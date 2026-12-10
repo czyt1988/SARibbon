@@ -1,4 +1,4 @@
-﻿# SARibbon Theme Switching
+# SARibbon Theme Switching
 
 - ✅ **30 built-in themes in 8 families**: Modern (5 plus 5 historical variants), Engineering (6), High Contrast (3), Windows 7 (2), Office 2013 (2), Office 2016 (3), Classic (2), Tonal (2) — switch with one call
 - ✅ **Theme descriptor table**: family membership, display names, palette/template paths, tab indicator, dark flags, tab margins and context colors all come from `SA::SARibbonThemeData`, so a theme chooser never maintains its own list
@@ -211,6 +211,7 @@ If your application already applies its own style sheets, **merge** the Ribbon Q
 | `isDarkTheme()` / `isDarkHeaderTheme()` | `SA::SARibbonThemeData` | Whole-surface dark / dark or colored title row |
 | `themeMargins()` / `themeContextColorList()` / `themeContextHighlight()` / `themeBaselineColor()` | `SA::SARibbonThemeData` | Tab margin, context colors, highlight function, baseline color |
 | `setTabIndicatorStyle(SARibbonTabIndicator)` / `setTabUnderlineColor(QColor)` | `SARibbonTabBar` | Selected-tab indicator style and color |
+| `themePalette()` / `themeApplicationStyleSheet()` / `applyThemeToApplication()` | SA namespace (`SARibbonThemeManager.h`) | Palette and QSS that make non-ribbon windows follow the theme (see "Theming the Whole Application") |
 | `SA::setEnableSystemDarkModeAutoSwitch(bool)` | SA namespace (`SARibbonUtil.h`) | Enable/disable the default-theme auto-switch triggered by system dark mode (enabled by default) |
 | `SA::isEnableSystemDarkModeAutoSwitch()` | SA namespace (`SARibbonUtil.h`) | Query whether the system dark mode auto-switch is enabled |
 
@@ -281,6 +282,67 @@ int main(int argc, char* argv[])
     - The switch is enabled by default, preserving the existing behavior
     - It is a process-wide setting that only affects windows constructed after the call, so it must be called before constructing any window
     - Explicit `setRibbonTheme()` calls are unaffected; themes can still be switched manually at any time
+
+## Theming the Whole Application (Docks / MDI / Dialogs)
+
+`setRibbonTheme()` applies its QSS to the window hosting the ribbon and styles `SARibbon*` widgets only. Dock contents, the MDI workspace, dialogs, menus and ordinary inputs take their colors from the **application palette**, so they stay light unless the theme is translated into palette roles and a small application stylesheet.
+
+| Mechanism | Provided by | Covers |
+|-----------|-------------|--------|
+| `QPalette` | `SA::themePalette(theme)` (built from the theme palette JSON) | Standard widgets that read palette roles: text/background/inputs/selection/disabled state |
+| Application QSS | `SA::themeApplicationStyleSheet(theme)` (`theme-application.qss` + palette tokens) | What the platform style does not take from the palette: dock titles, tabs, menus, the MDI workspace surface, standard inputs and their combo/spin indicators |
+
+Minimal setup (see `example/MainWindowExample`):
+
+```cpp
+#include "SARibbonThemeManager.h"
+#include <QApplication>
+#include <QMdiArea>
+
+MainWindow::MainWindow(QWidget* par) : SARibbonMainWindow(par)
+{
+    // ... build the UI ...
+
+    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, [ this ](SARibbonTheme theme) {
+        SA::applyThemeToApplication(theme);
+        // QMdiArea paints its workspace with its own background brush; palette and QSS cannot repaint it
+        for (QMdiArea* mdi : findChildren< QMdiArea* >()) {
+            mdi->setBackground(qApp->palette().color(QPalette::Window));
+        }
+    });
+    SA::applyThemeToApplication(ribbonTheme());
+}
+```
+
+If the application already owns a global stylesheet, do not use `applyThemeToApplication()` (it replaces `qApp->styleSheet()`); merge the two halves yourself:
+
+```cpp
+qApp->setPalette(SA::themePalette(theme));
+qApp->setStyleSheet(SA::themeApplicationStyleSheet(theme) + "\n" + myApplicationQss);
+```
+
+`themePalette()` maps `content-bg → Window/Button`, `text-color → WindowText/Text/ButtonText`, `input-bg → Base`, `selection-bg → Highlight` (with a readable foreground), `menu-border/border-color → frames`; the `Disabled` and `Inactive` groups are generated too, so disabled controls and unfocused windows do not fall back to the platform's light palette.
+
+!!! note "QMdiSubWindow title bars"
+    The title bar (and its minimize/restore/close buttons) of a `QMdiSubWindow` is drawn by the platform style and ignores both QSS and `QPalette`. The snippet above themes the workspace surface, the sub-window content and dock windows; if the frame itself must follow the theme, switch to a palette-driven style such as Fusion:
+
+    ```cpp
+    if (SA::SARibbonThemeData::isDarkTheme(theme)) {
+        QApplication::setStyle(QStyleFactory::create("Fusion"));
+    }
+    ```
+
+    With Fusion, `QMdiSubWindow` takes the palette at construction time: after a live theme switch, existing sub-window title bars may keep their old colors until the sub-window is recreated. Apply `SA::applyThemeToApplication(initialTheme)` before constructing the main window to avoid that.
+
+| API | Header | Description |
+|-----|--------|-------------|
+| `SA::themePalette(SARibbonTheme)` | `SARibbonThemeManager.h` | Build the `QPalette` matching a built-in theme |
+| `SA::themeApplicationStyleSheet(SARibbonTheme)` | `SARibbonThemeManager.h` | Non-ribbon QSS layer, mergeable with an application sheet |
+| `SA::applyThemeToApplication(SARibbonTheme)` | `SARibbonThemeManager.h` | Install the palette + non-ribbon QSS on `QApplication` |
+| `SARibbonGallery::setDarkSurface(bool)` | `SARibbonGallery.h` | Switch the gallery paging glyphs manually (the theme engine calls it automatically) |
+
+!!! warning "User-defined themes"
+    `RibbonThemeUserDefine` has no built-in palette JSON, so the three functions above are no-ops for it (empty QSS / default palette / nothing). A user-defined theme owns its palette and application stylesheet.
 
 ## QSS Merge Guide
 
@@ -434,6 +496,8 @@ There are 30 palette files: 10 for the historical 2.x themes and 20 for the 3.0 
 ### Color Lookup
 
 When resolving a `{{token}}` placeholder, the palette searches in this order: **derived** → **keyColors** → **fixed**. If `isDark` is `true` in the palette JSON, `lighten`/`darken` rules automatically reverse direction (darken becomes lighten and vice versa) to maintain correct contrast in dark themes. A `blend` rule mixes the `with` token linearly into the `base` token by the given percentage and is used for hover fills and hover frames.
+
+The built-in indicator asset tokens `arrow-up` / `arrow-down` / `arrow-more` do not need to be repeated in every palette: when omitted they resolve to the black glyph for light surfaces or the white glyph for dark surfaces (`ArrowDownDark.png` and friends) according to `isDark`, and a palette can override them in its `fixed` block. `selection-text` resolves to a foreground that stays readable on `selection-bg`, which the application QSS uses for selected tabs, menu items and item views.
 
 ### Public APIs
 

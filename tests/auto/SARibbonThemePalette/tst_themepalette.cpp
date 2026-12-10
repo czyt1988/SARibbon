@@ -25,6 +25,8 @@ private Q_SLOTS:
     void testSetterRecalculateDerived();
     void testDarkSetterRecalculate();
     void testVariablesPriority();
+    void testDefaultIndicatorAssets();
+    void testToQPalette();
 };
 
 void TestThemePalette::testLoadFromJson()
@@ -276,9 +278,9 @@ void TestThemePalette::testNewPalettesContainAllTokens()
         QVERIFY2(palette.loadFromFile(path),
                  QString("Failed to load palette: %1").arg(path).toUtf8().constData());
 
-        QHash<QString, QString> vars = palette.variables();
         for (const QString& token : requiredTokens) {
-            QVERIFY2(vars.contains(token),
+            // rawValue() resolves the built-in indicator assets that a palette may omit.
+            QVERIFY2(!palette.rawValue(token).isEmpty(),
                      QString("Palette %1 missing required token '%2'")
                          .arg(path)
                          .arg(token)
@@ -323,9 +325,9 @@ void TestThemePalette::testWin7AndOffice2013TokenCoverage()
         QVERIFY2(palette.loadFromFile(tc.palettePath),
                  QString("Failed to load palette: %1").arg(tc.palettePath).toUtf8().constData());
 
-        QHash< QString, QString > vars = palette.variables();
         for (const QString& token : requiredTokens) {
-            QVERIFY2(vars.contains(token),
+            // rawValue() resolves the built-in indicator assets that a palette may omit.
+            QVERIFY2(!palette.rawValue(token).isEmpty(),
                      QString("Palette %1 missing token '%2' required by template %3")
                          .arg(tc.palettePath)
                          .arg(token)
@@ -448,6 +450,79 @@ void TestThemePalette::testVariablesPriority()
     // "fixed-only" exists only in fixed layer
     QCOMPARE(palette.color("fixed-only").name(), QColor("#808080").name());
     QCOMPARE(palette.variables().value("fixed-only"), QColor("#808080").name());
+}
+
+void TestThemePalette::testDefaultIndicatorAssets()
+{
+    // A dark palette gets the white glyph without carrying an asset token ...
+    SA::SARibbonThemePalette dark;
+    dark.loadFromJson(R"({"isDark": true, "keyColors": {"content-bg": "#252526"}})");
+    QVERIFY(dark.rawValue("arrow-down").endsWith(QStringLiteral("ArrowDownDark.png")));
+    QVERIFY(dark.rawValue("arrow-up").endsWith(QStringLiteral("ArrowUpDark.png")));
+    QVERIFY(dark.rawValue("arrow-more").endsWith(QStringLiteral("ArrowMoreDark.png")));
+
+    // ... while a light palette gets the black glyph.
+    SA::SARibbonThemePalette light;
+    light.loadFromJson(R"({"isDark": false, "keyColors": {"content-bg": "#ffffff"}})");
+    QVERIFY(light.rawValue("arrow-down").endsWith(QStringLiteral("ArrowDown.png")));
+    QVERIFY(light.rawValue("arrow-up").endsWith(QStringLiteral("ArrowUp.png")));
+
+    // An explicit asset token always wins over the default.
+    SA::SARibbonThemePalette custom;
+    custom.loadFromJson(R"({
+        "isDark": true,
+        "keyColors": {"content-bg": "#000000"},
+        "fixed": {"arrow-down": ":/custom/my-arrow.png"}
+    })");
+    QCOMPARE(custom.rawValue("arrow-down"), QStringLiteral(":/custom/my-arrow.png"));
+
+    // selection-text is derived from selection-bg so it stays readable in both directions.
+    SA::SARibbonThemePalette lightSelection;
+    lightSelection.loadFromJson(R"({"keyColors": {"selection-bg": "#cfe4fa"}})");
+    QCOMPARE(lightSelection.rawValue("selection-text"), QColor(Qt::black).name());
+
+    SA::SARibbonThemePalette darkSelection;
+    darkSelection.loadFromJson(R"({"isDark": true, "keyColors": {"selection-bg": "#1e4b66"}})");
+    QCOMPARE(darkSelection.rawValue("selection-text"), QColor(Qt::white).name());
+}
+
+void TestThemePalette::testToQPalette()
+{
+    SA::SARibbonThemePalette dark;
+    dark.loadFromJson(R"({
+        "isDark": true,
+        "keyColors": {
+            "accent": "#1b1b1b",
+            "content-bg": "#252526",
+            "text-color": "#f2f2f2",
+            "input-bg": "#2d2d2e",
+            "selection-bg": "#1e4b66",
+            "menu-border": "#454546",
+            "titlebar-icon": "#f2f2f2",
+            "text-disabled": "#6b6b6b"
+        }
+    })");
+    const QPalette pal = dark.toQPalette();
+    QVERIFY(pal.color(QPalette::Window).lightness() < 60);
+    QVERIFY(pal.color(QPalette::WindowText).lightness() > 190);
+    QCOMPARE(pal.color(QPalette::Base).name(), QColor("#2d2d2e").name());
+    QCOMPARE(pal.color(QPalette::Highlight).name(), QColor("#1e4b66").name());
+    // Selection text must stay readable on the selection surface.
+    QVERIFY(pal.color(QPalette::HighlightedText).lightness() > 190);
+    // The disabled and inactive groups keep the dark surfaces instead of the platform default.
+    QVERIFY(pal.color(QPalette::Disabled, QPalette::Window).lightness() < 60);
+    QVERIFY(pal.color(QPalette::Inactive, QPalette::Window).lightness() < 60);
+    QVERIFY(pal.color(QPalette::Disabled, QPalette::Text).lightness() < 160);
+
+    // A light palette keeps a light window and dark text.
+    SA::SARibbonThemePalette light;
+    light.loadFromJson(R"({
+        "isDark": false,
+        "keyColors": {"content-bg": "#ffffff", "text-color": "#1f1f1f"}
+    })");
+    const QPalette lightPal = light.toQPalette();
+    QVERIFY(lightPal.color(QPalette::Window).lightness() > 200);
+    QVERIFY(lightPal.color(QPalette::WindowText).lightness() < 80);
 }
 
 QTEST_MAIN(TestThemePalette)

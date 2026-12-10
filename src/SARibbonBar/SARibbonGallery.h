@@ -102,6 +102,10 @@ public:
     SARibbonGalleryGroup* currentViewGroup() const;
     // Get the popup viewport widget
     SARibbonGalleryViewport* getPopupViewPort() const;
+    // Use the light paging-button glyphs intended for dark ribbon surfaces
+    void setDarkSurface(bool dark);
+    // Whether the paging buttons currently use the dark-surface glyph variant
+    bool isDarkSurface() const;
 
 public:
     // Set the maximum width for gallery control buttons (default 15)

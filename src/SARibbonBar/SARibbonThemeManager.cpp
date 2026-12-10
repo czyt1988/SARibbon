@@ -1,6 +1,7 @@
-﻿#include "SARibbonThemeManager.h"
+#include "SARibbonThemeManager.h"
 #include "SARibbonBar.h"
 #include "SARibbonTabBar.h"
+#include "SARibbonGallery.h"
 #include "SARibbonUtil.h"
 #include "SARibbonThemePalette.h"
 #include "SARibbonThemeData.h"
@@ -10,8 +11,10 @@
 #include <QIODevice>
 #include <QDir>
 #include <QCoreApplication>
+#include <QApplication>
 #include <QDebug>
 #include <QHash>
+#include <QPalette>
 
 namespace SA
 {
@@ -136,6 +139,16 @@ void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme,
         w->setStyleSheet(loadResourceText(":/SARibbonTheme/resource/theme-base.qss"));
     }
 
+    // 1b. The gallery paging buttons carry their arrows as icons, which QSS cannot recolor, so the
+    //     theme engine tells every gallery under the themed widget which surface it sits on.
+    if (w) {
+        const bool darkSurface    = palette.isDark();
+        const QList< SARibbonGallery* > galleries = w->findChildren< SARibbonGallery* >();
+        for (SARibbonGallery* gallery : galleries) {
+            gallery->setDarkSurface(darkSurface);
+        }
+    }
+
     if (!bar) {
         return;
     }
@@ -162,6 +175,138 @@ void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme,
 
     // 5. Set tab bar baseline color
     bar->setTabBarBaseLineColor(SARibbonThemeData::themeBaselineColor(theme));
+}
+
+/**
+ * \if ENGLISH
+ * @brief Build the QPalette that matches a built-in theme
+ * @details The ribbon QSS only styles ribbon widgets; everything else (dock contents, MDI
+ *          documents, dialogs) takes its colors from QPalette. This loads the theme's palette JSON
+ *          and translates it with SARibbonThemePalette::toQPalette(), so an application can hand
+ *          the same palette to QApplication and keep non-ribbon windows in sync.
+ * @param theme Built-in theme; RibbonThemeUserDefine has no built-in palette
+ * @return The matching palette, or the platform default palette when the theme has no palette JSON
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 构建与内置主题匹配的 QPalette
+ * @details ribbon 的 QSS 只给 ribbon 控件上色；其余界面（停靠窗口内容、MDI 文档、对话框）的颜色
+ *          来自 QPalette。本函数加载主题的调色板 JSON，并用 SARibbonThemePalette::toQPalette()
+ *          翻译，应用因此可以把同一份调色板交给 QApplication，让非 ribbon 窗口一起跟随主题。
+ * @param theme 内置主题；RibbonThemeUserDefine 没有内置调色板
+ * @return 匹配的调色板；主题没有调色板 JSON 时返回平台默认调色板
+ * \endif
+ */
+QPalette themePalette(SARibbonTheme theme)
+{
+    const QString palettePath = SARibbonThemeData::themePalettePath(theme);
+    if (palettePath.isEmpty()) {
+        return QPalette();
+    }
+    SARibbonThemePalette palette;
+    if (!palette.loadFromFile(palettePath)) {
+        qWarning() << "themePalette: failed to load palette" << palettePath << "for theme"
+                   << static_cast< int >(theme);
+        return QPalette();
+    }
+    return palette.toQPalette(QPalette());
+}
+
+/**
+ * \if ENGLISH
+ * @brief QSS for non-ribbon widgets of a built-in theme
+ * @details Loads theme-application.qss and resolves its tokens with the theme's palette JSON. The
+ *          sheet covers window surfaces, dock titles, tabs, the MDI workspace, menus, item views
+ *          and standard inputs. It is deliberately separate from the ribbon QSS: apply it to
+ *          QApplication (or merge it with an application-owned sheet) and keep
+ *          SARibbonMainWindow::setRibbonTheme() for the ribbon itself.
+ * @param theme Built-in theme; RibbonThemeUserDefine returns an empty string
+ * @return The resolved application QSS, or an empty string when the theme has no palette JSON
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 内置主题面向非 ribbon 控件的 QSS
+ * @details 加载 theme-application.qss，并用主题的调色板 JSON 解析其中的标记。样式表覆盖窗口表面、
+ *          停靠窗口标题、页签、MDI 工作区、菜单、列表视图和标准输入控件。它与 ribbon 的 QSS
+ *          刻意分开：把它设置到 QApplication（或与应用程序自己的样式表合并），ribbon 本身仍由
+ *          SARibbonMainWindow::setRibbonTheme() 负责。
+ * @param theme 内置主题；RibbonThemeUserDefine 返回空字符串
+ * @return 已解析的应用级 QSS；主题没有调色板 JSON 时返回空字符串
+ * \endif
+ */
+QString themeApplicationStyleSheet(SARibbonTheme theme)
+{
+    const QString palettePath = SARibbonThemeData::themePalettePath(theme);
+    if (palettePath.isEmpty()) {
+        return QString();
+    }
+    SARibbonThemePalette palette;
+    if (!palette.loadFromFile(palettePath)) {
+        qWarning() << "themeApplicationStyleSheet: failed to load palette" << palettePath << "for theme"
+                   << static_cast< int >(theme);
+        return QString();
+    }
+    const QString templateQss = loadResourceText(":/SARibbonTheme/resource/theme-application.qss");
+    if (templateQss.isEmpty()) {
+        qWarning() << "themeApplicationStyleSheet: application QSS resource is missing";
+        return QString();
+    }
+    return replaceQssTokens(templateQss, palette);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Apply a built-in theme to the whole application
+ * @details Convenience wrapper for the common "the ribbon theme also themes the rest of the app"
+ *          setup: installs themePalette() on QApplication and its non-ribbon QSS layer
+ *          (themeApplicationStyleSheet()). The ribbon bar is not touched here, so pair this with
+ *          SARibbonMainWindow::setRibbonTheme() / SARibbonWidget::setRibbonTheme(), for example
+ *          from the ribbonThemeChanged signal.
+ *
+ *          Two Qt limits are worth knowing:
+ *          - The application stylesheet is replaced, so call this before loading an application
+ *            owned sheet, or merge themeApplicationStyleSheet() into that sheet yourself.
+ *          - QMdiSubWindow draws its title bar with the platform style, which ignores both QSS and
+ *            QPalette; switch to a palette-driven style such as Fusion if the frame itself must
+ *            follow the theme.
+ * @param theme Built-in theme; RibbonThemeUserDefine is a no-op because the application owns the
+ *              palette and stylesheet of a user-defined theme
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把内置主题应用到整个应用
+ * @details 面向「ribbon 主题也管理应用其余部分」这一常见需求的便捷封装：把 themePalette() 设置到
+ *          QApplication，并设置面向非 ribbon 控件的样式表层（themeApplicationStyleSheet()）。
+ *          本函数不触碰 ribbon，因此应与 SARibbonMainWindow::setRibbonTheme() /
+ *          SARibbonWidget::setRibbonTheme() 配合使用，例如连接到 ribbonThemeChanged 信号。
+ *
+ *          Qt 的两个限制值得注意：
+ *          - 应用级样式表会被替换：请在本函数之后再加载应用自己的样式表，或自行把
+ *            themeApplicationStyleSheet() 合并进应用样式表。
+ *          - QMdiSubWindow 的标题栏由平台样式绘制，既不响应 QSS 也不响应 QPalette；若连子窗口边框
+ *            都要跟随主题，请改用 Fusion 这类由调色板驱动的样式。
+ * @param theme 内置主题；RibbonThemeUserDefine 不做任何事，因为自定义主题的调色板与样式表由应用
+ *              自行管理
+ * \endif
+ */
+void applyThemeToApplication(SARibbonTheme theme)
+{
+    if (!qApp) {
+        return;
+    }
+    const QString palettePath = SARibbonThemeData::themePalettePath(theme);
+    if (palettePath.isEmpty()) {
+        // A user-defined theme owns its palette and stylesheet; silently do nothing.
+        return;
+    }
+    SARibbonThemePalette palette;
+    if (!palette.loadFromFile(palettePath)) {
+        qWarning() << "applyThemeToApplication: failed to load palette" << palettePath << "for theme"
+                   << static_cast< int >(theme);
+        return;
+    }
+    qApp->setPalette(palette.toQPalette(QPalette()));
+    qApp->setStyleSheet(themeApplicationStyleSheet(theme));
 }
 
 }

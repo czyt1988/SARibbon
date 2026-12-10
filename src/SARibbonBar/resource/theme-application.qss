@@ -1,0 +1,311 @@
+/*
+ * SARibbon Application Theme QSS
+ *
+ * Companion sheet of theme-base.qss for NON-ribbon widgets. SA::applyThemeToApplication()
+ * installs it on QApplication together with the theme QPalette, so dock windows, the MDI
+ * workspace, tab widgets, menus, dialogs and standard inputs follow the ribbon theme.
+ *
+ * Only tokens that every built-in palette defines are used here, plus the built-in arrow
+ * assets resolved by SARibbonThemePalette::rawValue(), so the sheet also works for custom
+ * palettes that only define the core tokens.
+ *
+ * Note: the title bar of a QMdiSubWindow is painted by the platform style and ignores both
+ * QSS and QPalette. Everything inside the sub window (workspace, document widgets) follows
+ * this sheet; use another QStyle (Fusion follows the palette) if the frame must follow too.
+ */
+
+/* == Window surfaces ==================================================== */
+QMainWindow,
+QDialog {
+    background-color: {{content-bg}};
+}
+
+QMainWindow::separator {
+    background-color: {{menu-border}};
+    width: 3px;
+    height: 3px;
+}
+
+QStatusBar {
+    background-color: {{content-bg}};
+    color: {{text-color}};
+}
+
+/* == Menu bar =========================================================== */
+QMenuBar {
+    background-color: {{content-bg}};
+    color: {{text-color}};
+}
+
+QMenuBar::item {
+    background: transparent;
+}
+
+QMenuBar::item:selected {
+    background-color: {{selection-bg}};
+    color: {{selection-text}};
+}
+
+/* == Dock windows ======================================================= */
+QDockWidget {
+    color: {{text-color}};
+}
+
+QDockWidget::title {
+    background-color: {{accent}};
+    color: {{titlebar-icon}};
+    padding: 4px 6px;
+    text-align: left;
+}
+
+QDockWidget::close-button,
+QDockWidget::float-button {
+    background: transparent;
+    border: none;
+}
+
+QDockWidget::close-button:hover,
+QDockWidget::float-button:hover {
+    background-color: {{sys-button-hover}};
+}
+
+/* == Tabs =============================================================== */
+QTabWidget::pane {
+    border: 1px solid {{menu-border}};
+    background-color: {{content-bg}};
+}
+
+QTabBar::tab {
+    background-color: {{content-bg}};
+    color: {{text-color}};
+    border: 1px solid transparent;
+    padding: 5px 12px;
+}
+
+QTabBar::tab:selected {
+    background-color: {{selection-bg}};
+    color: {{selection-text}};
+}
+
+QTabBar::tab:hover {
+    background-color: {{sys-button-hover}};
+}
+
+QTabBar::tab:disabled {
+    color: {{subtitle}};
+}
+
+/* == MDI workspace ====================================================== */
+QMdiArea {
+    background-color: {{content-bg}};
+}
+
+QMdiSubWindow {
+    background-color: {{content-bg}};
+}
+
+/* == Menus and tooltips ================================================= */
+QMenu {
+    background-color: {{content-bg}};
+    color: {{text-color}};
+    border: 1px solid {{menu-border}};
+}
+
+QMenu::item {
+    background-color: transparent;
+    padding: 5px 22px;
+}
+
+QMenu::item:selected {
+    background-color: {{selection-bg}};
+    color: {{selection-text}};
+}
+
+QMenu::item:disabled {
+    color: {{subtitle}};
+}
+
+QMenu::separator {
+    background-color: {{menu-border}};
+    height: 1px;
+    margin: 4px 8px;
+}
+
+QToolTip {
+    background-color: {{content-bg}};
+    color: {{text-color}};
+    border: 1px solid {{menu-border}};
+    padding: 2px 4px;
+}
+
+/* == Item views ========================================================= */
+QAbstractItemView {
+    background-color: {{content-bg}};
+    color: {{text-color}};
+    alternate-background-color: {{sys-button-hover}};
+    selection-background-color: {{selection-bg}};
+    selection-color: {{selection-text}};
+}
+
+QHeaderView::section {
+    background-color: {{accent}};
+    color: {{titlebar-icon}};
+    border: 1px solid {{menu-border}};
+    padding: 3px 4px;
+}
+
+/* == Standard inputs outside the ribbon ================================= */
+QLineEdit,
+QTextEdit,
+QPlainTextEdit,
+QComboBox,
+QSpinBox,
+QDoubleSpinBox,
+QDateEdit,
+QTimeEdit,
+QDateTimeEdit {
+    background-color: {{content-bg}};
+    color: {{text-color}};
+    border: 1px solid {{menu-border}};
+    border-radius: 2px;
+    selection-background-color: {{selection-bg}};
+    selection-color: {{selection-text}};
+}
+
+QLineEdit:focus,
+QTextEdit:focus,
+QPlainTextEdit:focus,
+QComboBox:focus,
+QSpinBox:focus,
+QDoubleSpinBox:focus,
+QDateEdit:focus,
+QTimeEdit:focus,
+QDateTimeEdit:focus {
+    border-color: {{selection-bg}};
+}
+
+QLineEdit:disabled,
+QTextEdit:disabled,
+QPlainTextEdit:disabled,
+QComboBox:disabled,
+QSpinBox:disabled,
+QDoubleSpinBox:disabled,
+QDateEdit:disabled,
+QTimeEdit:disabled,
+QDateTimeEdit:disabled {
+    color: {{subtitle}};
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 18px;
+    border: none;
+    background: transparent;
+}
+
+QComboBox::down-arrow {
+    image: url({{arrow-down}});
+}
+
+QSpinBox::up-button,
+QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 16px;
+    border: none;
+    background: transparent;
+}
+
+QSpinBox::down-button,
+QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 16px;
+    border: none;
+    background: transparent;
+}
+
+QSpinBox::up-arrow,
+QDoubleSpinBox::up-arrow {
+    image: url({{arrow-up}});
+}
+
+QSpinBox::down-arrow,
+QDoubleSpinBox::down-arrow {
+    image: url({{arrow-down}});
+}
+
+QDateEdit::up-button,
+QTimeEdit::up-button,
+QDateTimeEdit::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 16px;
+    border: none;
+    background: transparent;
+}
+
+QDateEdit::down-button,
+QTimeEdit::down-button,
+QDateTimeEdit::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 16px;
+    border: none;
+    background: transparent;
+}
+
+QDateEdit::up-arrow,
+QTimeEdit::up-arrow,
+QDateTimeEdit::up-arrow {
+    image: url({{arrow-up}});
+}
+
+QDateEdit::down-arrow,
+QTimeEdit::down-arrow,
+QDateTimeEdit::down-arrow {
+    image: url({{arrow-down}});
+}
+
+/* == Check boxes and radio buttons ====================================== */
+QCheckBox,
+QRadioButton {
+    color: {{text-color}};
+}
+
+/* == Group boxes ======================================================== */
+QGroupBox {
+    color: {{text-color}};
+    border: 1px solid {{menu-border}};
+    border-radius: 3px;
+    margin-top: 1.2em;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 8px;
+    padding: 0 3px;
+}
+
+/* == Push buttons inside dialogs ======================================== */
+QDialog QPushButton {
+    background-color: {{sys-button-hover}};
+    color: {{text-color}};
+    border: 1px solid {{menu-border}};
+    border-radius: 3px;
+    padding: 4px 12px;
+}
+
+QDialog QPushButton:hover {
+    border-color: {{selection-bg}};
+}
+
+QDialog QPushButton:pressed {
+    background-color: {{selection-bg}};
+    color: {{selection-text}};
+}
+
+QDialog QPushButton:disabled {
+    color: {{subtitle}};
+}

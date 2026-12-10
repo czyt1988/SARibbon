@@ -15,28 +15,16 @@
 #include "SARibbonQt5Compat.hpp"
 #include "SARibbonElementManager.h"
 #include "SARibbonMainWindow.h"
+#include "SARibbonWidget.h"
+#include "SARibbonThemeData.h"
 #include "SARibbonUtil.h"
-
-namespace
-{
-// 2.x 维护线没有 core 的 SARibbonThemeData，按主题枚举判断深色系列
-bool isDarkRibbonTheme(SARibbonTheme theme)
-{
-    switch (theme) {
-    case SARibbonTheme::RibbonThemeOffice2016Dark:
-    case SARibbonTheme::RibbonThemeOffice2021Dark:
-    case SARibbonTheme::RibbonThemeDark:
-    case SARibbonTheme::RibbonThemeDark2:
-        return true;
-    default:
-        return false;
-    }
-}
-}
 
 #define ICON_ARROW_UP QIcon(":/SARibbon/image/resource/ArrowUp.png")
 #define ICON_ARROW_DOWN QIcon(":/SARibbon/image/resource/ArrowDown.png")
 #define ICON_ARROW_MORE QIcon(":/SARibbon/image/resource/ArrowMore.png")
+#define ICON_ARROW_UP_DARK QIcon(":/SARibbon/image/resource/ArrowUpDark.png")
+#define ICON_ARROW_DOWN_DARK QIcon(":/SARibbon/image/resource/ArrowDownDark.png")
+#define ICON_ARROW_MORE_DARK QIcon(":/SARibbon/image/resource/ArrowMoreDark.png")
 /**
  * @brief The SARibbonGalleryPrivate class
  */
@@ -58,6 +46,7 @@ public:
     QBoxLayout* mLayout { nullptr };
     bool mSingleRowMode { false };
     int mStretchFactor { 0 };  ///< 面板内水平拉伸系数，0 表示沿用既有均分行为
+    bool mDarkSurface { false };  ///< 分页按钮当前是否使用深色表面字形
     PrivateData(SARibbonGallery* p) : q_ptr(p)
     {
     }
@@ -79,9 +68,8 @@ public:
         mButtonUp->setMaximumWidth(sGalleryButtonMaximumWidth);
         mButtonDown->setMaximumWidth(sGalleryButtonMaximumWidth);
         mButtonMore->setMaximumWidth(sGalleryButtonMaximumWidth);
-        mButtonUp->setIcon(ICON_ARROW_UP);
-        mButtonDown->setIcon(ICON_ARROW_DOWN);
-        mButtonMore->setIcon(ICON_ARROW_MORE);
+        mDarkSurface = resolveDarkSurface();
+        applyButtonIcons();
         q_ptr->connect(mButtonUp, &QAbstractButton::clicked, q_ptr, &SARibbonGallery::pageUp);
         q_ptr->connect(mButtonDown, &QAbstractButton::clicked, q_ptr, &SARibbonGallery::pageDown);
         q_ptr->connect(mButtonMore, &QAbstractButton::clicked, q_ptr, &SARibbonGallery::showMoreDetail);
@@ -107,6 +95,33 @@ public:
     bool isValid() const
     {
         return (q_ptr != nullptr);
+    }
+
+    // Whether the surface behind the paging buttons is dark: ask the ribbon host first, fall back to
+    // the application palette so a gallery used outside a ribbon still picks a legible glyph.
+    bool resolveDarkSurface() const
+    {
+        for (QWidget* p = q_ptr->parentWidget(); p; p = p->parentWidget()) {
+            if (SARibbonMainWindow* mw = qobject_cast< SARibbonMainWindow* >(p)) {
+                return SA::SARibbonThemeData::isDarkTheme(mw->ribbonTheme());
+            }
+            if (SARibbonWidget* rw = qobject_cast< SARibbonWidget* >(p)) {
+                return SA::SARibbonThemeData::isDarkTheme(rw->ribbonTheme());
+            }
+        }
+        return QApplication::palette().color(QPalette::Window).lightness() < 128;
+    }
+
+    // Paint the paging buttons with the glyph variant matching the surface brightness. QSS cannot
+    // recolor a QToolButton icon, so the two variants are shipped as separate PNG assets.
+    void applyButtonIcons()
+    {
+        if (!mButtonUp || !mButtonDown || !mButtonMore) {
+            return;
+        }
+        mButtonUp->setIcon(mDarkSurface ? ICON_ARROW_UP_DARK : ICON_ARROW_UP);
+        mButtonDown->setIcon(mDarkSurface ? ICON_ARROW_DOWN_DARK : ICON_ARROW_DOWN);
+        mButtonMore->setIcon(mDarkSurface ? ICON_ARROW_MORE_DARK : ICON_ARROW_MORE);
     }
 
     void createPopupWidget()
@@ -535,11 +550,15 @@ void SARibbonGalleryViewport::captureUserSizeIfChanged()
  */
 void SARibbonGalleryViewport::updatePopupBackground()
 {
-    // 主题判断：优先所属 SARibbonMainWindow 的 ribbonTheme，独立使用时按系统深浅色
+    // 主题判断：优先所属 SARibbonMainWindow / SARibbonWidget 的 ribbonTheme，独立使用时按系统深浅色
     bool dark = QApplication::palette().color(QPalette::Window).lightness() < 128;
     for (QWidget* p = parentWidget(); p; p = p->parentWidget()) {
         if (SARibbonMainWindow* mw = qobject_cast< SARibbonMainWindow* >(p)) {
-            dark = isDarkRibbonTheme(mw->ribbonTheme());
+            dark = SA::SARibbonThemeData::isDarkTheme(mw->ribbonTheme());
+            break;
+        }
+        if (SARibbonWidget* rw = qobject_cast< SARibbonWidget* >(p)) {
+            dark = SA::SARibbonThemeData::isDarkTheme(rw->ribbonTheme());
             break;
         }
     }
@@ -842,6 +861,49 @@ SARibbonGallery::SARibbonGallery(QWidget* parent) : QFrame(parent), d_ptr(new SA
  */
 SARibbonGallery::~SARibbonGallery()
 {
+}
+
+/**
+ * \if ENGLISH
+ * @brief Switch the paging buttons between the dark and light glyph variants
+ * @param dark true selects the light glyphs used on dark ribbon surfaces
+ * @details The three paging buttons draw their arrows as icons, and an icon cannot be recolored
+ *          by a stylesheet. The theme engine calls this after applying a theme so dark themes get
+ *          white arrows; a gallery created after the theme switch also resolves the surface itself.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 在深色/浅色字形变体之间切换分页按钮
+ * @param dark 为true时使用深色表面上可见的浅色字形
+ * @details 三个分页按钮的箭头来自图标，而样式表无法给图标重新着色。主题引擎在应用主题后会
+ *          调用此函数，使深色主题使用白色箭头；主题切换之后才创建的 Gallery 也会自行判断
+ *          表面明暗。
+ * \endif
+ */
+void SARibbonGallery::setDarkSurface(bool dark)
+{
+    SA_D(d);
+    if (d->mDarkSurface == dark) {
+        return;
+    }
+    d->mDarkSurface = dark;
+    d->applyButtonIcons();
+    update();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Whether the paging buttons currently use the dark-surface glyph variant
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 分页按钮当前是否使用深色表面字形
+ * \endif
+ */
+bool SARibbonGallery::isDarkSurface() const
+{
+    SA_DC(d);
+    return d->mDarkSurface;
 }
 
 /**

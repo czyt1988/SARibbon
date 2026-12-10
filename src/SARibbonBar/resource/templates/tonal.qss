@@ -346,7 +346,9 @@ SARibbonMenu::icon {
 
 /* == Inputs inside panels =============================================== */
 SARibbonPanel > QLineEdit,
-SARibbonPanel > QComboBox {
+SARibbonPanel > QComboBox,
+SARibbonPanel > QSpinBox,
+SARibbonPanel > QDoubleSpinBox {
     background-color: {{input-bg}};
     border: 1px solid transparent;
     border-radius: 8px;
@@ -357,12 +359,16 @@ SARibbonPanel > QComboBox {
 }
 
 SARibbonPanel > QLineEdit:hover,
-SARibbonPanel > QComboBox:hover {
+SARibbonPanel > QComboBox:hover,
+SARibbonPanel > QSpinBox:hover,
+SARibbonPanel > QDoubleSpinBox:hover {
     border-color: {{input-focus}};
 }
 
 SARibbonPanel > QLineEdit:focus,
-SARibbonPanel > QComboBox:focus {
+SARibbonPanel > QComboBox:focus,
+SARibbonPanel > QSpinBox:focus,
+SARibbonPanel > QDoubleSpinBox:focus {
     border: 2px solid {{input-focus}};
 }
 
@@ -381,7 +387,35 @@ SARibbonPanel > QComboBox::drop-down {
 }
 
 SARibbonPanel > QComboBox::down-arrow {
-    image: url(:/SARibbon/image/resource/ArrowDown.png);
+    image: url({{arrow-down}});
+}
+
+SARibbonPanel > QSpinBox::up-button,
+SARibbonPanel > QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 18px;
+    border: none;
+    background-color: transparent;
+}
+
+SARibbonPanel > QSpinBox::down-button,
+SARibbonPanel > QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 18px;
+    border: none;
+    background-color: transparent;
+}
+
+SARibbonPanel > QSpinBox::up-arrow,
+SARibbonPanel > QDoubleSpinBox::up-arrow {
+    image: url({{arrow-up}});
+}
+
+SARibbonPanel > QSpinBox::down-arrow,
+SARibbonPanel > QDoubleSpinBox::down-arrow {
+    image: url({{arrow-down}});
 }
 
 SARibbonPanel > QCheckBox,

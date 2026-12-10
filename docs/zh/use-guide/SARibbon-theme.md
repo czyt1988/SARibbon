@@ -1,4 +1,4 @@
-﻿# SARibbon主题切换
+# SARibbon主题切换
 
 - ✅ **8 个系列、30 套内置主题**：Modern（5+5 历史变体）、Engineering（6）、High Contrast（3）、Windows 7（2）、Office 2013（2）、Office 2016（3）、Classic（2）、Tonal（2），一键切换
 - ✅ **系列描述表**：家族归属、显示名、调色板/QSS 模板路径、页签指示器、深色标记、标签边距、上下文颜色统一由 `SA::SARibbonThemeData` 提供，主题选择器无需自己维护列表
@@ -211,6 +211,7 @@ dark2主题：
 | `isDarkTheme()` / `isDarkHeaderTheme()` | SA::SARibbonThemeData | 整体深色 / 深色或彩色标题栏 |
 | `themeMargins()` / `themeContextColorList()` / `themeContextHighlight()` / `themeBaselineColor()` | SA::SARibbonThemeData | 标签边距、上下文颜色、高亮函数、基线色 |
 | `setTabIndicatorStyle(SARibbonTabIndicator)` / `setTabUnderlineColor(QColor)` | SARibbonTabBar | 选中页签指示器样式与颜色 |
+| `themePalette()` / `themeApplicationStyleSheet()` / `applyThemeToApplication()` | SA 命名空间（SARibbonThemeManager.h） | 生成/应用让非 ribbon 窗口跟随主题的调色板与 QSS，详见「让整个应用跟随 Ribbon 主题」 |
 | `SA::setEnableSystemDarkModeAutoSwitch(bool)` | SA 命名空间（SARibbonUtil.h） | 开闭系统暗色模式触发的默认主题自动切换，默认开启 |
 | `SA::isEnableSystemDarkModeAutoSwitch()` | SA 命名空间（SARibbonUtil.h） | 查询系统暗色模式自动切换是否开启 |
 
@@ -272,6 +273,68 @@ int main(int argc, char* argv[])
     - 该开关默认开启，保持既有行为不变
     - 开关为进程级全局设置，只影响之后构造的 `SARibbonMainWindow` / `SARibbonWidget`，因此必须在构造窗口之前调用
     - 显式的 `setRibbonTheme()` 调用不受此开关影响，仍可随时手动切换任意主题
+
+## 让整个应用跟随 Ribbon 主题（停靠窗口 / MDI / 对话框）
+
+`setRibbonTheme()` 只把 QSS 设置到 ribbon 所在窗口，覆盖的是 `SARibbon*` 控件。停靠窗口内容、MDI 工作区、对话框、菜单和普通输入控件使用的是**应用调色板**，所以默认不会跟着 ribbon 主题变化。让它们联动需要补齐两半：
+
+| 机制 | 来源 | 覆盖对象 |
+|------|------|----------|
+| `QPalette` | `SA::themePalette(theme)`（由主题调色板 JSON 生成） | 所有用调色板取色的标准控件：文本/背景/输入框/按钮文字/选中色/禁用态 |
+| 应用级 QSS | `SA::themeApplicationStyleSheet(theme)`（`theme-application.qss` + 调色板标记） | 平台样式不响应调色板的部分：停靠窗口标题、页签、菜单、MDI 工作区底色、标准输入控件及其下拉/微调箭头 |
+
+最简用法（参见 `example/MainWindowExample`）：把当前主题同时应用给 QApplication，并订阅 `ribbonThemeChanged`：
+
+```cpp
+#include "SARibbonThemeManager.h"
+#include <QApplication>
+#include <QMdiArea>
+
+MainWindow::MainWindow(QWidget* par) : SARibbonMainWindow(par)
+{
+    // ... 构建界面 ...
+
+    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, [ this ](SARibbonTheme theme) {
+        SA::applyThemeToApplication(theme);
+        // QMdiArea 用自己的 background 画刷绘制工作区，调色板与 QSS 都改不了它
+        for (QMdiArea* mdi : findChildren< QMdiArea* >()) {
+            mdi->setBackground(qApp->palette().color(QPalette::Window));
+        }
+    });
+    // 启动时也应用一次（内置主题默认是 Office 2021 Blue）
+    SA::applyThemeToApplication(ribbonTheme());
+}
+```
+
+如果应用自己已有全局样式表，不要用 `applyThemeToApplication()`（它会替换 `qApp->styleSheet()`），而是取出两部分自行合并：
+
+```cpp
+qApp->setPalette(SA::themePalette(theme));
+qApp->setStyleSheet(SA::themeApplicationStyleSheet(theme) + "\n" + myApplicationQss);
+```
+
+`themePalette()` 的映射关系：`content-bg → Window/Button`、`text-color → WindowText/Text/ButtonText`、`input-bg → Base`、`selection-bg → Highlight`（前景自动取可读色）、`menu-border/border-color → 边框`；`Disabled`/`Inactive` 颜色组也按主题生成，因此禁用控件和失焦窗口不会退回系统浅色。
+
+!!! note "QMdiSubWindow 的标题栏"
+    MDI 子窗口的标题栏（以及最小化/还原/关闭按钮）由平台样式绘制，**既不响应 QSS 也不响应 QPalette**。上例只保证工作区底色、子窗口内容和停靠窗口联动；如果连子窗口标题栏也要跟随主题，需要换用由调色板驱动的样式（如 Fusion）：
+
+    ```cpp
+    if (SA::SARibbonThemeData::isDarkTheme(theme)) {
+        QApplication::setStyle(QStyleFactory::create("Fusion"));
+    }
+    ```
+
+    使用 Fusion 时，`QMdiSubWindow` 会在构造时取当时的调色板状态：运行时切换主题后，已存在的子窗口标题栏可能保留旧色，重新创建子窗口（或重启）后一致。建议在构造主窗口之前先调用 `SA::applyThemeToApplication(initialTheme)`。
+
+| API | 头文件 | 说明 |
+|-----|--------|------|
+| `SA::themePalette(SARibbonTheme)` | `SARibbonThemeManager.h` | 生成与内置主题匹配的 `QPalette` |
+| `SA::themeApplicationStyleSheet(SARibbonTheme)` | `SARibbonThemeManager.h` | 生成非 ribbon 控件的 QSS 层（可自行合并） |
+| `SA::applyThemeToApplication(SARibbonTheme)` | `SARibbonThemeManager.h` | 一次性设置应用调色板 + 非 ribbon QSS 层 |
+| `SARibbonGallery::setDarkSurface(bool)` | `SARibbonGallery.h` | 手动切换 Gallery 分页按钮的深/浅字形（主题引擎会自动调用） |
+
+!!! warning "自定义主题"
+    `RibbonThemeUserDefine` 没有内置调色板 JSON，以上三个函数对它不做任何事（返回空 QSS / 默认调色板 / 空操作）。自定义主题的调色板与应用级样式表需要应用自行管理。
 
 ## QSS合并说明
 
@@ -432,6 +495,8 @@ SARibbonBar {
 ### 颜色查找
 
 解析 `{{token}}` 占位符时，调色板按以下优先级查找：**derived** → **keyColors** → **fixed**。如果调色板 JSON 中 `isDark` 为 `true`，`lighten`/`darken` 派生规则会自动反转方向（变暗变为变亮，反之亦然），以保持深色主题中的正确对比度；`blend` 规则按比例把 `with` 标记色线性混合进 `base`，用于悬停填充与悬停边框。
+
+内置指示器资源标记 `arrow-up` / `arrow-down` / `arrow-more` 不需要每个调色板重复声明：调色板未定义时按 `isDark` 自动解析为浅色表面用的黑色字形或深色表面用的白色字形（`ArrowDownDark.png` 等），需要特殊资源时可在 `fixed` 里覆盖。`selection-text` 标记则根据 `selection-bg` 自动给出可读的前景色，供应用级 QSS 在选中页签、菜单项和列表项上使用。
 
 ### 公共 API
 
