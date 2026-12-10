@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+﻿cmake_minimum_required(VERSION 3.15)
 project(SARibbonBar LANGUAGES CXX VERSION ${SARIBBON_VERSION})
 set(SARIBBON_LIB_NAME SARibbonBar)
 message(STATUS "SARIBBON_LIB_NAME=${SARIBBON_LIB_NAME}")
@@ -49,6 +49,7 @@ SET(SARIBBON_HEADER_FILES
     SARibbonTabBar.h
     SARibbonThemeManager.h
     SARibbonThemePalette.h
+    SARibbonThemeData.h
     SARibbonCategory.h
     SARibbonContextCategory.h
     SARibbonPanel.h
@@ -94,6 +95,7 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonTabBar.cpp
     SARibbonThemeManager.cpp
     SARibbonThemePalette.cpp
+    SARibbonThemeData.cpp
     SARibbonCategory.cpp
     SARibbonContextCategory.cpp
     SARibbonPanel.cpp

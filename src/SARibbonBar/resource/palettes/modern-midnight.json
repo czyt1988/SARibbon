@@ -1,0 +1,58 @@
+{
+  "name": "Modern Midnight",
+  "version": "2.0",
+  "isDark": true,
+
+  "keyColors": {
+    "accent":             "#192430",
+    "accent-text":        "#dadada",
+    "title-text":         "#dadada",
+    "brand":              "#2a8db5",
+    "brand-text":         "#ffffff",
+    "content-bg":         "#29374a",
+    "text-color":         "#dadada",
+    "bar-border":         "#3d5166",
+    "ribbon-text":        "#a9b4c2",
+    "separator":          "#3d5166",
+    "subtitle":           "#a9b4c2",
+    "panel-border":       "#3d5166",
+    "border-color":       "#3d5166",
+    "input-bg":           "#2f3e52",
+    "input-border":       "#41566e",
+    "input-focus":        "#2a8db5",
+    "selection-bg":       "#2a8db5",
+    "menu-border":        "#3d5166",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#2c3d50",
+    "sys-button-pressed": "#35485e",
+    "titlebar-icon":      "#ffffff"
+  },
+
+  "derived": {
+    "hover-border":       { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 62 },
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 10 },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 16 },
+    "content-hover-bg":   { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 20 },
+    "content-pressed-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 28 },
+    "tab-accent-hover":   { "fn": "darken",  "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#2a8db5",
+    "input-text":    "#dadada",
+    "text-disabled": "#66727e"
+  },
+
+  "comments": {
+    "accent":          "Title and tab row background (dark blue-grey)",
+    "title-text":      "Text and icon color on the ribbon header",
+    "brand":           "Brand accent: selected tab, underline, checked buttons, focus",
+    "content-bg":      "Category/Panel/ToolButton/Gallery/Menu background",
+    "text-color":      "Primary text color",
+    "tab-accent":      "Tab selected text color and underline",
+    "titlebar-icon":   "Window system button glyph color"
+  }
+}

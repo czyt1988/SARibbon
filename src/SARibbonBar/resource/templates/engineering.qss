@@ -1,0 +1,500 @@
+/*
+ * SARibbon Engineering Theme Template
+ *
+ * Token-driven QSS shared by the Engineering family (engineering toolstrip /
+ * HMI / blueprint / drafting-paper palettes) and the High Contrast family. The
+ * engineering idiom differs from modern.qss on purpose:
+ *   - square corners by default (radius token, 0-2px),
+ *   - the selected tab is filled with the content background and joins the
+ *     panel area instead of carrying a 4px underline,
+ *   - no divider between the tab row and the category area: the selected tab
+ *     shares the content background, so the seam disappears instead of being
+ *     ruled off by a stacked-widget border,
+ *   - denser tab metrics and flat square system buttons,
+ *   - hairline borders and a one-pixel checked frame (2px under
+ *     High Contrast palettes, where the border width itself is the cue).
+ * Only colors, radii, border widths and the combo arrow asset come from the
+ * palette, so one template covers the whole family.
+ *
+ * Required palette tokens:
+ *   accent, accent-text, title-text, brand, brand-text, content-bg, text-color,
+ *   subtitle, border-color, separator, menu-border, input-bg, input-border,
+ *   input-focus, selection-bg, tab-bg, tab-text, radius, border-width,
+ *   arrow-down, close-bg, close-bg-pressed, sys-button-hover,
+ *   sys-button-pressed, titlebar-icon, hover-border
+ * Derived:
+ *   accent-hover, accent-pressed, content-hover-bg, content-pressed-bg,
+ *   tab-accent-hover, hover-border (blend of content-bg and brand)
+ *
+ * Hover rule: content-hover-bg fill + hover-border frame. The palette owns the
+ * strength (dark industrial variants get a clearly lifted, accent-tinted fill),
+ * so the hover state is visible on near-black and blueprint surfaces too.
+ *
+ * Contrast rules: text-color/subtitle on content-bg, title-text on accent,
+ * tab-text on tab-bg, and brand-text on brand. Brand is a fill/line accent,
+ * never body text on content-bg.
+ */
+
+/* == Application widget ================================================= */
+SARibbonApplicationWidget {
+    background-color: {{content-bg}};
+    border: {{border-width}} solid {{border-color}};
+    border-radius: {{radius}};
+    color: {{text-color}};
+}
+
+/* == Ribbon bar / header ================================================= */
+SARibbonBar {
+    background-color: {{accent}};
+    border: none;
+    color: {{title-text}};
+}
+
+SARibbonButtonGroupWidget {
+    background-color: transparent;
+    border: none;
+}
+
+/* Title-row commands (quick access, accessory and system rows) live directly on
+ * the header and must stay flat: a filled content background here is the "white
+ * box on the title bar" defect. Panel rows are intentionally excluded. */
+SARibbonBar > SARibbonButtonGroupWidget > QToolButton {
+    background-color: transparent;
+    border: none;
+    border-radius: {{radius}};
+    color: {{title-text}};
+    padding: 1px;
+}
+
+SARibbonBar > SARibbonButtonGroupWidget > QToolButton:hover {
+    background-color: {{title-text|opacity(0.08)}};
+}
+
+SARibbonBar > SARibbonButtonGroupWidget > QToolButton:pressed {
+    background-color: {{title-text|opacity(0.14)}};
+}
+
+SARibbonBar > SARibbonButtonGroupWidget > QToolButton:checked {
+    background-color: {{title-text|opacity(0.12)}};
+    color: {{title-text}};
+}
+
+SARibbonBar > SARibbonButtonGroupWidget > QToolButton:disabled {
+    color: {{title-text|opacity(0.38)}};
+}
+
+/* Drop-down hit area of title-row split buttons: keep it invisible; the whole
+ * button is painted as one surface by SARibbonToolButton. */
+SARibbonBar > SARibbonButtonGroupWidget > QToolButton::menu-button {
+    border: none;
+    background: transparent;
+}
+
+SARibbonBar > SARibbonButtonGroupWidget > QToolButton[popupMode="1"] {
+    padding-right: 12px;
+}
+
+SARibbonBar > SARibbonButtonGroupWidget > QToolButton[popupMode="2"] {
+    padding-right: 8px;
+}
+
+/* The search editor lives on the header and follows the same quiet styling. */
+SARibbonQuickAccessBar QLineEdit {
+    background-color: {{input-bg}};
+    border: {{border-width}} solid {{input-border}};
+    border-radius: {{radius}};
+    color: {{text-color}};
+    padding: 2px 8px;
+    selection-background-color: {{selection-bg}};
+    selection-color: {{text-color}};
+}
+
+SARibbonQuickAccessBar QLineEdit:hover {
+    border-color: {{input-focus}};
+}
+
+SARibbonQuickAccessBar QLineEdit:focus {
+    border-color: {{input-focus}};
+}
+
+/* == Tabs =============================================================== */
+SARibbonTabBar {
+    background-color: transparent;
+}
+
+SARibbonTabBar::tab {
+    background-color: transparent;
+    border: {{border-width}} solid transparent;
+    border-bottom: none;
+    color: {{title-text}};
+    margin: 0 2px;
+    min-width: 44px;
+    padding: 0 10px;
+}
+
+/* Selected tab fill equals the content background, so the tab visually joins the
+ * category below. The brand-colored top rule keeps the tab identifiable; the
+ * side and bottom borders are deliberately absent so no outline runs along the
+ * tab row / content seam. */
+SARibbonTabBar::tab:selected {
+    background-color: {{tab-bg}};
+    border: none;
+    border-top: 2px solid {{brand}};
+    color: {{tab-text}};
+}
+
+/* Dark Engineering/High Contrast surfaces need more than the old 8% white wash:
+ * on #1c1c1c..#2f3236 that moved a single RGB step and the hovered tab was
+ * invisible. 16% plus the palette's hover-border gives every family a clearly
+ * outlined hover state; the border width follows the palette so High Contrast
+ * keeps its 2px cue. */
+SARibbonTabBar::tab:hover:!selected {
+    background-color: {{title-text|opacity(0.16)}};
+    border: {{border-width}} solid {{hover-border}};
+    border-bottom: none;
+    color: {{title-text}};
+}
+
+SARibbonTabBar::tab:disabled {
+    color: {{title-text|opacity(0.38)}};
+}
+
+/* == Application button ================================================= */
+SARibbonApplicationButton {
+    background-color: {{brand}};
+    border: none;
+    border-radius: {{radius}};
+    color: {{brand-text}};
+    padding: 2px 12px;
+}
+
+SARibbonApplicationButton:hover {
+    background-color: {{brand|opacity(0.85)}};
+}
+
+SARibbonApplicationButton:pressed {
+    background-color: {{brand|opacity(0.70)}};
+}
+
+SARibbonApplicationButton:focus {
+    outline: none;
+}
+
+SARibbonApplicationButton::menu-indicator {
+    width: 0px;
+}
+
+/* == Category / panel =================================================== */
+SARibbonCategory {
+    background-color: {{content-bg}};
+}
+
+SARibbonCategory:focus {
+    outline: none;
+}
+
+SARibbonPanel {
+    background-color: {{content-bg}};
+    border: none;
+    color: {{subtitle}};
+}
+
+/* No box around panel content: industrial groups are separated by hairlines,
+ * not by a rectangle around every button row. */
+SARibbonPanel > SARibbonButtonGroupWidget {
+    background-color: transparent;
+    border: none;
+}
+
+SARibbonPanelLabel {
+    background-color: transparent;
+    color: {{subtitle}};
+}
+
+SARibbonPanelOptionButton {
+    background-color: transparent;
+    border: none;
+    border-radius: {{radius}};
+    color: {{subtitle}};
+}
+
+SARibbonPanelOptionButton:hover {
+    background-color: {{text-color|opacity(0.07)}};
+    color: {{text-color}};
+}
+
+SARibbonPanelOptionButton:pressed {
+    background-color: {{text-color|opacity(0.12)}};
+}
+
+/* == Separators ========================================================= */
+SARibbonSeparatorWidget {
+    background-color: transparent;
+    color: {{separator}};
+}
+
+SARibbonCategory > SARibbonSeparatorWidget {
+    color: {{separator}};
+    margin-bottom: 8px;
+    margin-top: 8px;
+}
+
+SARibbonPanel > SARibbonSeparatorWidget {
+    color: {{separator}};
+    margin-bottom: 3px;
+    margin-top: 3px;
+}
+
+/* == Tool buttons (panel content) ======================================= */
+/*
+ * The background must match the panel/category color: the split (ActionMenu)
+ * button paints its action and menu zones separately, so a transparent normal
+ * state would leave the menu zone undrawn.
+ */
+SARibbonToolButton {
+    background-color: {{content-bg}};
+    border: {{border-width}} solid transparent;
+    border-radius: {{radius}};
+    color: {{text-color}};
+}
+
+SARibbonToolButton:hover {
+    background-color: {{content-hover-bg}};
+    border-color: {{hover-border}};
+}
+
+SARibbonToolButton:pressed {
+    background-color: {{content-pressed-bg}};
+    border-color: {{hover-border}};
+}
+
+/* Checked commands carry a one-pixel accent frame, the CAD "active tool"
+ * treatment; the fill stays a light tint so icons keep their own colors. */
+SARibbonToolButton:checked {
+    background-color: {{brand|opacity(0.16)}};
+    border-color: {{brand}};
+    color: {{text-color}};
+}
+
+SARibbonToolButton:checked:hover {
+    background-color: {{brand|opacity(0.22)}};
+    border-color: {{brand}};
+}
+
+SARibbonToolButton:focus {
+    border-color: {{brand|opacity(0.60)}};
+}
+
+SARibbonToolButton:disabled {
+    background-color: {{content-bg}};
+    color: {{text-color|opacity(0.38)}};
+}
+
+/* == Gallery ============================================================ */
+SARibbonGallery {
+    background-color: transparent;
+    border: {{border-width}} solid {{border-color}};
+    border-radius: {{radius}};
+    color: {{text-color}};
+}
+
+SARibbonGalleryGroup {
+    background-color: transparent;
+    border: none;
+    color: {{text-color}};
+    show-decoration-selected: 1;
+}
+
+SARibbonGalleryGroup::item {
+    border-radius: {{radius}};
+    color: {{text-color}};
+}
+
+SARibbonGalleryGroup::item:hover {
+    background-color: {{content-hover-bg}};
+}
+
+SARibbonGalleryGroup::item:selected {
+    background-color: {{brand|opacity(0.16)}};
+    color: {{text-color}};
+}
+
+SARibbonGalleryViewport {
+    background-color: {{content-bg}};
+}
+
+SARibbonGalleryButton {
+    background-color: transparent;
+    border: {{border-width}} solid transparent;
+    border-radius: {{radius}};
+}
+
+SARibbonGalleryButton:hover {
+    background-color: {{content-hover-bg}};
+    border-color: {{border-color}};
+}
+
+/* == Menus ============================================================== */
+SARibbonMenu {
+    background-color: {{content-bg}};
+    border: {{border-width}} solid {{menu-border}};
+    border-radius: {{radius}};
+    color: {{text-color}};
+    padding: 4px;
+}
+
+SARibbonMenu::item {
+    background-color: transparent;
+    border-radius: {{radius}};
+    padding: 5px 10px;
+}
+
+SARibbonMenu::item:selected,
+SARibbonMenu::item:hover {
+    background-color: {{content-hover-bg}};
+    color: {{text-color}};
+}
+
+SARibbonMenu::item:disabled {
+    color: {{text-color|opacity(0.38)}};
+}
+
+SARibbonMenu::separator {
+    background-color: {{separator}};
+    height: 1px;
+    margin: 4px 8px;
+}
+
+SARibbonMenu::icon {
+    margin-left: 2px;
+}
+
+/* == Inputs inside panels =============================================== */
+SARibbonPanel > QLineEdit,
+SARibbonPanel > QComboBox {
+    background-color: {{input-bg}};
+    border: {{border-width}} solid {{input-border}};
+    border-radius: {{radius}};
+    color: {{text-color}};
+    padding: 1px 6px;
+    selection-background-color: {{selection-bg}};
+    selection-color: {{text-color}};
+}
+
+SARibbonPanel > QLineEdit:hover,
+SARibbonPanel > QComboBox:hover {
+    border-color: {{input-focus}};
+}
+
+SARibbonPanel > QLineEdit:focus,
+SARibbonPanel > QComboBox:focus {
+    border-color: {{input-focus}};
+}
+
+SARibbonPanel > QComboBox:editable {
+    background-color: {{input-bg}};
+    color: {{text-color}};
+    selection-background-color: {{selection-bg}};
+    selection-color: {{text-color}};
+}
+
+SARibbonPanel > QComboBox::drop-down {
+    border: none;
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 18px;
+}
+
+SARibbonPanel > QComboBox::down-arrow {
+    image: url({{arrow-down}});
+}
+
+SARibbonPanel > QCheckBox,
+SARibbonPanel > QRadioButton {
+    background-color: transparent;
+    color: {{text-color}};
+    spacing: 4px;
+}
+
+/* == Category paging buttons ============================================ */
+SARibbonCategoryScrollButton {
+    background-color: {{content-bg}};
+    border: {{border-width}} solid {{border-color}};
+    border-radius: {{radius}};
+}
+
+SARibbonCategoryScrollButton:hover {
+    background-color: {{content-hover-bg}};
+}
+
+/* == Stacked category container ========================================= */
+/* No top border: the selected tab already shares the content background, and a
+ * ruled seam here is what made the tab row look bolted onto the panel area. */
+SARibbonStackedWidget {
+    border: none;
+}
+
+SARibbonStackedWidget:focus {
+    outline: none;
+}
+
+/* == Window system buttons ============================================== */
+SARibbonSystemToolButton {
+    background-color: transparent;
+    border: none;
+    qproperty-glyphColor: {{titlebar-icon}};
+}
+
+SARibbonSystemToolButton:focus {
+    outline: none;
+}
+
+SARibbonSystemToolButton#SAMinimizeWindowButton,
+SARibbonSystemToolButton#SAMaximizeWindowButton,
+SARibbonSystemToolButton#SACloseWindowButton {
+    padding: 0px;
+}
+
+SARibbonSystemToolButton#SAMinimizeWindowButton:hover,
+SARibbonSystemToolButton#SAMaximizeWindowButton:hover {
+    background-color: {{sys-button-hover}};
+}
+
+SARibbonSystemToolButton#SAMinimizeWindowButton:pressed,
+SARibbonSystemToolButton#SAMaximizeWindowButton:pressed {
+    background-color: {{sys-button-pressed}};
+}
+
+SARibbonSystemToolButton#SACloseWindowButton:hover {
+    background-color: {{close-bg}};
+}
+
+SARibbonSystemToolButton#SACloseWindowButton:pressed {
+    background-color: {{close-bg-pressed}};
+}
+/* System button bar actions (Login/help/eye placed in the caption area) follow
+ * the same flat title-row treatment as quick access; the bar itself is not a
+ * direct child of SARibbonBar, hence the second selector. */
+SARibbonSystemButtonBar SARibbonButtonGroupWidget > QToolButton {
+    background-color: transparent;
+    border: none;
+    border-radius: {{radius}};
+    color: {{title-text}};
+    padding: 1px;
+}
+
+SARibbonSystemButtonBar SARibbonButtonGroupWidget > QToolButton:hover {
+    background-color: {{title-text|opacity(0.08)}};
+}
+
+SARibbonSystemButtonBar SARibbonButtonGroupWidget > QToolButton:pressed {
+    background-color: {{title-text|opacity(0.14)}};
+}
+
+SARibbonSystemButtonBar SARibbonButtonGroupWidget > QToolButton:checked {
+    background-color: {{title-text|opacity(0.12)}};
+}
+
+SARibbonSystemButtonBar SARibbonButtonGroupWidget > QToolButton:disabled {
+    color: {{title-text|opacity(0.38)}};
+}

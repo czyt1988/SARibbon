@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+﻿cmake_minimum_required(VERSION 3.15)
 
 # Find Qt Test
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Test Core Gui Widgets REQUIRED)
@@ -49,6 +49,7 @@ endfunction()
 
 # Add all tests
 add_saribbon_test(SARibbonUtilTest SARibbonUtilTest.cpp)
+add_saribbon_test(SARibbonThemeDataTest SARibbonThemeDataTest.cpp)
 add_saribbon_test(SARibbonAlignmentTest SARibbonAlignmentTest.cpp)
 add_saribbon_test(SARibbonBarLayoutRTLTest SARibbonBarLayoutRTLTest.cpp)
 add_saribbon_test(SARibbonCategoryLayoutRTLTest SARibbonCategoryLayoutRTLTest.cpp)

@@ -1,4 +1,4 @@
-#ifndef SARIBBONTHEMEPALETTE_H
+﻿#ifndef SARIBBONTHEMEPALETTE_H
 #define SARIBBONTHEMEPALETTE_H
 #include "SARibbonGlobal.h"
 #include <QColor>
@@ -34,9 +34,15 @@ namespace SA {
  *
  *     "derived": {                    // Optional. Colors derived from keyColors via rules
  *         "accent-hover": {           //   Token name for the derived color
- *             "fn": "lighten",        //   Derive function: "lighten" or "darken"
+ *             "fn": "lighten",        //   Derive function: "lighten", "darken" or "blend"
  *             "base": "accent",       //   Source key color token name to derive from
  *             "amount": 15            //   Intensity percentage (e.g. 15 = lighter(115) or darker(115))
+ *         },
+ *         "content-hover-bg": {       //   "blend" mixes a tint color into the base:
+ *             "fn": "blend",          //   result = base*(1-t) + with*t, so hover fills follow
+ *             "base": "content-bg",   //   the theme accent and stay readable on both light
+ *             "with": "brand",        //   and dark surfaces.
+ *             "amount": 18            //   Percent of "with" mixed into "base" (0-100)
  *         },
  *         "accent-pressed": {
  *             "fn": "darken",
@@ -91,9 +97,15 @@ namespace SA {
  *
  *     "derived": {                    // 可选。通过规则从keyColors派生的颜色
  *         "accent-hover": {           //   派生颜色的标记名
- *             "fn": "lighten",        //   派生函数："lighten"（变亮）或"darken"（变暗）
+ *             "fn": "lighten",        //   派生函数："lighten"（变亮）、"darken"（变暗）或"blend"（混合）
  *             "base": "accent",       //   源键色标记名，从此颜色进行派生
  *             "amount": 15            //   强度百分比（例如15 = lighter(115)或darker(115)）
+ *         },
+ *         "content-hover-bg": {       //   "blend" 把染色色混入基色：
+ *             "fn": "blend",          //   结果 = base*(1-t) + with*t，因此悬停填充会跟随
+ *             "base": "content-bg",   //   主题强调色，且在浅色/深色表面上都保持可读。
+ *             "with": "brand",        //   混入的染色色标记名
+ *             "amount": 18            //   混入比例（0-100）
  *         },
  *         "accent-pressed": {
  *             "fn": "darken",
@@ -161,8 +173,12 @@ private:
     {
         QString fn;
         QString base;
+        QString with;  ///< Second token mixed into base (only used by "blend")
         int amount;
     };
+
+    // Resolve one derive rule ("lighten"/"darken"/"blend") into a color
+    QColor deriveColor(const DeriveRule& rule) const;
 
     // Recalculate all derived colors from stored rules and current key colors
     void recalculateDerived();

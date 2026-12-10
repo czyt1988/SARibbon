@@ -1,0 +1,66 @@
+{
+  "name": "High Contrast White",
+  "version": "1.0",
+  "isDark": false,
+
+  "keyColors": {
+    "accent":             "#ffffff",
+    "accent-text":        "#000000",
+    "title-text":         "#000000",
+    "brand":              "#0050c8",
+    "brand-text":         "#ffffff",
+    "content-bg":         "#ffffff",
+    "text-color":         "#000000",
+    "bar-border":         "#000000",
+    "ribbon-text":        "#1a1a1a",
+    "separator":          "#000000",
+    "subtitle":           "#1a1a1a",
+    "panel-border":       "#000000",
+    "border-color":       "#000000",
+    "input-bg":           "#ffffff",
+    "input-border":       "#000000",
+    "input-focus":        "#0050c8",
+    "selection-bg":       "#cce4ff",
+    "menu-border":        "#000000",
+    "close-bg":           "#c00000",
+    "close-bg-pressed":   "#ff0000",
+    "sys-button-hover":   "#d9d9d9",
+    "sys-button-pressed": "#bfbfbf",
+    "titlebar-icon":      "#000000"
+  },
+
+  "derived": {
+    "hover-border":       { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 100 },
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 8  },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 16 },
+    "content-hover-bg":   { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 14 },
+    "content-pressed-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 24 },
+    "tab-accent-hover":   { "fn": "lighten", "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":           "#ffffff",
+    "black":           "#000000",
+    "tab-accent":      "#0050c8",
+    "tab-accent-hover":"#3d7fe0",
+    "tab-bg":          "#0050c8",
+    "tab-text":        "#ffffff",
+    "radius":          "0px",
+    "border-width":    "2px",
+    "arrow-down":      ":/SARibbon/image/resource/ArrowDown.png",
+    "input-text":      "#000000",
+    "text-disabled":   "#666666"
+  },
+
+  "comments": {
+    "accent":          "White header for bright rooms and printed documentation",
+    "title-text":      "Black text and glyphs on white",
+    "brand":           "Deep blue accent; large enough contrast to read as ink",
+    "content-bg":      "White work surface",
+    "tab-bg":          "Selected tab is a solid blue block with white text",
+    "tab-text":        "White text on the blue selected tab",
+    "radius":          "Square corners; the 2px black border is the high-contrast cue",
+    "border-width":    "2px borders for every framed surface",
+    "arrow-down":      "Combo-box arrow asset (dark version for light surfaces)"
+  }
+}

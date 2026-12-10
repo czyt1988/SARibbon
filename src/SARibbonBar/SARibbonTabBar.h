@@ -3,6 +3,7 @@
 #include "SARibbonGlobal.h"
 #include <QTabBar>
 #include <QMargins>
+#include <QColor>
 
 /**
  * \if ENGLISH
@@ -25,13 +26,25 @@ public:
 	const QMargins& tabMargin() const;
 	// Sets the tab margin
 	void setTabMargin(const QMargins& tabMargin);
+	// Gets the selected-tab indicator style
+	SARibbonTabIndicator tabIndicatorStyle() const;
+	// Sets the selected-tab indicator style
+	void setTabIndicatorStyle(SARibbonTabIndicator indicator);
+	// Gets the selected-tab indicator color; an invalid color disables it
+	QColor tabUnderlineColor() const;
+	// Sets the selected-tab indicator color; an invalid color disables it
+	void setTabUnderlineColor(const QColor& color);
 
 protected:
 	// Estimates the size of a tab
 	QSize tabSizeHint(int index) const;
+	// Paints the tab bar and the selected-tab indicator
+	void paintEvent(QPaintEvent* event) override;
 
 private:
 	QMargins m_tabMargin;
+	SARibbonTabIndicator m_indicator { SARibbonTabIndicator::None };
+	QColor m_tabUnderlineColor;
 };
 
 #endif  // SARIBBONTABBAR_H

@@ -24,6 +24,10 @@
         <file>resource/templates/dark2.qss</file>
         <file>resource/templates/win7.qss</file>
         <file>resource/templates/office2013.qss</file>
+        <file>resource/templates/modern.qss</file>
+        <file>resource/templates/engineering.qss</file>
+        <file>resource/templates/classic.qss</file>
+        <file>resource/templates/tonal.qss</file>
         <file>resource/palettes/office2016-blue.json</file>
         <file>resource/palettes/office2016-green.json</file>
         <file>resource/palettes/office2016-dark.json</file>
@@ -34,5 +38,25 @@
         <file>resource/palettes/dark2-default.json</file>
         <file>resource/palettes/win7-default.json</file>
         <file>resource/palettes/office2013-default.json</file>
+        <file>resource/palettes/modern-light.json</file>
+        <file>resource/palettes/modern-blue.json</file>
+        <file>resource/palettes/modern-green.json</file>
+        <file>resource/palettes/modern-dark.json</file>
+        <file>resource/palettes/modern-midnight.json</file>
+        <file>resource/palettes/engineering-light.json</file>
+        <file>resource/palettes/engineering-dark.json</file>
+        <file>resource/palettes/engineering-silver.json</file>
+        <file>resource/palettes/engineering-amber.json</file>
+        <file>resource/palettes/engineering-blueprint.json</file>
+        <file>resource/palettes/engineering-drafting.json</file>
+        <file>resource/palettes/high-contrast-yellow.json</file>
+        <file>resource/palettes/high-contrast-cyan.json</file>
+        <file>resource/palettes/high-contrast-white.json</file>
+        <file>resource/palettes/classic-blue.json</file>
+        <file>resource/palettes/classic-silver.json</file>
+        <file>resource/palettes/tonal-light.json</file>
+        <file>resource/palettes/tonal-dark.json</file>
+        <file>resource/palettes/win7-aero.json</file>
+        <file>resource/palettes/office2013-white.json</file>
     </qresource>
 </RCC>

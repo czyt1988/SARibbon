@@ -1,0 +1,65 @@
+{
+  "name": "Engineering Silver",
+  "version": "1.0",
+  "isDark": false,
+
+  "keyColors": {
+    "accent":             "#d5dde4",
+    "accent-text":        "#1b232a",
+    "title-text":         "#1b232a",
+    "brand":              "#1b5e8c",
+    "brand-text":         "#ffffff",
+    "content-bg":         "#f4f6f8",
+    "text-color":         "#1b232a",
+    "bar-border":         "#c9d1d8",
+    "ribbon-text":        "#566572",
+    "separator":          "#c9d1d8",
+    "subtitle":           "#566572",
+    "panel-border":       "#c9d1d8",
+    "border-color":       "#c9d1d8",
+    "input-bg":           "#ffffff",
+    "input-border":       "#bfc9d2",
+    "input-focus":        "#1b5e8c",
+    "selection-bg":       "#c9deed",
+    "menu-border":        "#c6cfd7",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#c3cdd6",
+    "sys-button-pressed": "#b5c1cc",
+    "titlebar-icon":      "#1b232a"
+  },
+
+  "derived": {
+    "hover-border":       { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 20 },
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 4  },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 8  },
+    "content-hover-bg":   { "fn": "darken",  "base": "content-bg",  "amount": 4  },
+    "content-pressed-bg": { "fn": "darken",  "base": "content-bg",  "amount": 8  },
+    "tab-accent-hover":   { "fn": "lighten", "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#1b5e8c",
+    "tab-bg":        "#f4f6f8",
+    "tab-text":      "#1b5e8c",
+    "radius":        "2px",
+    "border-width":  "1px",
+    "arrow-down":    ":/SARibbon/image/resource/ArrowDown.png",
+    "input-text":    "#1b232a",
+    "text-disabled": "#8a939b"
+  },
+
+  "comments": {
+    "accent":          "Silver-blue header, the industrial light chrome",
+    "title-text":      "Dark text and glyphs on the silver header",
+    "brand":           "Steel-navy accent: selected tab text, checked buttons, focus",
+    "content-bg":      "Light-grey workbench surface (not pure white)",
+    "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
+    "tab-text":        "Selected tab text color",
+    "radius":          "Corner radius token consumed by engineering.qss",
+    "border-width":    "Border width token consumed by engineering.qss",
+    "arrow-down":      "Combo-box arrow asset (dark version for light surfaces)"
+  }
+}

@@ -23,6 +23,29 @@ QColor deriveColor(const QColor& base, const QString& fn, int amount, bool isDar
     }
     return base;
 }
+
+// Mix `tint` into `base`: percent 0 keeps base, 100 returns tint. The mix is a plain RGB lerp
+// (alpha is not consulted), so a hover fill can be a light accent wash on a dark surface and vice
+// versa without any luminance guessing.
+QColor blendColor(const QColor& base, const QColor& tint, int percent)
+{
+    if (!base.isValid() || !tint.isValid()) {
+        return base;
+    }
+    const qreal t = qBound(0.0, percent / 100.0, 1.0);
+    auto mix      = [ t ](int a, int b) { return qRound(a * (1.0 - t) + b * t); };
+    return QColor(mix(base.red(), tint.red()),
+                  mix(base.green(), tint.green()),
+                  mix(base.blue(), tint.blue()));
+}
+
+// QSS color string for a token. Alpha must survive: a palette can opt a frame out with
+// "transparent", and QColor::name() alone would silently turn it into opaque black (#000000) in
+// the generated stylesheet.
+QString cssColorName(const QColor& color)
+{
+    return color.alpha() < 255 ? color.name(QColor::HexArgb) : color.name();
+}
 } // anonymous namespace
 
 namespace SA {
@@ -117,12 +140,12 @@ bool SARibbonThemePalette::loadFromJson(const QByteArray& json)
         QJsonObject rule = it.value().toObject();
         QString fn = rule.value("fn").toString();
         QString baseName = rule.value("base").toString();
+        QString withName = rule.value("with").toString();
         int amount = rule.value("amount").toInt(10);
 
-        m_deriveRules.insert(it.key(), { fn, baseName, amount });
-        if (m_keyColors.contains(baseName)) {
-            QColor base = m_keyColors.value(baseName);
-            QColor derivedC = ::deriveColor(base, fn, amount, m_isDark);
+        m_deriveRules.insert(it.key(), { fn, baseName, withName, amount });
+        const QColor derivedC = deriveColor(m_deriveRules.value(it.key()));
+        if (derivedC.isValid()) {
             m_derivedColors.insert(it.key(), derivedC);
         }
     }
@@ -199,13 +222,13 @@ QString SARibbonThemePalette::rawValue(const QString& tokenName) const
         return m_rawStrings.value(tokenName);
     }
     if (m_derivedColors.contains(tokenName)) {
-        return m_derivedColors.value(tokenName).name();
+        return cssColorName(m_derivedColors.value(tokenName));
     }
     if (m_keyColors.contains(tokenName)) {
-        return m_keyColors.value(tokenName).name();
+        return cssColorName(m_keyColors.value(tokenName));
     }
     if (m_fixedColors.contains(tokenName)) {
-        return m_fixedColors.value(tokenName).name();
+        return cssColorName(m_fixedColors.value(tokenName));
     }
     return QString();
 }
@@ -232,13 +255,13 @@ QHash<QString, QString> SARibbonThemePalette::variables() const
     // Insert order matters for conflicts: last writer wins
     // Priority: rawStrings > derived > key > fixed (matches rawValue() lookup order)
     for (auto it = m_fixedColors.cbegin(); it != m_fixedColors.cend(); ++it) {
-        vars.insert(it.key(), it.value().name());
+        vars.insert(it.key(), cssColorName(it.value()));
     }
     for (auto it = m_keyColors.cbegin(); it != m_keyColors.cend(); ++it) {
-        vars.insert(it.key(), it.value().name());
+        vars.insert(it.key(), cssColorName(it.value()));
     }
     for (auto it = m_derivedColors.cbegin(); it != m_derivedColors.cend(); ++it) {
-        vars.insert(it.key(), it.value().name());
+        vars.insert(it.key(), cssColorName(it.value()));
     }
     for (auto it = m_rawStrings.cbegin(); it != m_rawStrings.cend(); ++it) {
         vars.insert(it.key(), it.value());
@@ -278,13 +301,43 @@ void SARibbonThemePalette::recalculateDerived()
 {
     m_derivedColors.clear();
     for (auto it = m_deriveRules.cbegin(); it != m_deriveRules.cend(); ++it) {
-        const DeriveRule& rule = it.value();
-        if (m_keyColors.contains(rule.base)) {
-            QColor base = m_keyColors.value(rule.base);
-            QColor derivedC = ::deriveColor(base, rule.fn, rule.amount, m_isDark);
+        const QColor derivedC = deriveColor(it.value());
+        if (derivedC.isValid()) {
             m_derivedColors.insert(it.key(), derivedC);
         }
     }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Resolve one derive rule into a color
+ * @details "lighten"/"darken" scale the base color (and reverse direction on dark palettes, so a
+ *          rule reads the same for light and dark variants); "blend" mixes a second token into the
+ *          base, which is how the hover fills and hover frames follow the theme accent instead of
+ *          being hard-coded per palette. Returns an invalid color when the base token is missing.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把一条派生规则解析为颜色
+ * @details "lighten"/"darken" 按比例缩放基色（深色调色板自动反向，因此同一条规则在浅色/深色
+ *          变体里读法一致）；"blend" 把第二个标记色混入基色，悬停填充与悬停边框因此跟随主题
+ *          强调色，而不是在每套调色板里硬编码。基色标记缺失时返回无效颜色。
+ * \endif
+ */
+QColor SARibbonThemePalette::deriveColor(const DeriveRule& rule) const
+{
+    const QColor base = m_keyColors.value(rule.base);
+    if (!base.isValid()) {
+        return QColor();
+    }
+    if (rule.fn == QLatin1String("blend")) {
+        QColor tint = m_keyColors.value(rule.with);
+        if (!tint.isValid()) {
+            tint = m_fixedColors.value(rule.with);
+        }
+        return ::blendColor(base, tint, rule.amount);
+    }
+    return ::deriveColor(base, rule.fn, rule.amount, m_isDark);
 }
 
 /**

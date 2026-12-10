@@ -1,0 +1,65 @@
+{
+  "name": "Engineering Blueprint",
+  "version": "1.0",
+  "isDark": true,
+
+  "keyColors": {
+    "accent":             "#0e1f30",
+    "accent-text":        "#dce8f2",
+    "title-text":         "#dce8f2",
+    "brand":              "#3fb6d3",
+    "brand-text":         "#04202b",
+    "content-bg":         "#14263a",
+    "text-color":         "#dce8f2",
+    "bar-border":         "#263b50",
+    "ribbon-text":        "#93a8bb",
+    "separator":          "#263b50",
+    "subtitle":           "#93a8bb",
+    "panel-border":       "#263b50",
+    "border-color":       "#263b50",
+    "input-bg":           "#1b3047",
+    "input-border":       "#2e4660",
+    "input-focus":        "#3fb6d3",
+    "selection-bg":       "#1f5a72",
+    "menu-border":        "#2c4358",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#1a2c40",
+    "sys-button-pressed": "#22364c",
+    "titlebar-icon":      "#dce8f2"
+  },
+
+  "derived": {
+    "hover-border":       { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 58 },
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 8  },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 14 },
+    "content-hover-bg":   { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 20 },
+    "content-pressed-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 28 },
+    "tab-accent-hover":   { "fn": "darken",  "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#3fb6d3",
+    "tab-bg":        "#14263a",
+    "tab-text":      "#3fb6d3",
+    "radius":        "2px",
+    "border-width":  "1px",
+    "arrow-down":    ":/SARibbon/image/resource/ArrowDownDark.png",
+    "input-text":    "#dce8f2",
+    "text-disabled": "#5f7386"
+  },
+
+  "comments": {
+    "accent":          "Deep navy header; the content area is even darker",
+    "title-text":      "Light text and glyphs on the navy header",
+    "brand":           "Cyan accent: selected tab text, checked buttons, focus",
+    "content-bg":      "Dark navy work surface, darker than the header",
+    "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
+    "tab-text":        "Selected tab text color",
+    "radius":          "Corner radius token consumed by engineering.qss",
+    "border-width":    "Border width token consumed by engineering.qss",
+    "arrow-down":      "Combo-box arrow asset (white version for dark surfaces)"
+  }
+}

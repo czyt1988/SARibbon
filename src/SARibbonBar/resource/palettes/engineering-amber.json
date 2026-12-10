@@ -1,0 +1,65 @@
+{
+  "name": "Engineering Amber",
+  "version": "1.0",
+  "isDark": true,
+
+  "keyColors": {
+    "accent":             "#1c1c1c",
+    "accent-text":        "#f0f0f0",
+    "title-text":         "#f0f0f0",
+    "brand":              "#f0a020",
+    "brand-text":         "#1a1200",
+    "content-bg":         "#262626",
+    "text-color":         "#f0f0f0",
+    "bar-border":         "#3a3a3a",
+    "ribbon-text":        "#b0b0b0",
+    "separator":          "#3a3a3a",
+    "subtitle":           "#b0b0b0",
+    "panel-border":       "#3a3a3a",
+    "border-color":       "#3a3a3a",
+    "input-bg":           "#2e2e2e",
+    "input-border":       "#4a4a4a",
+    "input-focus":        "#f0a020",
+    "selection-bg":       "#5a3d12",
+    "menu-border":        "#404040",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#333333",
+    "sys-button-pressed": "#3d3d3d",
+    "titlebar-icon":      "#f0f0f0"
+  },
+
+  "derived": {
+    "hover-border":       { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 58 },
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 10 },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 16 },
+    "content-hover-bg":   { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 18 },
+    "content-pressed-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 26 },
+    "tab-accent-hover":   { "fn": "darken",  "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#f0a020",
+    "tab-bg":        "#262626",
+    "tab-text":      "#f0a020",
+    "radius":        "2px",
+    "border-width":  "1px",
+    "arrow-down":    ":/SARibbon/image/resource/ArrowDownDark.png",
+    "input-text":    "#f0f0f0",
+    "text-disabled": "#6f6f6f"
+  },
+
+  "comments": {
+    "accent":          "Near-black header for control-room / low-blue-light use",
+    "title-text":      "Light text and glyphs on the near-black header",
+    "brand":           "Amber UI accent; documented as interface identity, not an alarm state",
+    "content-bg":      "Warm near-black work surface",
+    "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
+    "tab-text":        "Selected tab text color",
+    "radius":          "Corner radius token consumed by engineering.qss",
+    "border-width":    "Border width token consumed by engineering.qss",
+    "arrow-down":      "Combo-box arrow asset (white version for dark surfaces)"
+  }
+}

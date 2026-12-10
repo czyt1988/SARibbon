@@ -1,0 +1,65 @@
+{
+  "name": "Engineering Dark",
+  "version": "1.0",
+  "isDark": true,
+
+  "keyColors": {
+    "accent":             "#2f3236",
+    "accent-text":        "#e6e8ea",
+    "title-text":         "#e6e8ea",
+    "brand":              "#4f9bd9",
+    "brand-text":         "#0b1f2d",
+    "content-bg":         "#3b3f44",
+    "text-color":         "#e6e8ea",
+    "bar-border":         "#4a4f55",
+    "ribbon-text":        "#a8aeb5",
+    "separator":          "#4a4f55",
+    "subtitle":           "#a8aeb5",
+    "panel-border":       "#4a4f55",
+    "border-color":       "#4a4f55",
+    "input-bg":           "#43474d",
+    "input-border":       "#555b62",
+    "input-focus":        "#4f9bd9",
+    "selection-bg":       "#2c4f6b",
+    "menu-border":        "#4e545b",
+    "close-bg":           "#c42b1c",
+    "close-bg-pressed":   "#e81123",
+    "sys-button-hover":   "#3a3e43",
+    "sys-button-pressed": "#454a50",
+    "titlebar-icon":      "#e6e8ea"
+  },
+
+  "derived": {
+    "hover-border":       { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 60 },
+    "accent-hover":       { "fn": "darken",  "base": "accent",      "amount": 10 },
+    "accent-pressed":     { "fn": "darken",  "base": "accent",      "amount": 16 },
+    "content-hover-bg":   { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 20 },
+    "content-pressed-bg": { "fn": "blend", "base": "content-bg", "with": "brand", "amount": 28 },
+    "tab-accent-hover":   { "fn": "darken",  "base": "brand",       "amount": 20 }
+  },
+
+  "fixed": {
+    "white":         "#ffffff",
+    "black":         "#000000",
+    "tab-accent":    "#4f9bd9",
+    "tab-bg":        "#3b3f44",
+    "tab-text":      "#e6e8ea",
+    "radius":        "2px",
+    "border-width":  "1px",
+    "arrow-down":    ":/SARibbon/image/resource/ArrowDownDark.png",
+    "input-text":    "#e6e8ea",
+    "text-disabled": "#6f757c"
+  },
+
+  "comments": {
+    "accent":          "Title and tab row background (warm graphite header)",
+    "title-text":      "Text and icon color on the graphite header",
+    "brand":           "Steel-blue accent: selected tab text, checked buttons, focus",
+    "content-bg":      "Category/Panel/ToolButton/Gallery/Menu background",
+    "tab-bg":          "Selected tab fill; equals content-bg so the tab joins the panel area",
+    "tab-text":        "Selected tab text color",
+    "radius":          "Corner radius token consumed by engineering.qss",
+    "border-width":    "Border width token consumed by engineering.qss",
+    "arrow-down":      "Combo-box arrow asset (white version for dark surfaces)"
+  }
+}
