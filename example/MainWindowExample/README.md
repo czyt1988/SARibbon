@@ -1,4 +1,4 @@
-# MainWindowExample
+﻿# MainWindowExample
 
 ## Description
 
@@ -66,4 +66,4 @@ cmake --build . --target MainWindowExample
 
 ## What to Look For
 
-Run the executable and explore the ribbon tabs. Click the "File" application button in the top-left corner to see the Word style backstage. Use the "Style" panel to switch between six layout styles (Loose/Compact, 1-3 rows). Try the theme dropdown to switch between the ten built-in themes grouped by family (Classic, Office 2013, Office 2016, Office 2021 and Dark). Contextual categories appear when triggered from the ribbon. The "MDI" tab creates and arranges document sub windows. The "Customize" action opens a dialog to reorganize panels and actions.
+Run the executable and explore the ribbon tabs. Click the "File" application button in the top-left corner to see the Word style backstage. Use the "Style" panel to switch between six layout styles (Loose/Compact, 1-3 rows). Try the theme dropdown to switch between the 30 built-in themes grouped by family (Modern, Engineering, High Contrast, Windows 7, Office 2013, Office 2016, Classic and Tonal). Contextual categories appear when triggered from the ribbon. The "MDI" tab creates and arranges document sub windows. The "Customize" action opens a dialog to reorganize panels and actions.

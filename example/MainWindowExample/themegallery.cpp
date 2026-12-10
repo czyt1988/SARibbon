@@ -1,6 +1,6 @@
 #include "themegallery.h"
 #include "mainwindow.h"
-#include "ribbonthemes.h"
+#include "SARibbonThemeData.h"
 #include "SARibbonBar.h"
 #include <QApplication>
 #include <QDir>
@@ -15,7 +15,32 @@
 
 namespace
 {
-using GalleryTheme = RibbonThemeEntry;
+struct GalleryTheme
+{
+    SARibbonTheme theme;
+    QString name;
+    QString family;
+};
+
+// Built from the core theme descriptor table so the gallery follows the family model
+// automatically when a theme is added, renamed or moved between families.
+const QVector< GalleryTheme >& themes()
+{
+    static const QVector< GalleryTheme > s_themes = []() {
+        QVector< GalleryTheme > list;
+        const QList< SARibbonThemeFamily > families = SA::SARibbonThemeData::families();
+        for (SARibbonThemeFamily family : families) {
+            const QList< SARibbonTheme > themes = SA::SARibbonThemeData::themesOfFamily(family);
+            for (SARibbonTheme theme : themes) {
+                list.append({ theme,
+                              SA::SARibbonThemeData::themeDisplayName(theme),
+                              SA::SARibbonThemeData::familyDisplayName(family) });
+            }
+        }
+        return list;
+    }();
+    return s_themes;
+}
 
 // Let the style sheet propagate and the ribbon relayout before grabbing.
 void settle()
@@ -74,7 +99,7 @@ bool captureAll(const QString& outputPath, int width)
         settle();
     }
 
-    const QVector< GalleryTheme >& list = ribbonThemeEntries();
+    const QVector< GalleryTheme >& list = themes();
     QVector< QPixmap > rows;
     int rowHeight = 0;
     for (const GalleryTheme& item : list) {

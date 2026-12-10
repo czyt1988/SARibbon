@@ -4,6 +4,7 @@
 #endif
 #include "SARibbonApplicationButton.h"
 #include "SARibbonBar.h"
+#include "SARibbonThemeData.h"
 #include "SARibbonButtonGroupWidget.h"
 #include "SARibbonCategory.h"
 #include <QCheckBox>
@@ -400,14 +401,24 @@ void MainWindow::createCategoryMain(SARibbonCategory* page)
     mComboboxRibbonTheme = new QComboBox();
 	mComboboxRibbonTheme->setWindowTitle(tr("RibbonTheme"));
 	mComboboxRibbonTheme->setObjectName("RibbonTheme");
-	mComboboxRibbonTheme->addItem("Theme Win7", static_cast< int >(SARibbonTheme::RibbonThemeWindows7));
-	mComboboxRibbonTheme->addItem("Theme Office2013", static_cast< int >(SARibbonTheme::RibbonThemeOffice2013));
-	mComboboxRibbonTheme->addItem("Theme Office2016 Blue", static_cast< int >(SARibbonTheme::RibbonThemeOffice2016Blue));
-	mComboboxRibbonTheme->addItem("Theme Office2021 Blue", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Blue));
-	mComboboxRibbonTheme->addItem("Theme Dark", static_cast< int >(SARibbonTheme::RibbonThemeDark));
-	mComboboxRibbonTheme->addItem("Theme Dark2", static_cast< int >(SARibbonTheme::RibbonThemeDark2));
-	mComboboxRibbonTheme->addItem("Theme Office2021 Green", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Green));
-	mComboboxRibbonTheme->addItem("Theme Office2021 Dark", static_cast< int >(SARibbonTheme::RibbonThemeOffice2021Dark));
+	// Family-grouped list driven by the theme descriptor table
+	{
+		bool firstFamily = true;
+		const QList< SARibbonThemeFamily > families = SA::SARibbonThemeData::families();
+		for (SARibbonThemeFamily family : families) {
+			const QList< SARibbonTheme > themes = SA::SARibbonThemeData::themesOfFamily(family);
+			if (themes.isEmpty()) {
+				continue;
+			}
+			if (!firstFamily) {
+				mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
+			}
+			firstFamily = false;
+			for (SARibbonTheme theme : themes) {
+				mComboboxRibbonTheme->addItem(SA::SARibbonThemeData::themeDisplayName(theme), static_cast< int >(theme));
+			}
+		}
+	}
 	mComboboxRibbonTheme->setCurrentIndex(mComboboxRibbonTheme->findData(static_cast< int >(ribbonTheme())));
 	connect(mComboboxRibbonTheme,
             QOverload< int >::of(&QComboBox::currentIndexChanged),

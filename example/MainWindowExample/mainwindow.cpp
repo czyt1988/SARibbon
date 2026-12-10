@@ -29,7 +29,7 @@
 #include "SARibbonThemePalette.h"
 #include "SARibbonThemeManager.h"
 #include "ApplicationWidget.h"
-#include "ribbonthemes.h"
+#include "SARibbonThemeData.h"
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -146,33 +146,6 @@ bool isHeaderRowButton(const QWidget* button)
     const QString name = row->objectName();
     return name == QLatin1String("objSARibbonQuickAccessBar") || name == QLatin1String("objSARibbonRightButtonGroup")
            || name == QLatin1String("SASystemButtonGroup");
-}
-
-// 2.x has no theme descriptor table: a theme is "dark" or has a colored header
-// based on its enum value. Keep this next to the tint logic so both read together.
-bool isDarkTheme(SARibbonTheme theme)
-{
-    switch (theme) {
-    case SARibbonTheme::RibbonThemeOffice2016Dark:
-    case SARibbonTheme::RibbonThemeOffice2021Dark:
-    case SARibbonTheme::RibbonThemeDark:
-    case SARibbonTheme::RibbonThemeDark2:
-        return true;
-    default:
-        return false;
-    }
-}
-
-// Themes with a colored caption row but a light content area.
-bool isDarkHeaderTheme(SARibbonTheme theme)
-{
-    switch (theme) {
-    case SARibbonTheme::RibbonThemeOffice2016Blue:
-    case SARibbonTheme::RibbonThemeOffice2016Green:
-        return true;
-    default:
-        return false;
-    }
 }
 }  // namespace
 
@@ -387,10 +360,12 @@ void MainWindow::initUI()
     mChangeTitleBkColorTimer.setInterval(5000);
     mChangeTitleBkColorTimer.start();
     connect(&mChangeTitleBkColorTimer, &QTimer::timeout, this, &MainWindow::onChangedTitleTimeout);
+    if (qEnvironmentVariableIsSet("SARIBBON_BASE_THEME")) { const int tv = qEnvironmentVariableIntValue("SARIBBON_BASE_THEME"); QTimer::singleShot(300, this, [this,tv]() { setRibbonTheme(static_cast<SARibbonTheme>(tv)); }); }
     // The example ships light-colored SVG icons; tint them for dark themes so the
     // gallery and normal runs stay legible.
     connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, &MainWindow::applyThemeIconTint);
     applyThemeIconTint(ribbonTheme());
+
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     QTimer::singleShot(0, this, &QWidget::showMaximized);
 #else
@@ -403,24 +378,26 @@ void MainWindow::initUI()
  * @brief Tints ribbon button icons for dark surfaces or colored headers
  * @details The example icons are dark SVG strokes designed for a light header. Dark
  *          themes tint every view; a colored header with light content (Office 2016
- *          Blue/Green) tints only the caption-row views, so panel icons keep their
- *          normal contrast on the light content area. Original icons are cached per
- *          view and restored when a light theme is applied.
+ *          Blue/Green, Modern Blue, Classic Blue, Tonal Light) tints only the
+ *          caption-row views, so panel icons keep their normal contrast on the light
+ *          content area. Original icons are cached per view and restored when a light
+ *          theme is applied.
  * @param theme Theme that has just been applied
  * \endif
  *
  * \if CHINESE
  * @brief 在深色表面或彩色标题栏下为 ribbon 按钮图标调色
  * @details 示例图标是面向浅色标题栏的深色线条 SVG。深色主题对所有视图调色；
- *          「彩色标题栏 + 浅色内容区」（Office 2016 蓝/绿）只调标题行视图，
- *          面板图标在浅色内容区保持原有对比度。原图标按视图缓存，切回浅色主题时恢复。
+ *          「彩色标题栏 + 浅色内容区」（Office 2016 蓝/绿、Modern Blue、Classic Blue、
+ *          Tonal Light）只调标题行视图，面板图标在浅色内容区保持原有对比度。
+ *          原图标按视图缓存，切回浅色主题时恢复。
  * @param theme 刚应用的主题
  * \endif
  */
 void MainWindow::applyThemeIconTint(SARibbonTheme theme)
 {
-    const bool darkContent = isDarkTheme(theme);
-    const bool darkHeader  = isDarkHeaderTheme(theme);
+    const bool darkContent = SA::SARibbonThemeData::isDarkTheme(theme);
+    const bool darkHeader  = SA::SARibbonThemeData::isDarkHeaderTheme(theme);
 
     // Restore every view and command first: a theme switch may move between
     // "tint commands" and "tint caption views only".
@@ -2193,17 +2170,23 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     mComboboxRibbonTheme = new QComboBox();
     mComboboxRibbonTheme->setWindowTitle(tr("RibbonTheme"));
     mComboboxRibbonTheme->setObjectName("RibbonTheme");
-    // Family-grouped list shared with the theme gallery: 2.x has a flat SARibbonTheme
-    // enum, so the grouping table lives in ribbonthemes.h instead of in the core.
+    // Family-grouped list driven by the theme descriptor table: adding a theme or moving
+    // one between families does not require touching the example.
     {
-        QString currentFamily;
-        const QVector< RibbonThemeEntry >& themeEntries = ribbonThemeEntries();
-        for (const RibbonThemeEntry& entry : themeEntries) {
-            if (!currentFamily.isEmpty() && entry.family != currentFamily) {
+        const QList< SARibbonThemeFamily > families = SA::SARibbonThemeData::families();
+        bool firstFamily                            = true;
+        for (SARibbonThemeFamily family : families) {
+            const QList< SARibbonTheme > themes = SA::SARibbonThemeData::themesOfFamily(family);
+            if (themes.isEmpty()) {
+                continue;
+            }
+            if (!firstFamily) {
                 mComboboxRibbonTheme->insertSeparator(mComboboxRibbonTheme->count());
             }
-            currentFamily = entry.family;
-            mComboboxRibbonTheme->addItem(entry.name, static_cast< int >(entry.theme));
+            firstFamily = false;
+            for (SARibbonTheme theme : themes) {
+                mComboboxRibbonTheme->addItem(SA::SARibbonThemeData::themeDisplayName(theme), static_cast< int >(theme));
+            }
         }
     }
     mComboboxRibbonTheme->setCurrentIndex(mComboboxRibbonTheme->findData(static_cast< int >(ribbonTheme())));

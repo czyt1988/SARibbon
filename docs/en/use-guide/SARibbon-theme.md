@@ -1,6 +1,7 @@
-# SARibbon Theme Switching
+﻿# SARibbon Theme Switching
 
-- ✅ **10 built-in themes**: Office2013, Office2016 (Blue/Green/Dark), Office2021 (Blue/Green/Dark), Windows7, Dark, Dark2 — switch with one call
+- ✅ **30 built-in themes in 8 families**: Modern (5 plus 5 historical variants), Engineering (6), High Contrast (3), Windows 7 (2), Office 2013 (2), Office 2016 (3), Classic (2), Tonal (2) — switch with one call
+- ✅ **Theme descriptor table**: family membership, display names, palette/template paths, tab indicator, dark flags, tab margins and context colors all come from `SA::SARibbonThemeData`, so a theme chooser never maintains its own list
 - ✅ **Runtime dynamic switching**: change themes instantly via `setRibbonTheme()`, no restart needed
 - ✅ **QSS styling**: built-in theme QSS is generated from templates + palettes, see Template + Palette Architecture below
 - ✅ **Fully custom themes**: write any style with QSS, see [Design Your Own Theme](./design-your-theme.md)
@@ -22,8 +23,7 @@ Regenerate it with:
 ```
 
 The script locates (or builds) `MainWindowExample` and calls its `--capture-themes` mode, which
-stacks all 10 built-in themes into one PNG (grouped by the example's family table: Classic,
-Office 2013, Office 2016, Office 2021, Dark). You can also run it directly:
+stacks all 30 built-in themes into one PNG (grouped by `SARibbonThemeData::families()`). You can also run it directly:
 
 ```powershell
 build\bin\Release\MainWindowExample.exe --capture-themes out\themes.png --capture-width 1600
@@ -41,26 +41,83 @@ flowchart TD
     E --> G
 ```
 
-SARibbon ships with several built-in themes: Windows 7, Office 2013, Office 2016, dark variants, etc.  
-They are defined in the `SARibbonTheme` enum:
+SARibbon ships with several built-in themes.  
+They are defined in the `SARibbonTheme` enum. Values 0-9 are the historical 2.x themes and must keep their values for source and binary compatibility; the families added from 3.0 are allocated in blocks of ten above them:
 
 ```cpp
 enum class SARibbonTheme
 {
-    RibbonThemeOffice2013,      ///< Office 2013 theme
-    RibbonThemeOffice2016Blue,  ///< Office 2016 - Blue theme
-    RibbonThemeOffice2016Green, ///< Office 2016 - Green theme  (since 1.4.0)
-    RibbonThemeOffice2016Dark,  ///< Office 2016 - Dark theme   (since 1.4.0)
-    RibbonThemeOffice2021Blue,  ///< Office 2021 - Blue theme
-    RibbonThemeWindows7,        ///< Windows 7 theme
-    RibbonThemeDark,            ///< Dark theme
-    RibbonThemeDark2,           ///< Dark theme 2
-    RibbonThemeOffice2021Green, ///< Office 2021 - Green theme  (since 1.4.0)
-    RibbonThemeOffice2021Dark   ///< Office 2021 - Dark theme   (since 1.4.0)
+    // Historical 2.x themes (values are part of the 2.x API contract)
+    RibbonThemeWindows7 = 0,
+    RibbonThemeOffice2013,
+    RibbonThemeOffice2016Blue,
+    RibbonThemeOffice2016Green,
+    RibbonThemeOffice2016Dark,
+    RibbonThemeOffice2021Blue,
+    RibbonThemeOffice2021Green,
+    RibbonThemeOffice2021Dark,
+    RibbonThemeDark,
+    RibbonThemeDark2,
+
+    // Modern family
+    RibbonThemeModernLight = 100,
+    RibbonThemeModernBlue,
+    RibbonThemeModernGreen,
+    RibbonThemeModernDark,
+    RibbonThemeModernMidnight,
+
+    // Engineering family
+    RibbonThemeEngineeringLight = 200,
+    RibbonThemeEngineeringDark,
+    RibbonThemeEngineeringSilver,
+    RibbonThemeEngineeringAmber,
+    RibbonThemeEngineeringBlueprint,
+    RibbonThemeEngineeringDrafting,
+
+    // High Contrast family
+    RibbonThemeHighContrastYellow = 300,
+    RibbonThemeHighContrastCyan,
+    RibbonThemeHighContrastWhite,
+
+    // Classic family
+    RibbonThemeClassicBlue = 400,
+    RibbonThemeClassicSilver,
+
+    // Tonal family
+    RibbonThemeTonalLight = 500,
+    RibbonThemeTonalDark,
+
+    // Windows 7 / Office 2013 additions
+    RibbonThemeWindows7Aero = 600,
+    RibbonThemeOffice2013White = 700,
+
+    RibbonThemeUserDefine = 1000
 };
 ```
 
 `SARibbonTheme::RibbonThemeOffice2021Blue` is the **default** theme. When the operating system is in dark mode, the constructor automatically switches the default from `RibbonThemeOffice2021Blue` to `RibbonThemeDark` before the initial theme is applied. To opt out of this behavior, call `SA::setEnableSystemDarkModeAutoSwitch(false)` before any window is constructed — see [Disabling the System Dark Mode Auto-Switch](#disabling-the-system-dark-mode-auto-switch).
+
+## Theme Families and Descriptor Table
+
+`SARibbonThemeFamily` describes the structural design language of a theme (themes of one family share a QSS template and differ only by palette). `SA::SARibbonThemeData` is the single descriptor table: family membership, display names, palette/template paths, tab indicator, dark flags, tab margins, context category colors and baseline color.
+
+```cpp
+// A theme chooser: list every built-in theme grouped by family
+for (SARibbonThemeFamily family : SA::SARibbonThemeData::families()) {
+    for (SARibbonTheme theme : SA::SARibbonThemeData::themesOfFamily(family)) {
+        combo->addItem(SA::SARibbonThemeData::themeDisplayName(theme), static_cast<int>(theme));
+    }
+    combo->insertSeparator(combo->count());
+}
+
+// Decisions QSS cannot express (icon tinting, window glyph color, ...)
+const bool dark = SA::SARibbonThemeData::isDarkTheme(theme);
+const bool darkHeader = SA::SARibbonThemeData::isDarkHeaderTheme(theme);
+```
+
+`SARibbonTabIndicator` is structural theme data rather than a palette color: Modern paints an underline, Tonal a pill, while the remaining families let their QSS fill the selected tab. `applyRibbonTheme()` sets `SARibbonTabBar::setTabIndicatorStyle()` and the indicator color (the `tab-accent` palette token) from the descriptor table.
+
+Office 2021 / Dark / Dark2 belong to the Modern family because 3.0 merged them there; their palette and template stay the 2.x files, so existing applications keep their appearance after upgrading.
 
 Apply a theme through  
 `SARibbonMainWindow::setRibbonTheme()` / `SARibbonWidget::setRibbonTheme()`:
@@ -132,6 +189,13 @@ If your application already applies its own style sheets, **merge** the Ribbon Q
 | `RibbonThemeWindows7` | Windows 7 classic | Legacy compatibility |
 | `RibbonThemeDark` | Dark theme | Extended use / night mode |
 | `RibbonThemeDark2` | Dark theme (variant) | Higher contrast dark UI |
+| `RibbonThemeModernLight` / `ModernBlue` / `ModernGreen` / `ModernDark` / `ModernMidnight` | Modern family: Fluent-like flat chrome, blue/green/dark variants, accent underline on the selected tab | Modern apps, Fluent look |
+| `RibbonThemeEngineeringLight` / `Dark` / `Silver` / `Amber` / `Blueprint` / `Drafting` | Engineering family: dense square industrial toolstrip in white/graphite/silver/amber/blueprint/drafting paper | Industrial, CAD, instrument control |
+| `RibbonThemeHighContrastYellow` / `Cyan` / `White` | High Contrast family: accessibility-first black/yellow, black/cyan or white/black | Accessibility and bright-light use |
+| `RibbonThemeClassicBlue` / `ClassicSilver` | Classic family: 2007-era glossy header and gradient tabs | Retro ribbon look |
+| `RibbonThemeTonalLight` / `TonalDark` | Tonal family: elevated surfaces with a pill tab indicator | Material-like layered UI |
+| `RibbonThemeWindows7Aero` | Windows 7 Aero variant (glossy light) | Classic Aero look |
+| `RibbonThemeOffice2013White` | Office 2013 White variant (flat white) | Clean, bright interface |
 
 ## Theme API Summary
 
@@ -140,6 +204,13 @@ If your application already applies its own style sheets, **merge** the Ribbon Q
 | `setRibbonTheme(SARibbonTheme)` | SARibbonMainWindow / SARibbonWidget | Set the Ribbon theme |
 | `ribbonTheme()` → `SARibbonTheme` | SARibbonMainWindow / SARibbonWidget | Get the current theme |
 | `Q_PROPERTY(ribbonTheme)` | SARibbonMainWindow / SARibbonWidget | Theme property, bindable via QSS or code |
+| `families()` / `themesOfFamily()` / `themeFamily()` | `SA::SARibbonThemeData` | Families, themes of a family, family of a theme |
+| `themeDisplayName()` / `familyDisplayName()` | `SA::SARibbonThemeData` | English display names |
+| `themePalettePath()` / `themeTemplatePath()` | `SA::SARibbonThemeData` | Palette JSON and QSS template resource paths |
+| `themeTabIndicator()` | `SA::SARibbonThemeData` | Selected-tab indicator style |
+| `isDarkTheme()` / `isDarkHeaderTheme()` | `SA::SARibbonThemeData` | Whole-surface dark / dark or colored title row |
+| `themeMargins()` / `themeContextColorList()` / `themeContextHighlight()` / `themeBaselineColor()` | `SA::SARibbonThemeData` | Tab margin, context colors, highlight function, baseline color |
+| `setTabIndicatorStyle(SARibbonTabIndicator)` / `setTabUnderlineColor(QColor)` | `SARibbonTabBar` | Selected-tab indicator style and color |
 | `SA::setEnableSystemDarkModeAutoSwitch(bool)` | SA namespace (`SARibbonUtil.h`) | Enable/disable the default-theme auto-switch triggered by system dark mode (enabled by default) |
 | `SA::isEnableSystemDarkModeAutoSwitch()` | SA namespace (`SARibbonUtil.h`) | Query whether the system dark mode auto-switch is enabled |
 
@@ -249,7 +320,7 @@ After `setStyleSheet()` is called, `setRibbonTheme()` performs three programmati
 2. **Context category colors** — `SARibbonBar::setContextCategoryColorList()` and `setContextCategoryColorHighLight()` set runtime color palettes that cannot be expressed in QSS
 3. **Baseline color** — `SARibbonBar::setTabBarBaseLineColor()` sets the tab bar underline color at runtime
 
-### Per-Theme Adjustment Table
+### Per-Theme Adjustment Data
 
 | Theme | Tab Margins | Context Category Colors | Highlight Function | Baseline Color |
 |-------|-------------|------------------------|-------------------|----------------|
@@ -264,19 +335,21 @@ After `setStyleSheet()` is called, `setRibbonTheme()` performs three programmati
 | `RibbonThemeDark` | `QMargins(5, 0, 0, 0)` | Reset to default (empty list) | `makeColorVibrant()` | Cleared |
 | `RibbonThemeDark2` | `QMargins(5, 0, 0, 0)` | `QColor(42, 141, 181)` | `makeColorVibrant()` | Cleared |
 
+Every built-in theme keeps these values in one row of the `SA::SARibbonThemeData` descriptor table, and the theme manager only applies them. The 3.0 families follow the same table: Modern uses `QMargins(4, 0, 4, 0)` with the `Underline` indicator, Engineering `QMargins(0..2, 0, 0..2, 0)` without an indicator, High Contrast no margin, Classic `QMargins(3, 0, 3, 0)`, Tonal `QMargins(6, 0, 6, 0)` with the `Pill` indicator.
+
 Key observations:
-- All three Office2021 variants (Blue, Green, Dark) use `QMargins(5, 0, 5, 0)` (right margin 5px); all others use `QMargins(5, 0, 0, 0)`.
-- Only `RibbonThemeOffice2013` sets a baseline color; all others clear it.
+- All three Office2021 variants (Blue, Green, Dark) use `QMargins(5, 0, 5, 0)` (right margin 5px); the other historical themes use `QMargins(5, 0, 0, 0)`.
+- Only `RibbonThemeOffice2013` and `RibbonThemeOffice2013White` set a baseline color; all others clear it.
 - All three Office2016 variants (Blue, Green, Dark) use `QColor::darker()` as their highlight function.
-- Highlight function definitions are centralized in `SARibbonThemeManager.cpp`:
+- Highlight function definitions are centralized in `SARibbonThemeData.cpp`:
 
 ```cpp
 // Make colors more vibrant (used by Win7, Office2013, Dark, Dark2, Office2021Green/Dark)
-static const SARibbonBar::FpContextCategoryHighlight s_csVibrantHighlight = [](const QColor& c) -> QColor {
+static const SARibbonThemeContextHighlight s_csVibrantHighlight = [](const QColor& c) -> QColor {
     return SA::makeColorVibrant(c);
 };
 // Make colors darker (used by all Office2016 variants)
-static const SARibbonBar::FpContextCategoryHighlight s_csDarkerHighlight = [](const QColor& c) -> QColor {
+static const SARibbonThemeContextHighlight s_csDarkerHighlight = [](const QColor& c) -> QColor {
     return c.darker();
 };
 ```
@@ -303,7 +376,7 @@ flowchart TD
     C3 --> D
 ```
 
-The diagram above illustrates the two-phase flow of `setRibbonTheme()`. Phase 1 loads the palette JSON, loads the QSS template, replaces `{{token}}` placeholders with palette colors, concatenates `theme-base.qss` with the resolved template, and applies it via `setStyleSheet()`. Phase 2 applies the programmatic corrections (tab margins, context category colors, baseline color) that are specific to each theme and defined in static maps inside `SARibbonThemeManager.cpp`.
+The diagram above illustrates the two-phase flow of `setRibbonTheme()`. Phase 1 loads the palette JSON, loads the QSS template, replaces `{{token}}` placeholders with palette colors, concatenates `theme-base.qss` with the resolved template, and applies it via `setStyleSheet()`. Phase 2 applies the programmatic corrections (tab margin, tab indicator, context category colors, baseline color) from the `SARibbonThemeData` descriptor table.
 
 ## Template + Palette Architecture
 
@@ -320,43 +393,47 @@ SARibbonBar {
 }
 ```
 
-There are 6 template files, each corresponding to a visual layout family:
+There are 10 template files, each corresponding to a visual layout family:
 
 | Template File | Themes that use it |
 |---|---|
+| `modern.qss` | ModernLight, ModernBlue, ModernGreen, ModernDark, ModernMidnight |
+| `engineering.qss` | EngineeringLight, Dark, Silver, Amber, Blueprint, Drafting and High Contrast Yellow/Cyan/White |
+| `classic.qss` | ClassicBlue, ClassicSilver |
+| `tonal.qss` | TonalLight, TonalDark |
 | `office2016.qss` | Office2016Blue, Office2016Green, Office2016Dark |
 | `office2021.qss` | Office2021Blue, Office2021Green, Office2021Dark |
 | `dark.qss` | Dark |
 | `dark2.qss` | Dark2 |
-| `win7.qss` | Windows7 |
-| `office2013.qss` | Office2013 |
+| `win7.qss` | Windows7, Windows7Aero |
+| `office2013.qss` | Office2013, Office2013White |
 
 ### Palettes
 
 Palettes are `.json` files located in `src/SARibbonBar/resource/palettes/` that define the color tokens used to fill `{{token}}` placeholders in templates. Each palette has three sections:
 
-- **`keyColors`** (required) — Primary design tokens: `accent`, `content-bg`, `text-color`, etc.
-- **`derived`** (optional) — Colors computed from key colors via lighten/darken rules, e.g. `accent-hover` derived from `accent` by `lighten(15)`
+- **`keyColors`** (required) — Primary design tokens: `accent`, `title-text`, `brand`, `content-bg`, `text-color`, etc.
+- **`derived`** (optional) — Colors computed from key colors via lighten/darken/blend rules, e.g. `accent-hover` derived from `accent` by `lighten(15)`, or `hover-border` blending `brand` into `content-bg`
 - **`fixed`** (optional) — Absolute color values that don't depend on key colors
 
-There are 10 palette files, one per theme:
+There are 30 palette files: 10 for the historical 2.x themes and 20 for the 3.0 families. The path of every palette is recorded in the `SARibbonThemeData` descriptor table:
 
 | Palette File | Theme |
 |---|---|
-| `office2016-blue.json` | Office2016Blue |
-| `office2016-green.json` | Office2016Green |
-| `office2016-dark.json` | Office2016Dark |
-| `office2021-blue.json` | Office2021Blue |
-| `office2021-green.json` | Office2021Green |
-| `office2021-dark.json` | Office2021Dark |
-| `dark-default.json` | Dark |
-| `dark2-default.json` | Dark2 |
-| `win7-default.json` | Windows7 |
-| `office2013-default.json` | Office2013 |
+| `modern-light.json` / `modern-blue.json` / `modern-green.json` / `modern-dark.json` / `modern-midnight.json` | Modern family (5 variants) |
+| `engineering-light.json` / `engineering-dark.json` / `engineering-silver.json` / `engineering-amber.json` / `engineering-blueprint.json` / `engineering-drafting.json` | Engineering family (6 variants) |
+| `high-contrast-yellow.json` / `high-contrast-cyan.json` / `high-contrast-white.json` | High Contrast family (3 variants) |
+| `classic-blue.json` / `classic-silver.json` | Classic family (2 variants) |
+| `tonal-light.json` / `tonal-dark.json` | Tonal family (2 variants) |
+| `win7-aero.json` / `office2013-white.json` | Windows 7 Aero / Office 2013 White |
+| `office2016-blue.json` / `office2016-green.json` / `office2016-dark.json` | Office2016 Blue/Green/Dark |
+| `office2021-blue.json` / `office2021-green.json` / `office2021-dark.json` | Office2021 Blue/Green/Dark |
+| `dark-default.json` / `dark2-default.json` | Dark / Dark2 |
+| `win7-default.json` / `office2013-default.json` | Windows7 / Office2013 |
 
 ### Color Lookup
 
-When resolving a `{{token}}` placeholder, the palette searches in this order: **derived** → **keyColors** → **fixed**. If `isDark` is `true` in the palette JSON, derived rules automatically reverse direction (darken becomes lighten and vice versa) to maintain correct contrast in dark themes.
+When resolving a `{{token}}` placeholder, the palette searches in this order: **derived** → **keyColors** → **fixed**. If `isDark` is `true` in the palette JSON, `lighten`/`darken` rules automatically reverse direction (darken becomes lighten and vice versa) to maintain correct contrast in dark themes. A `blend` rule mixes the `with` token linearly into the `base` token by the given percentage and is used for hover fills and hover frames.
 
 ### Public APIs
 
@@ -365,6 +442,7 @@ When resolving a `{{token}}` placeholder, the palette searches in this order: **
 | `SA::getBuiltInRibbonThemeQss(SARibbonTheme)` | `SARibbonUtil.h` | Returns the fully resolved QSS string (base + template with default palette) |
 | `SA::applyRibbonTheme(w, bar, theme)` | `SARibbonThemeManager.h` | Applies a built-in theme using the default palette |
 | `SA::applyRibbonTheme(w, bar, theme, palette)` | `SARibbonThemeManager.h` | Applies a built-in theme with a custom palette (enables custom color variants) |
+| `SA::SARibbonThemeData::families()` / `themesOfFamily()` / `themeDisplayName()` | `SARibbonThemeData.h` | Family and descriptor-table queries |
 | `SA::setEnableSystemDarkModeAutoSwitch(bool)` / `SA::isEnableSystemDarkModeAutoSwitch()` | `SARibbonUtil.h` | Enable/disable or query the automatic default-theme switching triggered by system dark mode |
 
 !!! example "Custom palette example"

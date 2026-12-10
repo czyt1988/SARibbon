@@ -1,6 +1,7 @@
-# SARibbon主题切换
+﻿# SARibbon主题切换
 
-- ✅ **10种内置主题**：Office2013、Office2016（Blue/Green/Dark）、Office2021（Blue/Green/Dark）、Windows7、Dark/Dark2，一键切换
+- ✅ **8 个系列、30 套内置主题**：Modern（5+5 历史变体）、Engineering（6）、High Contrast（3）、Windows 7（2）、Office 2013（2）、Office 2016（3）、Classic（2）、Tonal（2），一键切换
+- ✅ **系列描述表**：家族归属、显示名、调色板/QSS 模板路径、页签指示器、深色标记、标签边距、上下文颜色统一由 `SA::SARibbonThemeData` 提供，主题选择器无需自己维护列表
 - ✅ **运行时动态切换**：通过 `setRibbonTheme()` 即时更换主题，无需重启
 - ✅ **QSS样式设置**：内置主题 QSS 由模板+调色板生成，详见下方「模板+调色板架构」
 - ✅ **完全自定义主题**：基于QSS编写任意风格，参见 [自定义Ribbon主题](./design-your-theme.md)
@@ -18,26 +19,83 @@ flowchart TD
     E --> G
 ```
 
-SARibbon 提供了多种内置主题，如 Windows 7、Office 2013、Office 2016、暗色主题等，主题定义在`SARibbonTheme`枚举类中：
+SARibbon 提供了多种内置主题，主题定义在`SARibbonTheme`枚举类中。数值 0-9 是 2.x 的历史主题，必须保持数值不变以保证源码与二进制兼容；3.0 新增系列从它们之上以十个为一组分配：
 
 ```cpp
 enum class SARibbonTheme
 {
-    RibbonThemeOffice2013,      ///< Office 2013 主题
-    RibbonThemeOffice2016Blue,  ///< Office 2016 - 蓝色主题
-    RibbonThemeOffice2016Green, ///< Office 2016 - 绿色主题（1.4.0 新增）
-    RibbonThemeOffice2016Dark,  ///< Office 2016 - 深色主题（1.4.0 新增）
-    RibbonThemeOffice2021Blue,  ///< Office 2021 - 蓝色主题
-    RibbonThemeWindows7,        ///< Windows 7 主题
-    RibbonThemeDark,            ///< 暗色主题
-    RibbonThemeDark2,           ///< 暗色主题2
-    RibbonThemeOffice2021Green, ///< Office 2021 - 绿色主题（1.4.0 新增）
-    RibbonThemeOffice2021Dark   ///< Office 2021 - 深色主题（1.4.0 新增）
+    // 2.x 历史主题（数值属于 2.x API 约定，不得变更）
+    RibbonThemeWindows7 = 0,
+    RibbonThemeOffice2013,
+    RibbonThemeOffice2016Blue,
+    RibbonThemeOffice2016Green,
+    RibbonThemeOffice2016Dark,
+    RibbonThemeOffice2021Blue,
+    RibbonThemeOffice2021Green,
+    RibbonThemeOffice2021Dark,
+    RibbonThemeDark,
+    RibbonThemeDark2,
+
+    // Modern 系列
+    RibbonThemeModernLight = 100,
+    RibbonThemeModernBlue,
+    RibbonThemeModernGreen,
+    RibbonThemeModernDark,
+    RibbonThemeModernMidnight,
+
+    // Engineering 系列
+    RibbonThemeEngineeringLight = 200,
+    RibbonThemeEngineeringDark,
+    RibbonThemeEngineeringSilver,
+    RibbonThemeEngineeringAmber,
+    RibbonThemeEngineeringBlueprint,
+    RibbonThemeEngineeringDrafting,
+
+    // High Contrast 系列
+    RibbonThemeHighContrastYellow = 300,
+    RibbonThemeHighContrastCyan,
+    RibbonThemeHighContrastWhite,
+
+    // Classic 系列
+    RibbonThemeClassicBlue = 400,
+    RibbonThemeClassicSilver,
+
+    // Tonal 系列
+    RibbonThemeTonalLight = 500,
+    RibbonThemeTonalDark,
+
+    // Windows 7 / Office 2013 的 3.0 变体
+    RibbonThemeWindows7Aero = 600,
+    RibbonThemeOffice2013White = 700,
+
+    RibbonThemeUserDefine = 1000
 };
 ```
 
 !!! info "默认主题"
     `SARibbonTheme::RibbonThemeOffice2021Blue` 是 SARibbon 的默认主题，在 `SARibbonMainWindow` 和 `SARibbonWidget` 的 PrivateData 初始化器中显式设置。
+
+## 主题系列与描述表
+
+`SARibbonThemeFamily` 描述主题的结构设计语言（同系列共用一份 QSS 模板，仅调色板不同），`SA::SARibbonThemeData` 是唯一的描述表，提供系列归属、显示名、调色板/模板路径、页签指示器、深色标记、标签边距、上下文标签颜色与基线色：
+
+```cpp
+// 主题选择器：按系列分组列出全部内置主题
+for (SARibbonThemeFamily family : SA::SARibbonThemeData::families()) {
+    for (SARibbonTheme theme : SA::SARibbonThemeData::themesOfFamily(family)) {
+        combo->addItem(SA::SARibbonThemeData::themeDisplayName(theme), static_cast<int>(theme));
+    }
+    combo->insertSeparator(combo->count());
+}
+
+// 深色判断（图标染色、窗口按钮图元颜色等 QSS 表达不了的判断）
+const bool dark = SA::SARibbonThemeData::isDarkTheme(theme);
+const bool darkHeader = SA::SARibbonThemeData::isDarkHeaderTheme(theme);
+```
+
+`SARibbonTabIndicator` 是系列的结构特征而非调色板颜色：Modern 使用下划线、Tonal 使用胶囊，其余系列由 QSS 填充选中页签。`applyRibbonTheme()` 会依据描述表设置 `SARibbonTabBar::setTabIndicatorStyle()` 与指示器颜色（取自调色板的 `tab-accent` 标记）。
+
+Office 2021 / Dark / Dark2 归入 Modern 系列（3.0 把它们并入了该系列），调色板与模板仍沿用 2.x 的既有文件，因此升级后既有应用的观感不变。
 
 ## 主题总览
 
@@ -52,7 +110,7 @@ enum class SARibbonTheme
 # 输出：docs/assets/screenshot/theme-gallery.png
 ```
 
-脚本会自动定位（或构建）`MainWindowExample`，调用其 `--capture-themes` 模式把全部 10 套内置主题纵向排布成一张 PNG（按示例里的家族表分组：Classic、Office 2013、Office 2016、Office 2021、Dark）。也可直接运行：
+脚本会自动定位（或构建）`MainWindowExample`，调用其 `--capture-themes` 模式把全部 30 套内置主题纵向排布成一张 PNG（按 `SARibbonThemeData::families()` 的家族顺序分组）。也可直接运行：
 
 ```powershell
 build\bin\Release\MainWindowExample.exe --capture-themes out\themes.png --capture-width 1600
@@ -131,6 +189,13 @@ dark2主题：
 | `RibbonThemeWindows7` | Windows 7 经典 | 兼容传统风格 |
 | `RibbonThemeDark` | 暗色主题 | 长时间使用/夜间模式 |
 | `RibbonThemeDark2` | 暗色主题（变体） | 对比度更高的暗色需求 |
+| `RibbonThemeModernLight` / `ModernBlue` / `ModernGreen` / `ModernDark` / `ModernMidnight` | Modern 系列：Fluent 风格扁平界面，蓝/绿/深色变体，选中页签带下划线指示器 | 现代化应用、追求 Fluent 观感 |
+| `RibbonThemeEngineeringLight` / `Dark` / `Silver` / `Amber` / `Blueprint` / `Drafting` | Engineering 系列：紧凑方正的工业 toolstrip，白/石墨/银/琥珀/蓝图/绘图纸变体 | 工业、CAD、仪器控制界面 |
+| `RibbonThemeHighContrastYellow` / `Cyan` / `White` | High Contrast 系列：无障碍高对比（黑底黄/青、白底黑） | 无障碍与强光环境 |
+| `RibbonThemeClassicBlue` / `ClassicSilver` | Classic 系列：2007 时代光泽标题栏与渐变页签 | 复古 Ribbon 风格 |
+| `RibbonThemeTonalLight` / `TonalDark` | Tonal 系列：层叠表面 + 胶囊页签指示器 | Material 风格分层界面 |
+| `RibbonThemeWindows7Aero` | Windows 7 Aero 变体（光泽浅色） | 经典 Aero 观感 |
+| `RibbonThemeOffice2013White` | Office 2013 White 变体（纯白扁平） | 简洁明亮风格 |
 
 ## 主题API摘要
 
@@ -139,6 +204,13 @@ dark2主题：
 | `setRibbonTheme(SARibbonTheme)` | SARibbonMainWindow / SARibbonWidget | 设置Ribbon主题 |
 | `ribbonTheme()` → `SARibbonTheme` | SARibbonMainWindow / SARibbonWidget | 获取当前主题 |
 | `Q_PROPERTY(ribbonTheme)` | SARibbonMainWindow / SARibbonWidget | 主题属性，可通过QSS或代码绑定 |
+| `families()` / `themesOfFamily()` / `themeFamily()` | SA::SARibbonThemeData | 系列列表、系列内主题、主题所属系列 |
+| `themeDisplayName()` / `familyDisplayName()` | SA::SARibbonThemeData | 主题与系列的英文显示名 |
+| `themePalettePath()` / `themeTemplatePath()` | SA::SARibbonThemeData | 主题的调色板 JSON 与 QSS 模板资源路径 |
+| `themeTabIndicator()` | SA::SARibbonThemeData | 主题的选中页签指示器样式 |
+| `isDarkTheme()` / `isDarkHeaderTheme()` | SA::SARibbonThemeData | 整体深色 / 深色或彩色标题栏 |
+| `themeMargins()` / `themeContextColorList()` / `themeContextHighlight()` / `themeBaselineColor()` | SA::SARibbonThemeData | 标签边距、上下文颜色、高亮函数、基线色 |
+| `setTabIndicatorStyle(SARibbonTabIndicator)` / `setTabUnderlineColor(QColor)` | SARibbonTabBar | 选中页签指示器样式与颜色 |
 | `SA::setEnableSystemDarkModeAutoSwitch(bool)` | SA 命名空间（SARibbonUtil.h） | 开闭系统暗色模式触发的默认主题自动切换，默认开启 |
 | `SA::isEnableSystemDarkModeAutoSwitch()` | SA 命名空间（SARibbonUtil.h） | 查询系统暗色模式自动切换是否开启 |
 
@@ -245,7 +317,9 @@ if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
 | `updateContextColors()` | 设置上下文类别颜色列表及高亮函数 |
 | `updateTabBarBaseLineColor()` | 设置 Tab 栏基线颜色 |
 
-### 各主题调整对照表
+### 各主题调整数据
+
+每套内置主题的 Tab 边距、上下文类别颜色、高亮函数、基线颜色与页签指示器都集中在 `SA::SARibbonThemeData` 的同一张描述表里（一行一套主题），`saribbon/theme` 主题管理器只负责按表应用。历史 2.x 主题的取值保持原样：
 
 | 主题 | Tab 边距（QMargins） | 上下文类别颜色列表 | 高亮函数 | 基线颜色 |
 |------|-------------------|-------------------|---------|---------|
@@ -260,19 +334,22 @@ if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
 | `RibbonThemeDark` | `QMargins(5, 0, 0, 0)` | 空列表（恢复默认） | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
 | `RibbonThemeDark2` | `QMargins(5, 0, 0, 0)` | `QColor(42, 141, 181)` | `s_csVibrantHighlight` → `SA::makeColorVibrant(c)` | 清除 |
 
+3.0 新增系列按同样的表提供数据：Modern 系列边距 `QMargins(4, 0, 4, 0)` 且使用 `Underline` 页签指示器；Engineering 系列 `QMargins(0..2, 0, 0..2, 0)`、无指示器；High Contrast 系列无边距、无指示器；Classic 系列 `QMargins(3, 0, 3, 0)`；Tonal 系列 `QMargins(6, 0, 6, 0)` 且使用 `Pill` 指示器。
+
 关键观察：
-- 所有三个 Office2021 变体（Blue、Green、Dark）右边距为 5px（`QMargins(5, 0, 5, 0)`），其余主题右边距为 0。
-- 仅 `RibbonThemeOffice2013` 设置基线颜色 `QColor(186, 201, 219)`，其余主题清除基线颜色。
+
+- 所有三个 Office2021 变体（Blue、Green、Dark）右边距为 5px（`QMargins(5, 0, 5, 0)`），其余历史主题右边距为 0。
+- 仅 `RibbonThemeOffice2013` 与 `RibbonThemeOffice2013White` 设置基线颜色 `QColor(186, 201, 219)`，其余主题清除基线颜色。
 - 所有三个 Office2016 变体（Blue、Green、Dark）使用 `QColor::darker()` 作为高亮函数。
-- 高亮函数定义集中在 `SARibbonThemeManager.cpp` 中：
+- 高亮函数定义集中在 `SARibbonThemeData.cpp` 中：
 
 ```cpp
 // 使颜色更鲜艳（Win7、Office2013、Dark、Dark2、Office2021Green/Dark 使用）
-static const SARibbonBar::FpContextCategoryHighlight s_csVibrantHighlight = [](const QColor& c) -> QColor {
+static const SARibbonThemeContextHighlight s_csVibrantHighlight = [](const QColor& c) -> QColor {
     return SA::makeColorVibrant(c);
 };
-// 使颜色变暗（所有 Office2016 变体使用）
-static const SARibbonBar::FpContextCategoryHighlight s_csDarkerHighlight = [](const QColor& c) -> QColor {
+// 使颜色变暗（所有 Office2016 变体、Modern/Engineering/High Contrast 的部分主题使用）
+static const SARibbonThemeContextHighlight s_csDarkerHighlight = [](const QColor& c) -> QColor {
     return c.darker();
 };
 ```
@@ -297,7 +374,7 @@ flowchart TD
     C3 --> D
 ```
 
-此流程图展示了 `setRibbonTheme()` 的两个阶段。第一阶段加载调色板 JSON，加载 QSS 模板，将 `{{token}}` 占位符替换为调色板颜色，拼接 `theme-base.qss` 与已解析模板，通过 `setStyleSheet()` 应用。第二阶段应用各主题的程序化修正（Tab 边距、上下文颜色、基线颜色），这些修正定义在 `SARibbonThemeManager.cpp` 的静态映射中。
+此流程图展示了 `setRibbonTheme()` 的两个阶段。第一阶段加载调色板 JSON，加载 QSS 模板，将 `{{token}}` 占位符替换为调色板颜色，拼接 `theme-base.qss` 与已解析模板，通过 `setStyleSheet()` 应用。第二阶段按 `SARibbonThemeData` 的描述表应用各主题的程序化修正（Tab 边距、页签指示器、上下文颜色、基线颜色）。
 
 ## 模板+调色板架构
 
@@ -314,43 +391,47 @@ SARibbonBar {
 }
 ```
 
-共有 6 个模板文件，每个对应一个视觉布局系列：
+共有 10 个模板文件，每个对应一个视觉布局系列：
 
 | 模板文件 | 使用该模板的主题 |
 |---|---|
+| `modern.qss` | ModernLight、ModernBlue、ModernGreen、ModernDark、ModernMidnight |
+| `engineering.qss` | EngineeringLight、Dark、Silver、Amber、Blueprint、Drafting，以及 High Contrast Yellow/Cyan/White |
+| `classic.qss` | ClassicBlue、ClassicSilver |
+| `tonal.qss` | TonalLight、TonalDark |
 | `office2016.qss` | Office2016Blue、Office2016Green、Office2016Dark |
 | `office2021.qss` | Office2021Blue、Office2021Green、Office2021Dark |
 | `dark.qss` | Dark |
 | `dark2.qss` | Dark2 |
-| `win7.qss` | Windows7 |
-| `office2013.qss` | Office2013 |
+| `win7.qss` | Windows7、Windows7Aero |
+| `office2013.qss` | Office2013、Office2013White |
 
 ### 调色板
 
 调色板是位于 `src/SARibbonBar/resource/palettes/` 的 `.json` 文件，定义用于填充模板中 `{{token}}` 占位符的颜色标记。每个调色板包含三个部分：
 
-- **`keyColors`**（必填）— 主要设计标记：`accent`、`content-bg`、`text-color` 等
-- **`derived`**（可选）— 从键色通过变亮/变暗规则计算的颜色，例如 `accent-hover` 由 `accent` 经 `lighten(15)` 派生
+- **`keyColors`**（必填）— 主要设计标记：`accent`、`title-text`、`brand`、`content-bg`、`text-color` 等
+- **`derived`**（可选）— 从键色通过变亮/变暗/混合规则计算的颜色，例如 `accent-hover` 由 `accent` 经 `lighten(15)` 派生，`hover-border` 由 `content-bg` 与 `brand` 经 `blend(24)` 混合
 - **`fixed`**（可选）— 不依赖键色的绝对颜色值
 
-共有 10 个调色板文件，每个主题一个：
+共有 30 个调色板文件（历史 2.x 主题 10 个 + 3.0 新系列 20 个），每个主题一个；每个调色板的文件路径记录在 `SARibbonThemeData` 描述表中：
 
 | 调色板文件 | 主题 |
 |---|---|
-| `office2016-blue.json` | Office2016Blue |
-| `office2016-green.json` | Office2016Green |
-| `office2016-dark.json` | Office2016Dark |
-| `office2021-blue.json` | Office2021Blue |
-| `office2021-green.json` | Office2021Green |
-| `office2021-dark.json` | Office2021Dark |
-| `dark-default.json` | Dark |
-| `dark2-default.json` | Dark2 |
-| `win7-default.json` | Windows7 |
-| `office2013-default.json` | Office2013 |
+| `modern-light.json` / `modern-blue.json` / `modern-green.json` / `modern-dark.json` / `modern-midnight.json` | Modern 系列 5 个变体 |
+| `engineering-light.json` / `engineering-dark.json` / `engineering-silver.json` / `engineering-amber.json` / `engineering-blueprint.json` / `engineering-drafting.json` | Engineering 系列 6 个变体 |
+| `high-contrast-yellow.json` / `high-contrast-cyan.json` / `high-contrast-white.json` | High Contrast 系列 3 个变体 |
+| `classic-blue.json` / `classic-silver.json` | Classic 系列 2 个变体 |
+| `tonal-light.json` / `tonal-dark.json` | Tonal 系列 2 个变体 |
+| `win7-aero.json` / `office2013-white.json` | Windows 7 Aero / Office 2013 White |
+| `office2016-blue.json` / `office2016-green.json` / `office2016-dark.json` | Office2016Blue/Green/Dark |
+| `office2021-blue.json` / `office2021-green.json` / `office2021-dark.json` | Office2021Blue/Green/Dark |
+| `dark-default.json` / `dark2-default.json` | Dark / Dark2 |
+| `win7-default.json` / `office2013-default.json` | Windows7 / Office2013 |
 
 ### 颜色查找
 
-解析 `{{token}}` 占位符时，调色板按以下优先级查找：**derived** → **keyColors** → **fixed**。如果调色板 JSON 中 `isDark` 为 `true`，派生规则会自动反转方向（变暗变为变亮，反之亦然），以保持深色主题中的正确对比度。
+解析 `{{token}}` 占位符时，调色板按以下优先级查找：**derived** → **keyColors** → **fixed**。如果调色板 JSON 中 `isDark` 为 `true`，`lighten`/`darken` 派生规则会自动反转方向（变暗变为变亮，反之亦然），以保持深色主题中的正确对比度；`blend` 规则按比例把 `with` 标记色线性混合进 `base`，用于悬停填充与悬停边框。
 
 ### 公共 API
 
@@ -359,6 +440,7 @@ SARibbonBar {
 | `SA::getBuiltInRibbonThemeQss(SARibbonTheme)` | `SARibbonUtil.h` | 返回完全解析的 QSS 字符串（基础 + 模板 + 默认调色板） |
 | `SA::applyRibbonTheme(w, bar, theme)` | `SARibbonThemeManager.h` | 使用默认调色板应用内置主题 |
 | `SA::applyRibbonTheme(w, bar, theme, palette)` | `SARibbonThemeManager.h` | 使用自定义调色板应用内置主题（支持自定义颜色变体） |
+| `SA::SARibbonThemeData::families()` / `themesOfFamily()` / `themeDisplayName()` | `SARibbonThemeData.h` | 主题系列与描述表查询 |
 | `SA::setEnableSystemDarkModeAutoSwitch(bool)` / `SA::isEnableSystemDarkModeAutoSwitch()` | `SARibbonUtil.h` | 开闭/查询系统暗色模式触发的默认主题自动切换 |
 
 !!! example "自定义调色板示例"

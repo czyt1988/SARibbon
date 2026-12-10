@@ -1,6 +1,7 @@
-#include "MainWidget.h"
+﻿#include "MainWidget.h"
 #include "ui_MainWidget.h"
 #include "RibbonWidget.h"
+#include "SARibbonThemeData.h"
 
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -8,29 +9,6 @@
 
 namespace
 {
-/// One entry of the theme selector; mirrors MainWindowExample's ribbonthemes.h so the
-/// three ribbons can be themed without depending on another example's headers.
-struct ThemeEntry
-{
-    SARibbonTheme theme;
-    const char* name;
-    const char* family;
-};
-
-// 2.x exposes a flat SARibbonTheme enum: keep this table in presentation order.
-const ThemeEntry s_themeEntries[] = {
-    { SARibbonTheme::RibbonThemeWindows7, "Windows 7", "Classic" },
-    { SARibbonTheme::RibbonThemeOffice2013, "Office 2013", "Office 2013" },
-    { SARibbonTheme::RibbonThemeOffice2016Blue, "Office 2016 Blue", "Office 2016" },
-    { SARibbonTheme::RibbonThemeOffice2016Green, "Office 2016 Green", "Office 2016" },
-    { SARibbonTheme::RibbonThemeOffice2016Dark, "Office 2016 Dark", "Office 2016" },
-    { SARibbonTheme::RibbonThemeOffice2021Blue, "Office 2021 Blue", "Office 2021" },
-    { SARibbonTheme::RibbonThemeOffice2021Green, "Office 2021 Green", "Office 2021" },
-    { SARibbonTheme::RibbonThemeOffice2021Dark, "Office 2021 Dark", "Office 2021" },
-    { SARibbonTheme::RibbonThemeDark, "Dark", "Dark" },
-    { SARibbonTheme::RibbonThemeDark2, "Dark 2", "Dark" },
-};
-
 // Default theme of SARibbonWidget, used when no ribbon could report its theme
 constexpr SARibbonTheme s_fallbackTheme = SARibbonTheme::RibbonThemeOffice2021Blue;
 }  // namespace
@@ -68,13 +46,20 @@ void MainWidget::setupThemeSelector()
     m_themeCombo->setObjectName(QStringLiteral("comboRibbonTheme"));
     m_themeCombo->setToolTip(tr("Applies the same theme to all three ribbon presets"));
 
-    QString currentFamily;
-    for (const ThemeEntry& entry : s_themeEntries) {
-        if (!currentFamily.isEmpty() && currentFamily != QLatin1String(entry.family)) {
+    bool firstFamily = true;
+    const QList< SARibbonThemeFamily > families = SA::SARibbonThemeData::families();
+    for (SARibbonThemeFamily family : families) {
+        const QList< SARibbonTheme > themes = SA::SARibbonThemeData::themesOfFamily(family);
+        if (themes.isEmpty()) {
+            continue;
+        }
+        if (!firstFamily) {
             m_themeCombo->insertSeparator(m_themeCombo->count());
         }
-        currentFamily = QLatin1String(entry.family);
-        m_themeCombo->addItem(tr(entry.name), static_cast< int >(entry.theme));
+        firstFamily = false;
+        for (SARibbonTheme theme : themes) {
+            m_themeCombo->addItem(SA::SARibbonThemeData::themeDisplayName(theme), static_cast< int >(theme));
+        }
     }
 
     // Start from the theme the first ribbon actually resolved (may follow the OS dark mode)
