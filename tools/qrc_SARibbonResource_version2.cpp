@@ -1,7 +1,8 @@
 /****************************************************************************
-** 这是针对Qt5.12及以下的资源生成的资源初始化相关的函数
-** Qt5.12及以下QT_RCC_PREPEND_NAMESPACE使用v2版本的初始化方法
-** Created by: The Resource Compiler for Qt version 5.12.12
+** 单文件合并版内嵌资源在 Qt 5.12 / 5.13 使用的注册函数（qRegisterResourceData v2）。
+** 本文件只引用资源数组，与资源内容无关，不由 tools/gen_qrc.py 生成；
+** 仅在 .qrc 文件改名（qInitResources_xxx 随之变化）时才需要手工同步。
+** 样板来自 Qt 5.12.12 的 rcc 输出：低版本没有 qResourceFeatureZlib。
 *****************************************************************************/
 
 #ifdef QT_NAMESPACE

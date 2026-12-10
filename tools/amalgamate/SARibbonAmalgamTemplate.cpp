@@ -36,6 +36,7 @@
 //sa ribbon
 #include "../../src/SARibbonBar/SARibbonUtil.cpp"
 #include "../../src/SARibbonBar/SARibbonThemeManager.cpp"
+#include "../../src/SARibbonBar/SARibbonThemeData.cpp"
 #include "../../src/SARibbonBar/SARibbonThemePalette.cpp"
 #include "../../src/SARibbonBar/SAFramelessHelper.cpp"
 #include "../../src/SARibbonBar/SARibbonApplicationButton.cpp"

@@ -2,7 +2,8 @@
 
 ## 禁止事项
 
-- **禁止读取或修改** `src/SARibbon.cpp` 和 `src/SARibbon.h` — 这是 amalgamate 工具生成的合并文件，所有源码改动应在 `src/SARibbonBar/` 下进行，运行`tools/Amalgamate.sh`脚本即可自动更新`src/SARibbon.cpp` 和 `src/SARibbon.h`，仅在合并入master分支之前或者打入tag之前运行，避免每次改动都要跟踪此文件的变化
+- **禁止读取或修改** `src/SARibbon.cpp` 和 `src/SARibbon.h` — 这是 amalgamate 工具生成的合并文件，所有源码改动应在 `src/SARibbonBar/` 下进行，运行`tools/Amalgamate.sh`脚本即可自动更新`src/SARibbon.cpp` 和 `src/SARibbon.h`（脚本会先用 rcc 自动刷新 `tools/qrc_SARibbonResource_*.cpp` 资源快照，不需要手工从构建目录拷贝），仅在合并入master分支之前或者打入tag之前运行，避免每次改动都要跟踪此文件的变化
+- **禁止** 新增/删除/改名 `src/SARibbonBar/*.cpp` 后忘记同步 `tools/amalgamate/SARibbonAmalgamTemplate.cpp` 的 `#include`；公开头文件同样要同步 `SARibbonAmalgamTemplatePublicHeaders.h`，否则单文件版会在链接期报未定义符号
 - **禁止** `slots`/`signals`/`emit` → 用 `Q_SLOTS`/`Q_SIGNALS`/`Q_EMIT`
 - **禁止** 头文件 public 函数加双语 Doxygen → 仅用单行英文 `///`
 - **禁止** Q_PROPERTY 上加任何注释（分组注释如 `// == Ribbon properties ==` 可以）
@@ -19,7 +20,7 @@ src/SARibbonBar/3rdparty/      ← 第三方代码
 src/SARibbonBar/i18n/          ← 翻译文件 (.ts/.qm)
 example/                  ← 示例程序（MainWindowExample是最主要的）
 tests/                    ← 单元测试（Qt Test框架，需 BUILD_TESTS=ON）
-tools/                    ← Amalgamate合并工具，以及Python绑定构建脚本
+tools/                    ← Amalgamate合并工具（Amalgamate.sh/.ps1 + gen_qrc.py 资源快照），以及Python绑定构建脚本
 sip/                      ← PyQt5 SIP绑定定义文件（.sip）
 pyqt6/sip/                ← PyQt6 SIP绑定定义文件（独立维护）
 pyside6/                  ← PySide6绑定（Shiboken6）：CMakeLists.txt、typesystem XML、glue代码

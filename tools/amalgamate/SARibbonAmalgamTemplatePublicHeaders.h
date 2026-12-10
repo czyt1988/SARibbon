@@ -10,6 +10,7 @@
 #include "../../src/SARibbonBar/colorWidgets/SAColorToolButton.h"
 // sa ribbon
 #include "../../src/SARibbonBar/SARibbonThemeManager.h"
+#include "../../src/SARibbonBar/SARibbonThemeData.h"
 #include "../../src/SARibbonBar/SARibbonThemePalette.h"
 #include "../../src/SARibbonBar/SARibbonUtil.h"
 #include "../../src/SARibbonBar/SAFramelessHelper.h"
