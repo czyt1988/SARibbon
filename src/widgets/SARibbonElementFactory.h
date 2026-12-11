@@ -29,6 +29,7 @@ class SARibbonApplicationWidget;
 class SARibbonMainWindow;
 class SARibbonTitleIconWidget;
 class SARibbonPanelLabel;
+class SARibbonPanelCompressedButton;
 /**
  * \if ENGLISH
  * @brief Factory class for creating SARibbon sub-elements
@@ -90,6 +91,8 @@ public:
     virtual SARibbonTitleIconWidget* createRibbonTitleIconWidget(QWidget* parent);
     // Create SARibbonPanelLabel
     virtual SARibbonPanelLabel* createRibbonPanelLabel(QWidget* parent);
+    // Create SARibbonPanelCompressedButton
+    virtual SARibbonPanelCompressedButton* createRibbonPanelCompressedButton(QWidget* parent);
 };
 
 #endif  // SARIBBONELEMENTFACTORY_H

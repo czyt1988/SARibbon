@@ -54,6 +54,12 @@ public:
     ~SARibbonAbstractCategoryItem() override;
     QRect resultSeparatorGeometry;      // corresponds to 2.x mWillSetSeparatorGeometry
     bool isSeparatorHidden = false;    // engine output, adapter hides/shows separatorWidget accordingly
+    // Compression state. isCompressed is the front end's applied state (the panel widget is hidden and
+    // represented by a compressed button); resultCompressed is the engine output for the current pass.
+    // The front end's isHidden() must report false while isCompressed is set, otherwise a compressed panel
+    // would be dropped from the next layout pass.
+    bool isCompressed = false;
+    bool resultCompressed = false;
     // Maximum width the panel body can absorb when expanding, 0 means unlimited (2.x
     // SARibbonPanel::maximumExpandedWidth; the adapter forwards it from the panel)
     virtual int maximumExpandedWidth() const { return 0; }
