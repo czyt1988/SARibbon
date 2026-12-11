@@ -155,6 +155,15 @@ public:
     // Checks if automatic text wrapping is enabled / 检查是否启用了自动文字换行
     bool isEnableWordWrap() const;
 
+    // Set whether the button shows a dropdown indicator even without a menu / 设置无菜单时是否也显示下拉箭头
+    void setShowDropdownIndicator(bool on);
+    // Check whether the button shows a dropdown indicator without a menu / 获取无菜单时是否也显示下拉箭头
+    bool isShowDropdownIndicator() const;
+    // Get the rect reserved for the dropdown indicator / 获取为下拉箭头预留的矩形
+    QRect indicatorRect() const;
+    // Get the rect used to draw the caption / 获取绘制文字用的矩形
+    QRect textRect() const;
+
     // Sets the button's maximum aspect ratio (width/height) / 设置按钮的最大宽高比
     void setButtonMaximumAspectRatio(qreal v = 1.4);
     // Gets the button's maximum aspect ratio (width/height) / 获取按钮的最大宽高比
