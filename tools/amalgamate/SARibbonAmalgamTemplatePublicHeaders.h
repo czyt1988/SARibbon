@@ -1,4 +1,4 @@
-﻿// Global
+// Global
 #include "../../src/SARibbonBar/colorWidgets/SAColorWidgetsGlobal.h"
 #include "../../src/SARibbonBar/SARibbonBarVersionInfo.h"
 #include "../../src/SARibbonBar/SARibbonGlobal.h"
@@ -30,6 +30,8 @@
 #include "../../src/SARibbonBar/SARibbonTitleIconWidget.h"
 
 #include "../../src/SARibbonBar/SARibbonPanelOptionButton.h"
+#include "../../src/SARibbonBar/SARibbonPanelCompressedButton.h"
+#include "../../src/SARibbonBar/SARibbonPanelPopup.h"
 #include "../../src/SARibbonBar/SARibbonPanelItem.h"
 #include "../../src/SARibbonBar/SARibbonPanelLayout.h"
 #include "../../src/SARibbonBar/SARibbonPanel.h"

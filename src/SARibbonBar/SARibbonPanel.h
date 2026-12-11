@@ -6,6 +6,7 @@
 #include <QLayout>
 #include <QWidget>
 #include <QLabel>
+#include <QIcon>
 class SARibbonMenu;
 class SARibbonGallery;
 class QGridLayout;
@@ -108,6 +109,8 @@ class SA_RIBBON_EXPORT SARibbonPanel : public QFrame
     Q_PROPERTY(bool isCanCustomize READ isCanCustomize WRITE setCanCustomize)
     Q_PROPERTY(bool isExpanding READ isExpanding WRITE setExpanding)
     Q_PROPERTY(QString panelName READ panelName WRITE setPanelName NOTIFY panelNameChanged)
+    Q_PROPERTY(QIcon panelIcon READ panelIcon WRITE setPanelIcon NOTIFY panelIconChanged)
+    Q_PROPERTY(bool isCanCompress READ isCanCompress WRITE setCanCompress NOTIFY canCompressChanged)
 public:
     /**
      * @brief Layout mode for the panel / 面板的布局模式
@@ -275,6 +278,18 @@ public:
     // Set panel name
     void setPanelName(const QString& title);
 
+    // Icon shown when the panel is compressed, empty means the first action icon is used
+    QIcon panelIcon() const;
+    // Set the icon shown when the panel is compressed
+    void setPanelIcon(const QIcon& icon);
+    // Icon actually drawn on the compressed panel button
+    QIcon effectivePanelIcon() const;
+
+    // Check whether this panel is allowed to be compressed to a button when it does not fit
+    bool isCanCompress() const;
+    // Set whether this panel is allowed to be compressed to a button when it does not fit
+    void setCanCompress(bool on);
+
     // Large button height
     int largeButtonHeight() const;
 
@@ -384,6 +399,32 @@ Q_SIGNALS:
      * \endif
      */
     void panelNameChanged(const QString& n);
+
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the icon shown on the compressed panel button changes
+     * @param icon The new icon
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 压缩面板按钮上显示的图标改变时发出
+     * @param icon 新的图标
+     * \endif
+     */
+    void panelIconChanged(const QIcon& icon);
+
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the panel compressibility changes
+     * @param on True if the panel may be compressed
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 面板是否允许压缩的属性改变时发出
+     * @param on 面板允许压缩时为 true
+     * \endif
+     */
+    void canCompressChanged(bool on);
 
 protected:
     // Handle action events

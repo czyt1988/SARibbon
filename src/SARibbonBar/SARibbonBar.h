@@ -181,6 +181,8 @@ class SA_RIBBON_EXPORT SARibbonBar : public QMenuBar
     Q_PROPERTY(Qt::Alignment windowTitleAlignment READ windowTitleAlignment WRITE setWindowTitleAlignment)
     Q_PROPERTY(bool enableWordWrap READ isEnableWordWrap WRITE setEnableWordWrap)
     Q_PROPERTY(bool enableShowPanelTitle READ isEnableShowPanelTitle WRITE setEnableShowPanelTitle)
+    Q_PROPERTY(bool panelCompressionEnabled READ isPanelCompressionEnabled WRITE setPanelCompressionEnabled NOTIFY
+                   panelCompressionEnabledChanged)
     Q_PROPERTY(bool enableIconRightText READ isEnableIconRightText WRITE setEnableIconRightText)
     Q_PROPERTY(bool tabOnTitle READ isTabOnTitle WRITE setTabOnTitle)
     Q_PROPERTY(SARibbonPanel::PanelLayoutMode panelLayoutMode READ panelLayoutMode WRITE setPanelLayoutMode NOTIFY
@@ -501,6 +503,11 @@ public:
     // Get panel spacing
     int panelSpacing() const;
 
+    // Set whether panels can be compressed into buttons when they do not fit
+    void setPanelCompressionEnabled(bool on);
+    // Check whether panel compression is enabled
+    bool isPanelCompressionEnabled() const;
+
     // Set panel tool button icon sizes
     void setPanelToolButtonIconSize(const QSize& smallSize, const QSize& largeSize);
     // Get panel tool button icon sizes
@@ -627,6 +634,19 @@ Q_SIGNALS:
      * \endif
      */
     void panelLayoutModeChanged(SARibbonPanel::PanelLayoutMode nowMode);
+
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the panel compression mode is enabled or disabled
+     * @param on True if panels may be compressed to buttons when they do not fit
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 面板压缩模式开启或关闭时发出
+     * @param on 面板在宽度不足时允许压缩成按钮时为 true
+     * \endif
+     */
+    void panelCompressionEnabledChanged(bool on);
 
     /**
      * \if ENGLISH

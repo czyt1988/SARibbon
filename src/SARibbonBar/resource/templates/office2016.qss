@@ -499,3 +499,9 @@ SARibbonSystemToolButton#SACloseWindowButton:pressed {
     background-color: {{close-bg-pressed}};
 }
 
+
+/* == Compressed panel popup == */
+SARibbonPanelPopup {
+    background-color: {{content-bg}};
+    border: 1px solid {{content-hover-bg}};
+}

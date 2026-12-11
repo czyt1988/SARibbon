@@ -94,6 +94,7 @@ public:
     SARibbonAlignment mRibbonAlignment { SARibbonAlignment::AlignLeft };  ///< 对齐方式
     SARibbonPanel::PanelLayoutMode mDefaultPanelLayoutMode { SARibbonPanel::ThreeRowMode };  ///< 默认的PanelLayoutMode
     bool mEnableShowPanelTitle { true };                         ///< 是否允许panel的标题栏显示
+    bool mPanelCompressionEnabled { true };                      ///< 面板宽度不足时是否压缩成按钮
     bool mEnableIconRightText { false };                         ///< 鏄惁鍚敤鍥炬爣鍙充晶鏂囧瓧妯″紡
     int mPanelSpacing { 0 };                                     ///< panel的spacing
     QSize mPanelSmallToolButtonSize { 20, 20 };                  ///< 记录panel的默认图标大小
@@ -109,6 +110,7 @@ public:
     bool mPendingShowPanelTitleChange { false };                 ///< 待刷新的 showPanelTitle 变更
     bool mPendingPanelLayoutModeChange { false };                ///< 待刷新的 panelLayoutMode 变更
     bool mPendingIconRightTextChange { false };                  ///< 待刷新的 iconRightText 变更
+    bool mPendingPanelCompressionChange { false };              ///< 待刷新的 panelCompression 变更
     QTimer mRelayoutTimer;                                      ///< 延迟合并 relayout 请求的定时器
 public:
     PrivateData(SARibbonBar* par) : q_ptr(par)
@@ -874,6 +876,7 @@ void SARibbonBar::applyRibbonStyleToCategory(SARibbonCategory* category)
     }
     category->setPanelLayoutMode(panelLayoutMode());
     category->setPanelSpacing(panelSpacing());
+    category->setPanelCompressionEnabled(isPanelCompressionEnabled());
     category->setPanelLargeIconSize(panelLargeIconSize());
     category->setPanelSmallIconSize(panelSmallIconSize());
     category->setEnableWordWrap(isEnableWordWrap());
@@ -2523,20 +2526,22 @@ void SARibbonBar::endUpdate()
         return;
     }
     // Only flush when the outermost endUpdate is reached
-    const bool hasWordWrap        = d->mPendingWordWrapChange;
-    const bool hasShowPanelTitle  = d->mPendingShowPanelTitleChange;
-    const bool hasPanelLayoutMode = d->mPendingPanelLayoutModeChange;
-    const bool hasIconRightText   = d->mPendingIconRightTextChange;
+    const bool hasWordWrap         = d->mPendingWordWrapChange;
+    const bool hasShowPanelTitle   = d->mPendingShowPanelTitleChange;
+    const bool hasPanelLayoutMode  = d->mPendingPanelLayoutModeChange;
+    const bool hasIconRightText    = d->mPendingIconRightTextChange;
+    const bool hasPanelCompression = d->mPendingPanelCompressionChange;
 
     // Reset pending flags unconditionally
-    d->mPendingWordWrapChange        = false;
-    d->mPendingShowPanelTitleChange  = false;
-    d->mPendingPanelLayoutModeChange = false;
-    d->mPendingIconRightTextChange   = false;
+    d->mPendingWordWrapChange          = false;
+    d->mPendingShowPanelTitleChange    = false;
+    d->mPendingPanelLayoutModeChange   = false;
+    d->mPendingIconRightTextChange     = false;
+    d->mPendingPanelCompressionChange  = false;
 
     // Single iteration applying all pending property changes
-    if (hasWordWrap || hasShowPanelTitle || hasPanelLayoutMode || hasIconRightText) {
-        iterateCategory([ this, hasWordWrap, hasShowPanelTitle, hasPanelLayoutMode, hasIconRightText ](
+    if (hasWordWrap || hasShowPanelTitle || hasPanelLayoutMode || hasIconRightText || hasPanelCompression) {
+        iterateCategory([ this, hasWordWrap, hasShowPanelTitle, hasPanelLayoutMode, hasIconRightText, hasPanelCompression ](
                             SARibbonCategory* c) -> bool {
             if (hasWordWrap) {
                 c->setEnableWordWrap(isEnableWordWrap());
@@ -2550,6 +2555,9 @@ void SARibbonBar::endUpdate()
             if (hasIconRightText) {
                 c->setEnableIconRightText(isEnableIconRightText());
             }
+            if (hasPanelCompression) {
+                c->setPanelCompressionEnabled(isPanelCompressionEnabled());
+            }
             return true;
         });
     }
@@ -2558,6 +2566,9 @@ void SARibbonBar::endUpdate()
     // relayout 之前重算 sizeHint，避免「先按旧宽度排一遍、再被信号纠正」的二次重排
     if (hasPanelLayoutMode) {
         Q_EMIT panelLayoutModeChanged(panelLayoutMode());
+    }
+    if (hasPanelCompression) {
+        Q_EMIT panelCompressionEnabledChanged(isPanelCompressionEnabled());
     }
 
     // Single relayout + item geometry update
@@ -3254,6 +3265,62 @@ void SARibbonBar::setPanelSpacing(int n)
 int SARibbonBar::panelSpacing() const
 {
     return d_ptr->mPanelSpacing;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Enable or disable panel compression
+ * @details When enabled (the default), a panel that does not fit in the category width is replaced by a
+ *          large button showing the panel icon (see SARibbonPanel::panelIcon) and name; clicking the
+ *          button opens the panel in a popup. Panels are compressed from right to left until they fit,
+ *          which mirrors the behaviour of Office, MFC and WPF ribbons. Horizontal scrolling remains the
+ *          fallback when even compressed panels do not fit. When disabled, only scrolling is used.
+ * @param on True to enable panel compression
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 启用或关闭面板压缩
+ * @details 开启（默认）时，在 category 宽度内显示不下的面板会被替换为一个显示面板图标
+ *          （见 SARibbonPanel::panelIcon）和名称的大按钮，点击按钮以弹出窗口显示面板内容。
+ *          面板从右向左逐个压缩直到放得下，与 Office、MFC、WPF 的 ribbon 行为一致。
+ *          即使全部压缩仍放不下时，仍回退到原有的水平滚动策略。关闭时只使用滚动。
+ * @param on 传入 true 开启面板压缩
+ * \endif
+ */
+void SARibbonBar::setPanelCompressionEnabled(bool on)
+{
+    SA_D(d);
+    if (d->mPanelCompressionEnabled == on) {
+        return;
+    }
+    d->mPanelCompressionEnabled = on;
+    if (d->mUpdateDepth > 0) {
+        d->mPendingPanelCompressionChange = true;
+        return;
+    }
+    iterateCategory([ on ](SARibbonCategory* category) -> bool {
+        if (category) {
+            category->setPanelCompressionEnabled(on);
+        }
+        return true;
+    });
+    Q_EMIT panelCompressionEnabledChanged(on);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Check whether panel compression is enabled
+ * @return True if panels may be compressed into buttons when they do not fit
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 检查面板压缩是否开启
+ * @return 面板在宽度不足时允许压缩成按钮时返回 true
+ * \endif
+ */
+bool SARibbonBar::isPanelCompressionEnabled() const
+{
+    return d_ptr->mPanelCompressionEnabled;
 }
 
 /**

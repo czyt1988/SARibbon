@@ -70,6 +70,8 @@ public:
     SARibbonPanelOptionButton* m_optionActionButton { nullptr };                       ///< 标题栏的 y 距离
     SARibbonPanelLabel* m_label { nullptr };
     bool enableIconRightText { false };                                                ///< 是否启用图标右侧文字模式
+    QIcon m_panelIcon;                                                                 ///< 面板压缩成按钮时显示的图标
+    bool m_canCompress { true };                                                       ///< 是否允许在宽度不足时压缩成按钮
 };
 
 SARibbonPanel::PrivateData::PrivateData(SARibbonPanel* p) : q_ptr(p)
@@ -1461,6 +1463,138 @@ void SARibbonPanel::setPanelName(const QString& title)
         d_ptr->setPanelName(title);
         Q_EMIT panelNameChanged(title);
     }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Gets the icon shown when the panel is compressed
+ * @return The panel icon; an empty icon means the first action icon is used instead
+ * @sa setPanelIcon, effectivePanelIcon
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取面板压缩成按钮时显示的图标
+ * @return 面板图标；为空表示改用面板内第一个 action 的图标
+ * @sa setPanelIcon, effectivePanelIcon
+ * \endif
+ */
+QIcon SARibbonPanel::panelIcon() const
+{
+    return d_ptr->m_panelIcon;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Sets the icon shown when the panel is compressed
+ * @param icon The new icon, an empty icon falls back to the first action icon
+ * @sa panelIcon, effectivePanelIcon
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置面板压缩成按钮时显示的图标
+ * @param icon 新图标，为空时回退到面板内第一个 action 的图标
+ * @sa panelIcon, effectivePanelIcon
+ * \endif
+ */
+void SARibbonPanel::setPanelIcon(const QIcon& icon)
+{
+    if (d_ptr->m_panelIcon.cacheKey() == icon.cacheKey()) {
+        return;
+    }
+    d_ptr->m_panelIcon = icon;
+    Q_EMIT panelIconChanged(icon);
+    updateGeometry();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Gets the icon actually drawn on the compressed panel button
+ * @details Returns panelIcon when set; otherwise the icon of the first large action, then the icon of
+ *          the first action that has one. This mirrors the behaviour of mature ribbon implementations,
+ *          where a group without an explicit icon falls back to the icon of its first command.
+ * @return The effective icon, may be empty when the panel has no icon at all
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取压缩面板按钮上实际绘制的图标
+ * @details 设置了 panelIcon 时返回它；否则依次回退到第一个大按钮的图标、第一个有图标的 action 的图标。
+ *          这与成熟 ribbon 实现一致：未显式设置图标的面板会回退到首个命令的图标。
+ * @return 实际使用的图标，面板完全没有图标时为空
+ * \endif
+ */
+QIcon SARibbonPanel::effectivePanelIcon() const
+{
+    if (!d_ptr->m_panelIcon.isNull()) {
+        return d_ptr->m_panelIcon;
+    }
+    if (SARibbonPanelLayout* lay = d_ptr->panelLayout()) {
+        QIcon fallback;
+        for (SARibbonPanelItem* item : lay->mItems) {
+            SARibbonToolButton* button = qobject_cast< SARibbonToolButton* >(item->widget());
+            if (nullptr == button) {
+                continue;
+            }
+            const QIcon icon = button->icon();
+            if (icon.isNull()) {
+                continue;
+            }
+            if (button->isLargeRibbonButton()) {
+                return icon;
+            }
+            if (fallback.isNull()) {
+                fallback = icon;
+            }
+        }
+        return fallback;
+    }
+    return QIcon();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Checks whether the panel may be compressed to a button
+ * @return True if the panel may be compressed
+ * @sa setCanCompress
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 判断面板是否允许在宽度不足时压缩成按钮
+ * @return 允许压缩时返回 true
+ * @sa setCanCompress
+ * \endif
+ */
+bool SARibbonPanel::isCanCompress() const
+{
+    return d_ptr->m_canCompress;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Sets whether the panel may be compressed to a button
+ * @details Panels with custom widgets that dislike being shown in a popup can opt out with this flag.
+ * @param on True to allow compression
+ * @sa isCanCompress
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置面板是否允许在宽度不足时压缩成按钮
+ * @details 不希望面板内容出现在弹出窗口中的场景，可以通过此开关让面板不参与压缩。
+ * @param on 允许压缩传 true
+ * @sa isCanCompress
+ * \endif
+ */
+void SARibbonPanel::setCanCompress(bool on)
+{
+    if (d_ptr->m_canCompress == on) {
+        return;
+    }
+    d_ptr->m_canCompress = on;
+    Q_EMIT canCompressChanged(on);
+    // The category layout decides compression, so ask it to re-evaluate
+    if (QLayout* lay = layout()) {
+        lay->invalidate();
+    }
+    updateGeometry();
 }
 
 /**

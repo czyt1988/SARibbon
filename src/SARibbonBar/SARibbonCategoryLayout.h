@@ -9,6 +9,8 @@
 class SARibbonPanel;
 class SARibbonCategoryLayoutItem;
 class SARibbonSeparatorWidget;
+class SARibbonPanelCompressedButton;
+class SARibbonPanelPopup;
 
 /**
  * \if ENGLISH
@@ -119,6 +121,17 @@ public:
     void setAnimationDuration(int duration);
     // Get the duration of the animation
     int animationDuration() const;
+
+    // Set whether panels can be compressed into buttons when they do not fit
+    void setPanelCompressionEnabled(bool on);
+    // Check whether panel compression is enabled
+    bool isPanelCompressionEnabled() const;
+    // Set the order in which panels are compressed, listed panels are compressed first
+    void setPanelCollapseOrder(const QList< SARibbonPanel* >& order);
+    // Get the order in which panels are compressed
+    QList< SARibbonPanel* > panelCollapseOrder() const;
+    // Check whether the given panel is currently compressed
+    bool isPanelCompressed(SARibbonPanel* panel) const;
 private Q_SLOTS:
     void onLeftScrollButtonClicked();
     void onRightScrollButtonClicked();
@@ -129,6 +142,12 @@ private:
     void updateScrollOffset(int newXBase);
     // Update scroll button visibility flags based on current scroll position
     void updateScrollButtonVisibility();
+    // Show the popup hosting the given compressed panel
+    void showCompressedPanelPopup(SARibbonPanel* panel);
+    // Create the compressed button of an item on demand
+    SARibbonPanelCompressedButton* ensureCompressedButton(SARibbonCategoryLayoutItem* item);
+    // Refresh the compressed button from its panel and return its width
+    int compressedButtonWidth(SARibbonCategoryLayoutItem* item);
 };
 
 /**
@@ -150,6 +169,9 @@ public:
     // Destructor for SARibbonCategoryLayoutItem
     ~SARibbonCategoryLayoutItem();
     SARibbonSeparatorWidget* separatorWidget;
+    SARibbonPanelCompressedButton* compressedButton;  ///< Button shown in place of the panel when compressed
+    bool isCompressed;                                ///< Whether the panel is compressed to the button (applied)
+    bool plannedCompressed;                           ///< Compression planned by the current layout pass
     // Convert the internal widget to a SARibbonPanel
     SARibbonPanel* toPanelWidget();
     QRect mWillSetGeometry;           ///< panel将要设置的Geometry

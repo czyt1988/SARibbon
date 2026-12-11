@@ -10,6 +10,8 @@
 #include <QResizeEvent>
 #include "SARibbonCategoryLayout.h"
 #include "SARibbonElementManager.h"
+#include "SARibbonPanelPopup.h"
+#include <QHideEvent>
 
 #ifndef SARIBBONCATEGORY_DEBUG_PRINT
 #define SARIBBONCATEGORY_DEBUG_PRINT 0
@@ -47,6 +49,8 @@ public:
     void updateItemGeometry();
 
     void doWheelEvent(QWheelEvent* event);
+    // 关闭所有承载压缩面板的弹出窗口
+    void closePanelPopups();
     // 初始化
     void init(SARibbonCategory* c);
 
@@ -65,6 +69,8 @@ public:
     qreal buttonMaximumAspectRatio { 1.4 };         ///< 按钮最大宽高比，这个系数决定按钮的最大宽度
     qreal largeButtonMinimumWidthRatio { 0.6 };     ///< 大按钮最小宽度比例（相对于高度），这个系数决定大按钮的最小宽度
     SARibbonPanel::PanelLayoutMode defaultPanelLayoutMode { SARibbonPanel::ThreeRowMode };
+    bool panelCompressionEnabled { true };                ///< 面板宽度不足时是否压缩成按钮
+    QList< SARibbonPanel* > panelCollapseOrder;           ///< 用户指定的优先压缩顺序
 };
 SARibbonCategory::PrivateData::PrivateData(SARibbonCategory* p) : q_ptr(p)
 {
@@ -262,8 +268,28 @@ void SARibbonCategory::PrivateData::doWheelEvent(QWheelEvent* event)
 
 void SARibbonCategory::PrivateData::init(SARibbonCategory* c)
 {
-    c->setLayout(new SARibbonCategoryLayout(c));
+    SARibbonCategoryLayout* lay = new SARibbonCategoryLayout(c);
+    c->setLayout(lay);
+    lay->setPanelCompressionEnabled(panelCompressionEnabled);
+    lay->setPanelCollapseOrder(panelCollapseOrder);
     c->connect(c, &SARibbonCategory::windowTitleChanged, c, &SARibbonCategory::categoryNameChanged);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Closes every compressed panel popup owned by this category
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 关闭本 category 下所有承载压缩面板的弹出窗口
+ * \endif
+ */
+void SARibbonCategory::PrivateData::closePanelPopups()
+{
+    const QList< SARibbonPanelPopup* > popups = q_ptr->findChildren< SARibbonPanelPopup* >();
+    for (SARibbonPanelPopup* popup : popups) {
+        popup->closePanel();
+    }
 }
 
 //----------------------------------------------------
@@ -297,6 +323,11 @@ SARibbonCategory::SARibbonCategory(const QString& name, QWidget* p)
 
 SARibbonCategory::~SARibbonCategory()
 {
+    // 先关闭压缩面板的弹出窗口，把仍挂在其下的面板归还到 category，
+    // 之后布局析构与子控件析构才能按正常顺序进行
+    if (d_ptr) {
+        d_ptr->closePanelPopups();
+    }
 }
 
 /**
@@ -1320,6 +1351,72 @@ int SARibbonCategory::panelSpacing() const
 
 /**
  * \if ENGLISH
+ * @brief Enable or disable panel compression
+ * @details When enabled (the default), panels that do not fit in the category width are replaced by one
+ *          large button showing the panel icon and name; clicking the button opens a popup that hosts
+ *          the original panel. When disabled, the category keeps the horizontal scrolling behaviour.
+ * @param on True to enable panel compression
+ * \sa isPanelCompressionEnabled
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 启用或关闭面板压缩
+ * @details 开启（默认）时，在 category 宽度内显示不下的面板会被替换为一个显示面板图标和名称的大按钮，
+ *          点击按钮会弹出承载原面板的窗口；关闭时 category 保持水平滚动策略。
+ * @param on 传入 true 开启面板压缩
+ * @sa isPanelCompressionEnabled
+ * \endif
+ */
+void SARibbonCategory::setPanelCompressionEnabled(bool on)
+{
+    d_ptr->panelCompressionEnabled = on;
+    if (SARibbonCategoryLayout* lay = categoryLayout()) {
+        lay->setPanelCompressionEnabled(on);
+    }
+}
+
+bool SARibbonCategory::isPanelCompressionEnabled() const
+{
+    return d_ptr->panelCompressionEnabled;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Sets the order in which panels are compressed
+ * @details Panels in the list are compressed first, in the given order; the remaining panels are
+ *          compressed from right to left. Panels that are not part of the category are ignored.
+ * @param order Panels in compression priority order
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置面板压缩顺序
+ * @details 列表中的面板按给定顺序优先压缩，其余面板从右向左压缩；不属于当前 category 的面板会被忽略。
+ * @param order 按压缩优先级排列的面板
+ * \endif
+ */
+void SARibbonCategory::setPanelCollapseOrder(const QList< SARibbonPanel* >& order)
+{
+    d_ptr->panelCollapseOrder = order;
+    if (SARibbonCategoryLayout* lay = categoryLayout()) {
+        lay->setPanelCollapseOrder(order);
+    }
+}
+
+QList< SARibbonPanel* > SARibbonCategory::panelCollapseOrder() const
+{
+    return d_ptr->panelCollapseOrder;
+}
+
+bool SARibbonCategory::isPanelCompressed(SARibbonPanel* panel) const
+{
+    if (SARibbonCategoryLayout* lay = categoryLayout()) {
+        return lay->isPanelCompressed(panel);
+    }
+    return false;
+}
+
+/**
+ * \if ENGLISH
  * @brief Set the large button icon size of panel
  * @param largeSize New large icon size for panel buttons
  * \endif
@@ -1505,6 +1602,25 @@ void SARibbonCategory::changeEvent(QEvent* event)
         break;
     };
     return QWidget::changeEvent(event);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Hide event handler
+ * @details Closes the compressed panel popup, because a hidden category (tab switch, minimum mode,
+ *          window iconified) must not leave a floating panel behind.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 隐藏事件处理
+ * @details 关闭压缩面板的弹出窗口：category 被隐藏（切换标签、最小化模式、窗口最小化）时，
+ *          不能留下一个浮动的面板窗口。
+ * \endif
+ */
+void SARibbonCategory::hideEvent(QHideEvent* event)
+{
+    d_ptr->closePanelPopups();
+    QWidget::hideEvent(event);
 }
 
 /**

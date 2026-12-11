@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.15)
 project(SARibbonBar LANGUAGES CXX VERSION ${SARIBBON_VERSION})
 set(SARIBBON_LIB_NAME SARibbonBar)
 message(STATUS "SARIBBON_LIB_NAME=${SARIBBON_LIB_NAME}")
@@ -57,6 +57,8 @@ SET(SARIBBON_HEADER_FILES
     SARibbonPanelItem.h
     SARibbonParamGrid.h
     SARibbonPanelOptionButton.h
+    SARibbonPanelCompressedButton.h
+    SARibbonPanelPopup.h
     SARibbonToolButton.h
     SARibbonMenu.h
     SARibbonSeparatorWidget.h
@@ -103,6 +105,8 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonPanelItem.cpp
     SARibbonParamGrid.cpp
     SARibbonPanelOptionButton.cpp
+    SARibbonPanelCompressedButton.cpp
+    SARibbonPanelPopup.cpp
     SARibbonToolButton.cpp
     SARibbonMenu.cpp
     SARibbonSeparatorWidget.cpp

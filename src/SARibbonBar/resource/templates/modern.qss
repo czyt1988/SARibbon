@@ -512,3 +512,9 @@ SARibbonSystemButtonBar SARibbonButtonGroupWidget > QToolButton:checked {
 SARibbonSystemButtonBar SARibbonButtonGroupWidget > QToolButton:disabled {
     color: {{title-text|opacity(0.38)}};
 }
+
+/* == Compressed panel popup == */
+SARibbonPanelPopup {
+    background-color: {{content-bg}};
+    border: 1px solid {{border-color}};
+}
