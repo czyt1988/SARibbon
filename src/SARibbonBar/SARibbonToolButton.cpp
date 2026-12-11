@@ -1244,14 +1244,28 @@ SARibbonToolButton::SARibbonToolButton(QAction* defaultAction, QWidget* parent)
 /**
  * \if ENGLISH
  * @brief Destructor for SARibbonToolButton
+ * @details Detaches the widget style proxy while the custom proxy style is still alive.
+ *          With an application stylesheet installed, QWidget::setStyle() wraps this button's
+ *          proxy style in a QStyleSheetStyle whose base pointer is the proxy style owned by
+ *          the private data. The private data (and that style) is destroyed before QWidget
+ *          deletes its children, and that teardown can still perform style lookups, which
+ *          would dereference the freed base style. Resetting the widget style here drops the
+ *          wrapper while the proxy style is still valid.
  * \endif
  *
  * \if CHINESE
  * @brief SARibbonToolButton析构函数
+ * @details 在私有数据里的自定义代理样式还存活时先摘掉控件的样式代理。装有应用级样式表时，
+ *          QWidget::setStyle() 会把本按钮的代理样式包进一个 QStyleSheetStyle，其 base 指向
+ *          私有数据持有的代理样式。私有数据（连同该样式）先于 QWidget 基类析构，而基类删除
+ *          子控件时仍可能做样式查询，包装器就会解引用已释放的 base 样式。这里重置控件样式，
+ *          趁代理样式还有效时丢掉包装器。
  * \endif
  */
 SARibbonToolButton::~SARibbonToolButton()
 {
+    // Drop the QStyleSheetStyle wrapper before d_ptr (and its proxy style) is destroyed.
+    setStyle(nullptr);
 }
 
 /**
