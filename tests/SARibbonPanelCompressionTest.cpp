@@ -3,6 +3,7 @@
 #include <QWidget>
 #include <QAction>
 #include <QIcon>
+#include <QFontMetrics>
 #include <QPixmap>
 #include <QPointer>
 #include "SARibbonBar.h"
@@ -133,6 +134,7 @@ private slots:
     void testRemovePanelWhilePopupOpen();
     void testCompressUnderRTL();
     void testBarPropertyPropagation();
+    void testDropdownIndicatorReserved();
 };
 
 void SARibbonPanelCompressionTest::testCompressFromRight()
@@ -328,6 +330,61 @@ void SARibbonPanelCompressionTest::testBarPropertyPropagation()
     SARibbonCategory* other = bar.addCategoryPage(QStringLiteral("Other"));
     QVERIFY(other != nullptr);
     QVERIFY2(!other->isPanelCompressionEnabled(), "bar setting must propagate to categories added later");
+}
+
+/**
+ * @brief 压缩面板按钮必须为下拉箭头预留空间，箭头不能和面板名文字重叠
+ *
+ * 压缩按钮没有菜单，早期实现是子类自己在按钮右下角画箭头、基类布局毫不知情，于是长的面板名换行后
+ * 第二行会一直画到箭头所在的位置（两者重叠）。修复后按钮通过 setShowDropdownIndicator() 让基类
+ * 布局为箭头预留空间：换行标题走“箭头在文字右侧”的布局，单行标题的箭头落在文字下方空出来的那一行。
+ */
+void SARibbonPanelCompressionTest::testDropdownIndicatorReserved()
+{
+    const QString longName = QStringLiteral("sa ribbon toolbutton style");
+    for (const Qt::LayoutDirection direction : { Qt::LeftToRight, Qt::RightToLeft }) {
+        const Qt::LayoutDirection oldDirection = QApplication::layoutDirection();
+        QApplication::setLayoutDirection(direction);
+        {
+            QWidget host;
+            SARibbonCategory category(&host);
+            category.layout()->setSizeConstraint(QLayout::SetNoConstraint);
+            host.resize(400, kCategoryHeight);
+            SARibbonPanel* panel = category.addPanel(longName);
+            panel->setPanelIcon(makeIcon(Qt::darkYellow));
+            addLargeActions(panel, 2);
+            host.show();
+            QApplication::processEvents();
+            forceLayout(category, 60);
+
+            SARibbonPanelCompressedButton* button = compressedButtonOf(category, panel);
+            QVERIFY2(button != nullptr, "compressed button not created");
+
+            const QRect indicator = button->indicatorRect();
+            const QRect text      = button->textRect();
+            QVERIFY2(indicator.isValid(), "no rect reserved for the dropdown arrow");
+            QVERIFY2(button->rect().contains(indicator), "reserved arrow rect must stay inside the button");
+            QVERIFY2(text.isValid(), "caption rect is invalid");
+
+            const bool arrowBesideText = (direction == Qt::LeftToRight) ? (indicator.left() > text.right())
+                                                                        : (indicator.right() < text.left());
+            const QFontMetrics fm(button->font());
+            const bool arrowBelowText = (indicator.top() >= (text.top() + fm.lineSpacing()));
+            QVERIFY2(arrowBesideText || arrowBelowText,
+                     qPrintable(QStringLiteral("dropdown arrow overlaps the caption: text=%1x%2+%3+%4, "
+                                               "arrow=%5x%6+%7+%8")
+                                    .arg(text.width())
+                                    .arg(text.height())
+                                    .arg(text.x())
+                                    .arg(text.y())
+                                    .arg(indicator.width())
+                                    .arg(indicator.height())
+                                    .arg(indicator.x())
+                                    .arg(indicator.y())));
+            QVERIFY2(button->isShowDropdownIndicator(), "compressed button must declare its dropdown arrow");
+        }
+        QApplication::setLayoutDirection(oldDirection);
+    }
 }
 
 QTEST_MAIN(SARibbonPanelCompressionTest)

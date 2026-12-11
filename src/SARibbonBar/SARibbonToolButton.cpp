@@ -277,6 +277,7 @@ public:
     bool mMenuButtonPressed { false };  ///< 由于Indicator改变，因此hitButton不能用QToolButton的hitButton
     bool mWordWrap { true };            ///< 标记是否文字换行 @default false
     bool enableIconRightText { false }; ///< 是否启用图标右侧文字模式
+    bool mShowDropdownIndicator { false };  ///< 无菜单时也显示下拉箭头（子类绘制），布局照常为箭头预留空间
     SARibbonToolButton::RibbonButtonType mButtonType { SARibbonToolButton::LargeButton };
     int mSpacing { SARibbonToolButtonConstants::DEFAULT_SPACING };                   ///< 按钮和边框的距离
     int mIndicatorLen { SARibbonToolButtonConstants::DEFAULT_INDICATOR_LEN_LARGE };  ///< Indicator的长度
@@ -846,6 +847,10 @@ QSize SARibbonToolButton::PrivateData::adjustIconSize(const QRect& buttonRect, c
  */
 bool SARibbonToolButton::PrivateData::hasIndicator(const QStyleOptionToolButton& opt) const
 {
+    if (mShowDropdownIndicator) {
+        // 子类自绘的下拉箭头（如压缩面板按钮）同样要参与布局，否则文字会画到箭头所在的位置上
+        return (true);
+    }
     return ((opt.features & QStyleOptionToolButton::MenuButtonPopup) || (opt.features & QStyleOptionToolButton::HasMenu));
 }
 
@@ -1464,6 +1469,94 @@ void SARibbonToolButton::setEnableWordWrap(bool on)
 bool SARibbonToolButton::isEnableWordWrap() const
 {
     return d_ptr->mWordWrap;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set whether the button shows a dropdown indicator even when it has no menu
+ * @details A button that opens a popup by its own means (for example a compressed panel button) is not
+ *          a QToolButton menu button, so the default code reserves no room for the arrow. Enabling this
+ *          flag makes the layout treat the button exactly like a menu button: the text rect keeps clear
+ *          of the dropdown arrow and `indicatorRect()` holds the reserved rect. The arrow itself is not
+ *          painted by this class in that case; the subclass is expected to override paintIndicator().
+ * @param on True to reserve room and show a dropdown arrow without a menu
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置按钮在没有菜单时是否也显示下拉箭头
+ * @details 由自身方式弹出面板的按钮（例如压缩面板按钮）并不是 QToolButton 的菜单按钮，默认布局不会为箭头
+ *          预留空间。开启此属性后按钮的布局与菜单按钮完全一致：文字矩形避开下拉箭头，`indicatorRect()`
+ *          返回预留出来的箭头矩形。此时本类不负责绘制箭头，由子类重写 paintIndicator() 绘制。
+ * @param on true表示无菜单时也预留空间并显示下拉箭头
+ * \endif
+ */
+void SARibbonToolButton::setShowDropdownIndicator(bool on)
+{
+    if (d_ptr->mShowDropdownIndicator == on) {
+        return;
+    }
+    d_ptr->mShowDropdownIndicator = on;
+    invalidateSizeHint();
+}
+
+/**
+ * @brief Check whether the button shows a dropdown indicator without a menu / 获取无菜单时是否也显示下拉箭头
+ * @return True if the dropdown indicator is reserved without a menu / 无菜单时仍显示下拉箭头返回true
+ * @sa setShowDropdownIndicator
+ */
+bool SARibbonToolButton::isShowDropdownIndicator() const
+{
+    return d_ptr->mShowDropdownIndicator;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Get the rect reserved for the dropdown indicator
+ * @details Empty when the button has neither a menu nor setShowDropdownIndicator(true). The rect is
+ *          recalculated together with the other draw rects (resize, font/style change).
+ * @return The reserved indicator rect, relative to the button
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取为下拉箭头预留的矩形
+ * @details 按钮既没有菜单也没有调用 setShowDropdownIndicator(true) 时返回空矩形。该矩形与其他绘制矩形
+ *          一起在尺寸/字体/样式变化时重新计算。
+ * @return 预留下拉箭头的矩形，相对按钮坐标
+ * \endif
+ */
+QRect SARibbonToolButton::indicatorRect() const
+{
+    if (d_ptr->mDrawRectsDirty) {
+        // 尺寸未变化时绘制矩形可能是脏的，先按当前状态重算一次，保证返回的几何与绘制一致
+        QStyleOptionToolButton opt;
+        initStyleOption(&opt);
+        d_ptr->updateDrawRect(opt);
+    }
+    return d_ptr->mDrawIndicatorArrowRect;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Get the rect used to draw the caption
+ * @details The rect is recalculated together with the other draw rects (resize, font/style change) and is
+ *          already clear of the dropdown indicator when the button shows one.
+ * @return The caption rect, relative to the button
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取绘制文字用的矩形
+ * @details 该矩形与其他绘制矩形一起在尺寸/字体/样式变化时重新计算，按钮显示下拉箭头时已经避开了箭头区域。
+ * @return 文字绘制矩形，相对按钮坐标
+ * \endif
+ */
+QRect SARibbonToolButton::textRect() const
+{
+    if (d_ptr->mDrawRectsDirty) {
+        QStyleOptionToolButton opt;
+        initStyleOption(&opt);
+        d_ptr->updateDrawRect(opt);
+    }
+    return d_ptr->mDrawTextRect;
 }
 
 /**

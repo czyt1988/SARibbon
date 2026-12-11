@@ -5,6 +5,7 @@
 #include <QPointer>
 
 class SARibbonPanel;
+class QStyleOptionToolButton;
 
 /**
  * \if ENGLISH
@@ -42,14 +43,13 @@ public:
     QSize minimumSizeHint() const Q_DECL_OVERRIDE;
 
 protected:
-    // Paint event, draws the button and the popup indicator
-    void paintEvent(QPaintEvent* e) Q_DECL_OVERRIDE;
+    // Paint the dropdown arrow inside the rect reserved by the base layout
+    void paintIndicator(QPainter& p, const QStyleOptionToolButton& opt, const QRect& indicatorDrawRect)
+        Q_DECL_OVERRIDE;
 
 private:
     // Refresh icon, text and metrics from the bound panel
     void updateFromPanel();
-    // Paint the small down arrow that advertises the popup
-    void paintPopupIndicator(QPainter& p);
 
 private:
     QPointer< SARibbonPanel > mPanel;  ///< Panel represented by this button

@@ -1,8 +1,8 @@
 #include "SARibbonPanelCompressedButton.h"
 #include "SARibbonPanel.h"
-#include "SARibbonUtil.h"
 #include <QPainter>
 #include <QPolygonF>
+#include <QStyleOption>
 
 SARibbonPanelCompressedButton::SARibbonPanelCompressedButton(QWidget* parent)
     : SARibbonToolButton(parent)
@@ -12,6 +12,8 @@ SARibbonPanelCompressedButton::SARibbonPanelCompressedButton(QWidget* parent)
     setEnableWordWrap(true);
     setFocusPolicy(Qt::NoFocus);
     setObjectName(QStringLiteral("SARibbonPanelCompressedButton"));
+    // 按钮没有菜单，但点击会弹出面板：让基类布局为下拉箭头预留空间，箭头由 paintIndicator() 自绘
+    setShowDropdownIndicator(true);
 }
 
 SARibbonPanelCompressedButton::~SARibbonPanelCompressedButton()
@@ -129,34 +131,39 @@ QSize SARibbonPanelCompressedButton::minimumSizeHint() const
     return sizeHint();
 }
 
-void SARibbonPanelCompressedButton::paintEvent(QPaintEvent* e)
-{
-    SARibbonToolButton::paintEvent(e);
-    QPainter p(this);
-    paintPopupIndicator(p);
-}
-
 /**
  * \if ENGLISH
- * @brief Paint a small down arrow in the lower corner to advertise the popup
+ * @brief Paint the popup arrow inside the rect reserved by the base layout
+ * @details The arrow is drawn centred in the reserved rect, so its width is already excluded from the
+ *          text rect by SARibbonToolButton (wrapped captions keep the arrow to the right of the text,
+ *          single line captions keep it in the free second line below the text).
  * \endif
  *
  * \if CHINESE
- * @brief 在按钮下角绘制一个小下箭头，提示该按钮会弹出面板
+ * @brief 在基类布局预留出来的矩形内绘制弹出箭头
+ * @details 箭头居中绘制在预留矩形内，其宽度已经被 SARibbonToolButton 从文字矩形中扣除
+ *          （换行标题的箭头在文字右侧，单行标题的箭头在文字下方空出来的第二行）。
  * \endif
+ *
+ * @param p The painter to use / 用于绘制的painter
+ * @param opt The style option for the tool button / 工具按钮的样式选项
+ * @param indicatorDrawRect The rect reserved for the arrow / 为箭头预留的矩形
  */
-void SARibbonPanelCompressedButton::paintPopupIndicator(QPainter& p)
+void SARibbonPanelCompressedButton::paintIndicator(QPainter& p,
+                                                   const QStyleOptionToolButton& opt,
+                                                   const QRect& indicatorDrawRect)
 {
-    const int w = width();
-    const int h = height();
-    if ((w < 16) || (h < 16)) {
+    Q_UNUSED(opt)
+    if (!indicatorDrawRect.isValid()) {
         return;
     }
-    const int arrowWidth  = 7;
-    const int arrowHeight = 4;
-    const int margin      = 3;
-    const qreal left      = SA::saIsRTL() ? margin : (w - margin - arrowWidth);
-    const qreal top       = h - margin - arrowHeight;
+    const int arrowWidth  = qMin(7, indicatorDrawRect.width());
+    const int arrowHeight = qMin(4, indicatorDrawRect.height());
+    if ((arrowWidth < 3) || (arrowHeight < 2)) {
+        return;
+    }
+    const qreal left = indicatorDrawRect.left() + (indicatorDrawRect.width() - arrowWidth) / 2.0;
+    const qreal top  = indicatorDrawRect.top() + (indicatorDrawRect.height() - arrowHeight) / 2.0;
     QPolygonF arrow;
     arrow << QPointF(left, top) << QPointF(left + arrowWidth, top) << QPointF(left + arrowWidth / 2.0, top + arrowHeight);
     QColor color = palette().color(foregroundRole());
