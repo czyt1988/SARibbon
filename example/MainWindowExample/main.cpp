@@ -6,6 +6,7 @@
 #include <QDebug>
 #include <QElapsedTimer>
 #include "SARibbonBar.h"
+#include "SARibbonThemeManager.h"
 // 重定向qdebug的打印
 void log_out_put(QtMsgType type, const QMessageLogContext& context, const QString& msg);
 
@@ -74,9 +75,23 @@ int main(int argc, char* argv[])
         QStringLiteral("px"),
         QStringLiteral("1600")
     );
+    QCommandLineOption ribbonOnlyOption(
+        QStringList{ QStringLiteral("ribbon-only") },
+        QStringLiteral(
+            "Theme the ribbon only and keep the application palette/stylesheet "
+            "(SA::setEnableApplicationTheme(false))."
+        )
+    );
     parser.addOption(captureOption);
     parser.addOption(captureWidthOption);
+    parser.addOption(ribbonOnlyOption);
     parser.process(a);
+
+    if (parser.isSet(ribbonOnlyOption)) {
+        // Global switch: must be set before the first window is created, so the ribbon theme never
+        // touches the application palette or stylesheet.
+        SA::setEnableApplicationTheme(false);
+    }
 
     if (parser.isSet(captureOption)) {
         const QString output = parser.value(captureOption);

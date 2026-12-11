@@ -211,9 +211,10 @@ dark2主题：
 | `isDarkTheme()` / `isDarkHeaderTheme()` | SA::SARibbonThemeData | 整体深色 / 深色或彩色标题栏 |
 | `themeMargins()` / `themeContextColorList()` / `themeContextHighlight()` / `themeBaselineColor()` | SA::SARibbonThemeData | 标签边距、上下文颜色、高亮函数、基线色 |
 | `setTabIndicatorStyle(SARibbonTabIndicator)` / `setTabUnderlineColor(QColor)` | SARibbonTabBar | 选中页签指示器样式与颜色 |
-| `themePalette()` / `themeApplicationStyleSheet()` / `applyThemeToApplication()` | SA 命名空间（SARibbonThemeManager.h） | 生成/应用让非 ribbon 窗口跟随主题的调色板与 QSS，详见「让整个应用跟随 Ribbon 主题」 |
+| `themePalette()` / `themeApplicationStyleSheet()` / `applyThemeToApplication()` | SA 命名空间（SARibbonThemeManager.h） | 生成/应用让非 ribbon 窗口跟随主题的调色板与 QSS，详见 [主题联动与应用样式](./theme-application-integration.md) |
 | `SA::setEnableSystemDarkModeAutoSwitch(bool)` | SA 命名空间（SARibbonUtil.h） | 开闭系统暗色模式触发的默认主题自动切换，默认开启 |
 | `SA::isEnableSystemDarkModeAutoSwitch()` | SA 命名空间（SARibbonUtil.h） | 查询系统暗色模式自动切换是否开启 |
+| `SA::setEnableApplicationTheme(bool)` / `SA::isEnableApplicationTheme()` | SA 命名空间（SARibbonThemeManager.h） | 应用级主题联动开关，默认开启；关闭后 ribbon 主题只影响 ribbon，不覆盖应用自己的调色板与样式表，详见 [主题联动与应用样式](./theme-application-integration.md) |
 
 ### SARibbonWidget 说明
 
@@ -221,12 +222,17 @@ dark2主题：
 
 **重要差异**：`SARibbonWidget::setRibbonTheme()` 不会调用 `setContextCategoryColorHighLight()`，上下文类别高亮函数会保留上一次主题设置的值，而非随主题更新。而 `SARibbonMainWindow` 会根据主题切换相应的高亮函数（`cs_vibrantHighlight`、`cs_darkerHighlight`、或 Office2021Blue 专属 lambda）。
 
-### 无 themeChanged 信号
+### 主题变化信号
 
-SARibbon 当前没有 `themeChanged` 信号。如需监听主题变化，有两种变通方式：
+`SARibbonMainWindow` / `SARibbonWidget` 在每次 `setRibbonTheme()` 之后发出 `ribbonThemeChanged(SARibbonTheme)` 信号，监听主题变化直接连接它即可：
 
-1. 在子类中重写 `setRibbonTheme()` 方法，在调用基类方法后处理自定义逻辑。
-2. 如果通过 ComboBox 切换主题（参见上方「动态切换主题示例」），直接连接 ComboBox 的 `currentIndexChanged` 信号即可。
+```cpp
+connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, [](SARibbonTheme theme) {
+    qDebug() << "theme changed:" << static_cast< int >(theme);
+});
+```
+
+早期版本没有该信号，只能重写 `setRibbonTheme()` 或在 ComboBox 上连接 `currentIndexChanged`；这些做法现在仍然可用。[主题联动与应用样式](./theme-application-integration.md) 的全部联动逻辑都建立在这个信号上。
 
 !!! note "构造函数中设置主题的时机"
     某些Qt版本在构造函数中直接调用 `setRibbonTheme()` 可能不完全生效，原因是QSS在构造阶段尚未完全加载。推荐使用 `QTimer::singleShot(0)` 将主题设置延迟到事件循环开始后执行。
@@ -287,54 +293,15 @@ int main(int argc, char* argv[])
 
 ```cpp
 #include "SARibbonThemeManager.h"
-#include <QApplication>
-#include <QMdiArea>
 
-MainWindow::MainWindow(QWidget* par) : SARibbonMainWindow(par)
-{
-    // ... 构建界面 ...
-
-    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, [ this ](SARibbonTheme theme) {
-        SA::applyThemeToApplication(theme);
-        // QMdiArea 用自己的 background 画刷绘制工作区，调色板与 QSS 都改不了它
-        for (QMdiArea* mdi : findChildren< QMdiArea* >()) {
-            mdi->setBackground(qApp->palette().color(QPalette::Window));
-        }
-    });
-    // 启动时也应用一次（内置主题默认是 Office 2021 Blue）
-    SA::applyThemeToApplication(ribbonTheme());
-}
+connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, [](SARibbonTheme theme) {
+    SA::applyThemeToApplication(theme);
+});
+SA::applyThemeToApplication(ribbonTheme());  // 启动时同步一次
 ```
 
-如果应用自己已有全局样式表，不要用 `applyThemeToApplication()`（它会替换 `qApp->styleSheet()`），而是取出两部分自行合并：
-
-```cpp
-qApp->setPalette(SA::themePalette(theme));
-qApp->setStyleSheet(SA::themeApplicationStyleSheet(theme) + "\n" + myApplicationQss);
-```
-
-`themePalette()` 的映射关系：`content-bg → Window/Button`、`text-color → WindowText/Text/ButtonText`、`input-bg → Base`、`selection-bg → Highlight`（前景自动取可读色）、`menu-border/border-color → 边框`；`Disabled`/`Inactive` 颜色组也按主题生成，因此禁用控件和失焦窗口不会退回系统浅色。
-
-!!! note "QMdiSubWindow 的标题栏"
-    MDI 子窗口的标题栏（以及最小化/还原/关闭按钮）由平台样式绘制，**既不响应 QSS 也不响应 QPalette**。上例只保证工作区底色、子窗口内容和停靠窗口联动；如果连子窗口标题栏也要跟随主题，需要换用由调色板驱动的样式（如 Fusion）：
-
-    ```cpp
-    if (SA::SARibbonThemeData::isDarkTheme(theme)) {
-        QApplication::setStyle(QStyleFactory::create("Fusion"));
-    }
-    ```
-
-    使用 Fusion 时，`QMdiSubWindow` 会在构造时取当时的调色板状态：运行时切换主题后，已存在的子窗口标题栏可能保留旧色，重新创建子窗口（或重启）后一致。建议在构造主窗口之前先调用 `SA::applyThemeToApplication(initialTheme)`。
-
-| API | 头文件 | 说明 |
-|-----|--------|------|
-| `SA::themePalette(SARibbonTheme)` | `SARibbonThemeManager.h` | 生成与内置主题匹配的 `QPalette` |
-| `SA::themeApplicationStyleSheet(SARibbonTheme)` | `SARibbonThemeManager.h` | 生成非 ribbon 控件的 QSS 层（可自行合并） |
-| `SA::applyThemeToApplication(SARibbonTheme)` | `SARibbonThemeManager.h` | 一次性设置应用调色板 + 非 ribbon QSS 层 |
-| `SARibbonGallery::setDarkSurface(bool)` | `SARibbonGallery.h` | 手动切换 Gallery 分页按钮的深/浅字形（主题引擎会自动调用） |
-
-!!! warning "自定义主题"
-    `RibbonThemeUserDefine` 没有内置调色板 JSON，以上三个函数对它不做任何事（返回空 QSS / 默认调色板 / 空操作）。自定义主题的调色板与应用级样式表需要应用自行管理。
+!!! warning "会替换应用样式表"
+    `applyThemeToApplication()` 会替换 `qApp->styleSheet()`。若应用自己已有全局样式表、或只想让主题影响 ribbon，请先阅读 [主题联动与应用样式](./theme-application-integration.md)：那里给出全局开关 `SA::setEnableApplicationTheme(false)`、手动合并、仅保留自有调色板与还原的完整做法，也说明 QMdiSubWindow 标题栏、Fusion、调色板映射与自定义主题等细节。
 
 ## QSS合并说明
 

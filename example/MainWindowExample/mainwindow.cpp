@@ -467,6 +467,10 @@ void MainWindow::applyThemeIconTint(SARibbonTheme theme)
  *          so the themed window color is pushed into it explicitly.
  * @note The title bar of a QMdiSubWindow is drawn by the platform style and ignores palette and
  *       QSS; switch to a palette-driven style such as Fusion if the frame itself must follow.
+ * @note The example links the whole application by default; --ribbon-only calls
+ *       SA::setEnableApplicationTheme(false), in which case this method returns immediately and
+ *       even the MDI workspace brush is left alone, so the application keeps its own palette and
+ *       stylesheet.
  * @param theme Theme that has just been applied
  * \endif
  *
@@ -479,11 +483,17 @@ void MainWindow::applyThemeIconTint(SARibbonTheme theme)
  *          把主题窗口色写入。
  * @note QMdiSubWindow 的标题栏由平台样式绘制，不响应调色板与 QSS；若连子窗口边框都要跟随主题，
  *       请改用 Fusion 这类由调色板驱动的样式。
+ * @note 示例默认开启应用级主题联动；传入 --ribbon-only 时 SA::setEnableApplicationTheme(false) 会
+ *       关闭它，此时本函数直接返回，连 MDI 工作区底色也不改写，应用保留自己的调色板与样式表。
  * @param theme 刚应用的主题
  * \endif
  */
 void MainWindow::applyApplicationTheme(SARibbonTheme theme)
 {
+    if (!SA::isEnableApplicationTheme()) {
+        // Ribbon-only mode (--ribbon-only): leave the application palette and stylesheet untouched.
+        return;
+    }
     SA::applyThemeToApplication(theme);
     if (mMdiArea) {
         mMdiArea->setBackground(QBrush(qApp->palette().color(QPalette::Window)));

@@ -256,12 +256,38 @@ QString themeApplicationStyleSheet(SARibbonTheme theme)
 
 /**
  * \if ENGLISH
+ * @brief Storage of the application-theme switch
+ * @details A function-local static avoids static initialization order problems, matching
+ *          SA::setEnableSystemDarkModeAutoSwitch().
+ * @return Reference to the switch
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 应用级主题联动开关的存储
+ * @details 使用函数内静态变量而非全局静态变量，避免静态初始化顺序问题，与
+ *          SA::setEnableSystemDarkModeAutoSwitch() 保持一致。
+ * @return 开关变量的引用
+ * \endif
+ */
+static bool& applicationThemeFlag()
+{
+    static bool enable = true;
+    return enable;
+}
+
+/**
+ * \if ENGLISH
  * @brief Apply a built-in theme to the whole application
  * @details Convenience wrapper for the common "the ribbon theme also themes the rest of the app"
  *          setup: installs themePalette() on QApplication and its non-ribbon QSS layer
  *          (themeApplicationStyleSheet()). The ribbon bar is not touched here, so pair this with
  *          SARibbonMainWindow::setRibbonTheme() / SARibbonWidget::setRibbonTheme(), for example
  *          from the ribbonThemeChanged signal.
+ *
+ *          This function does nothing when SA::setEnableApplicationTheme(false) has been called:
+ *          the switch lets an application keep its own palette and stylesheet while the ribbon
+ *          still follows its theme. It only gates this function; themePalette() and
+ *          themeApplicationStyleSheet() stay pure generators and can always be merged manually.
  *
  *          Two Qt limits are worth knowing:
  *          - The application stylesheet is replaced, so call this before loading an application
@@ -271,6 +297,7 @@ QString themeApplicationStyleSheet(SARibbonTheme theme)
  *            follow the theme.
  * @param theme Built-in theme; RibbonThemeUserDefine is a no-op because the application owns the
  *              palette and stylesheet of a user-defined theme
+ * @sa setEnableApplicationTheme()
  * \endif
  *
  * \if CHINESE
@@ -280,6 +307,10 @@ QString themeApplicationStyleSheet(SARibbonTheme theme)
  *          本函数不触碰 ribbon，因此应与 SARibbonMainWindow::setRibbonTheme() /
  *          SARibbonWidget::setRibbonTheme() 配合使用，例如连接到 ribbonThemeChanged 信号。
  *
+ *          调用 SA::setEnableApplicationTheme(false) 后本函数不做任何事：该开关让应用保留自己的
+ *          调色板与样式表，而 ribbon 仍然跟随自己的主题。开关只作用于本函数；themePalette() 与
+ *          themeApplicationStyleSheet() 始终是纯生成函数，任何时候都可以自行取用并合并。
+ *
  *          Qt 的两个限制值得注意：
  *          - 应用级样式表会被替换：请在本函数之后再加载应用自己的样式表，或自行把
  *            themeApplicationStyleSheet() 合并进应用样式表。
@@ -287,11 +318,12 @@ QString themeApplicationStyleSheet(SARibbonTheme theme)
  *            都要跟随主题，请改用 Fusion 这类由调色板驱动的样式。
  * @param theme 内置主题；RibbonThemeUserDefine 不做任何事，因为自定义主题的调色板与样式表由应用
  *              自行管理
+ * @sa setEnableApplicationTheme()
  * \endif
  */
 void applyThemeToApplication(SARibbonTheme theme)
 {
-    if (!qApp) {
+    if (!qApp || !isEnableApplicationTheme()) {
         return;
     }
     const QString palettePath = SARibbonThemeData::themePalettePath(theme);
@@ -307,6 +339,67 @@ void applyThemeToApplication(SARibbonTheme theme)
     }
     qApp->setPalette(palette.toQPalette(QPalette()));
     qApp->setStyleSheet(themeApplicationStyleSheet(theme));
+}
+
+/**
+ * \if ENGLISH
+ * @brief Enable or disable letting the ribbon theme also theme the whole application
+ * @details Switching a ribbon theme only paints SARibbon* widgets, so dock contents, the MDI
+ *          workspace, dialogs and ordinary inputs keep the application palette until
+ *          applyThemeToApplication() installs a theme palette and an application QSS layer. Call
+ *          this function with @c false before creating the application's windows (typically at the
+ *          top of main) to keep that from happening: the ribbon still follows its own theme, but
+ *          the application palette and stylesheet are never replaced by SARibbon.
+ *
+ *          The switch is enabled by default, preserving the existing behavior. It is a
+ *          process-wide setting that only affects later applyThemeToApplication() calls; it does
+ *          not roll back a palette or stylesheet that is already installed, and it does not affect
+ *          themePalette() / themeApplicationStyleSheet(), which only generate strings and palettes.
+ * @param on true to let the ribbon theme theme the whole application (default), false to theme the
+ *           ribbon only
+ * @sa isEnableApplicationTheme()
+ * @sa applyThemeToApplication()
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 开启或关闭「ribbon 主题联动设置整个应用」
+ * @details 切换 ribbon 主题只会给 SARibbon* 控件上色，停靠窗口内容、MDI 工作区、对话框和普通输入
+ *          控件仍使用应用调色板；只有调用 applyThemeToApplication() 才会把主题调色板与应用级 QSS
+ *          装到 QApplication 上。若不想让 SARibbon 改写应用自己的调色板与样式表，可在创建窗口之前
+ *          （通常在 main 开头）调用本函数并传入 @c false：此后 ribbon 仍跟随自己的主题切换，但应用
+ *          调色板和样式表不会再被 SARibbon 替换。
+ *
+ *          开关默认开启，保持既有行为。它是进程级全局设置，只影响之后的 applyThemeToApplication()
+ *          调用；不会回滚已经装上的调色板或样式表，也不影响 themePalette() /
+ *          themeApplicationStyleSheet()（这两个函数只负责生成，取用与否由应用决定）。
+ * @param on true 允许 ribbon 主题联动整个应用（默认），false 让主题只影响 ribbon
+ * @sa isEnableApplicationTheme()
+ * @sa applyThemeToApplication()
+ * \endif
+ */
+void setEnableApplicationTheme(bool on)
+{
+    applicationThemeFlag() = on;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Query whether the ribbon theme may also theme the whole application
+ * @return true when applyThemeToApplication() is allowed to install the theme palette and the
+ *         application QSS layer (default), false otherwise
+ * @sa setEnableApplicationTheme()
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 查询「ribbon 主题联动设置整个应用」是否开启
+ * @return 允许 applyThemeToApplication() 设置主题调色板与应用级 QSS 时返回 true（默认），
+ *         否则返回 false
+ * @sa setEnableApplicationTheme()
+ * \endif
+ */
+bool isEnableApplicationTheme()
+{
+    return applicationThemeFlag();
 }
 
 }

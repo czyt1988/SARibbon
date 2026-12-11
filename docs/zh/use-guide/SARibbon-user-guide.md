@@ -85,8 +85,9 @@ int main(int argc, char* argv[])
 | 8 | [Ribbon尺寸设置](./SARibbon-size-settings.md) | 调整标题栏、标签栏、面板等的高度和间距 |
 | 9 | [内容边距设置](./contents-margins-of-ribbon.md) | 设置窗口和 RibbonBar 的内容边距 |
 | 10 | [Ribbon主题](./SARibbon-theme.md) | 切换内置的6种主题样式 |
-| 11 | [自定义Ribbon主题](./design-your-theme.md) | 使用 QSS 深度定制界面风格 |
-| 12 | [Ribbon的用户配置化](./persistence-configuration-ribbon.md) | 实现用户自定义 Ribbon 并保存/加载配置 |
+| 11 | [主题联动与应用样式](./theme-application-integration.md) | 让整个应用跟随主题、关闭联动、与自有样式表共存 |
+| 12 | [自定义Ribbon主题](./design-your-theme.md) | 使用 QSS 深度定制界面风格 |
+| 13 | [Ribbon的用户配置化](./persistence-configuration-ribbon.md) | 实现用户自定义 Ribbon 并保存/加载配置 |
 
 ## Ribbon界面和传统menubar+toolbar的异同
 

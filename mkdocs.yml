@@ -1,4 +1,4 @@
-﻿site_name: SARibbon
+site_name: SARibbon
 site_author: 'Chen ZongYan'
 site_description: 'Qt Framework Ribbon Control'
 # 完整站点URL（包含仓库子路径）
@@ -75,6 +75,7 @@ plugins:
                 - Ribbon Size Settings: en/use-guide/SARibbon-size-settings.md
                 - Content Margins: en/use-guide/contents-margins-of-ribbon.md
                 - Ribbon Themes: en/use-guide/SARibbon-theme.md
+                - Theme Integration: en/use-guide/theme-application-integration.md
                 - JSON Theme Configuration: en/use-guide/json-theme-config.md
                 - Customize Your Theme: en/use-guide/design-your-theme.md
                 - User-Configurable Ribbon: en/use-guide/persistence-configuration-ribbon.md
@@ -124,6 +125,7 @@ plugins:
                 - Ribbon尺寸设置: zh/use-guide/SARibbon-size-settings.md
                 - 内容边距设置: zh/use-guide/contents-margins-of-ribbon.md
                 - Ribbon主题: zh/use-guide/SARibbon-theme.md
+                - 主题联动与应用样式: zh/use-guide/theme-application-integration.md
                 - JSON主题配置: zh/use-guide/json-theme-config.md
                 - 自定义Ribbon主题: zh/use-guide/design-your-theme.md
                 - Ribbon的用户配置化: zh/use-guide/persistence-configuration-ribbon.md

@@ -42,6 +42,7 @@ private Q_SLOTS:
     void testGalleryButtonsFollowTheme();
     void testGalleryFollowsThemeSwitch();
     void testApplicationPaletteMatchesTheme();
+    void testApplicationThemeSwitch();
 
 private:
     static QList< SARibbonTheme > builtInThemes();
@@ -204,6 +205,43 @@ void SARibbonThemeDarkIndicatorTest::testApplicationPaletteMatchesTheme()
     // User-defined themes have no built-in palette; the platform default is returned untouched.
     const QPalette user = SA::themePalette(SARibbonTheme::RibbonThemeUserDefine);
     QCOMPARE(user.color(QPalette::Window), QPalette().color(QPalette::Window));
+}
+
+void SARibbonThemeDarkIndicatorTest::testApplicationThemeSwitch()
+{
+    // Enabled by default: the previous behavior (ribbon theme also themes the application) stays.
+    QVERIFY(SA::isEnableApplicationTheme());
+
+    const QPalette originalPalette = qApp->palette();
+    const QString originalSheet    = qApp->styleSheet();
+    auto restoreApplicationState   = qScopeGuard([ originalPalette, originalSheet ]() {
+        SA::setEnableApplicationTheme(true);
+        qApp->setPalette(originalPalette);
+        qApp->setStyleSheet(originalSheet);
+    });
+
+    SA::applyThemeToApplication(SARibbonTheme::RibbonThemeModernDark);
+    const QColor darkWindow = SA::themePalette(SARibbonTheme::RibbonThemeModernDark).color(QPalette::Window);
+    QCOMPARE(qApp->palette().color(QPalette::Window), darkWindow);
+    const QString darkSheet = qApp->styleSheet();
+    QVERIFY(!darkSheet.isEmpty());
+
+    // With the switch off, applyThemeToApplication() must leave the application palette and
+    // stylesheet alone: that is what keeps a user-owned global theme intact.
+    SA::setEnableApplicationTheme(false);
+    QVERIFY(!SA::isEnableApplicationTheme());
+    SA::applyThemeToApplication(SARibbonTheme::RibbonThemeModernLight);
+    QCOMPARE(qApp->styleSheet(), darkSheet);
+    QCOMPARE(qApp->palette().color(QPalette::Window), darkWindow);
+
+    // The pure generators keep working while the switch is off; applications can still merge them.
+    QVERIFY(!SA::themeApplicationStyleSheet(SARibbonTheme::RibbonThemeModernLight).isEmpty());
+
+    // Re-enabling restores the linkage immediately.
+    SA::setEnableApplicationTheme(true);
+    SA::applyThemeToApplication(SARibbonTheme::RibbonThemeModernLight);
+    QCOMPARE(qApp->palette().color(QPalette::Window),
+             SA::themePalette(SARibbonTheme::RibbonThemeModernLight).color(QPalette::Window));
 }
 
 QTEST_MAIN(SARibbonThemeDarkIndicatorTest)

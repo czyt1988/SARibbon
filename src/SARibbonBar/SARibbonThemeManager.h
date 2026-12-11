@@ -29,6 +29,12 @@ SA_RIBBON_EXPORT QString themeApplicationStyleSheet(SARibbonTheme theme);
 // Apply a built-in theme to the whole application: installs themePalette() and themeApplicationStyleSheet()
 SA_RIBBON_EXPORT void applyThemeToApplication(SARibbonTheme theme);
 
+// Enable or disable letting the ribbon theme also theme the whole application; enabled by default
+SA_RIBBON_EXPORT void setEnableApplicationTheme(bool on);
+
+// Query whether the ribbon theme is allowed to also theme the whole application
+SA_RIBBON_EXPORT bool isEnableApplicationTheme();
+
 }
 
 #endif  // SARIBBONTHEMEMANAGER_H

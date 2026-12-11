@@ -211,20 +211,25 @@ If your application already applies its own style sheets, **merge** the Ribbon Q
 | `isDarkTheme()` / `isDarkHeaderTheme()` | `SA::SARibbonThemeData` | Whole-surface dark / dark or colored title row |
 | `themeMargins()` / `themeContextColorList()` / `themeContextHighlight()` / `themeBaselineColor()` | `SA::SARibbonThemeData` | Tab margin, context colors, highlight function, baseline color |
 | `setTabIndicatorStyle(SARibbonTabIndicator)` / `setTabUnderlineColor(QColor)` | `SARibbonTabBar` | Selected-tab indicator style and color |
-| `themePalette()` / `themeApplicationStyleSheet()` / `applyThemeToApplication()` | SA namespace (`SARibbonThemeManager.h`) | Palette and QSS that make non-ribbon windows follow the theme (see "Theming the Whole Application") |
+| `themePalette()` / `themeApplicationStyleSheet()` / `applyThemeToApplication()` | SA namespace (`SARibbonThemeManager.h`) | Palette and QSS that make non-ribbon windows follow the theme (see [Theme Integration](./theme-application-integration.md)) |
 | `SA::setEnableSystemDarkModeAutoSwitch(bool)` | SA namespace (`SARibbonUtil.h`) | Enable/disable the default-theme auto-switch triggered by system dark mode (enabled by default) |
 | `SA::isEnableSystemDarkModeAutoSwitch()` | SA namespace (`SARibbonUtil.h`) | Query whether the system dark mode auto-switch is enabled |
+| `SA::setEnableApplicationTheme(bool)` / `SA::isEnableApplicationTheme()` | SA namespace (`SARibbonThemeManager.h`) | Application-theme linkage switch, enabled by default; when off the ribbon theme never replaces the application palette or stylesheet (see [Theme Integration](./theme-application-integration.md)) |
 
 !!! note "SARibbonMainWindow vs SARibbonWidget"
     Both classes expose `setRibbonTheme()` and the `ribbonTheme` property, but there is a key behavioral difference. **SARibbonMainWindow** calls `bar->setContextCategoryColorHighLight()` per theme to adjust the context category title text highlight. **SARibbonWidget** does not call this method, which means the highlight function from the previous theme persists when switching themes.
 
-### No themeChanged Signal
+### Theme-change signal
 
-`SARibbonMainWindow` and `SARibbonWidget` do **not** emit a `themeChanged` signal. To react to theme changes in your application:
+`SARibbonMainWindow` / `SARibbonWidget` emit `ribbonThemeChanged(SARibbonTheme)` after every `setRibbonTheme()`, so reacting to theme changes is a plain signal connection:
 
-- **Override `setRibbonTheme()`** in a subclass and emit your own signal
-- **Connect to the ComboBox or UI control** that triggers the theme switch (see the Dynamic Theme Switching Example below)
-- **Use an event filter** on the main window to detect style changes
+```cpp
+connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, [](SARibbonTheme theme) {
+    qDebug() << "theme changed:" << static_cast< int >(theme);
+});
+```
+
+Earlier versions had no such signal and required overriding `setRibbonTheme()` or connecting to the ComboBox `currentIndexChanged`; those workarounds still work. All linkage logic in [Theme Integration](./theme-application-integration.md) is built on this signal.
 
 !!! note "Setting theme in the constructor — root cause"
     On some Qt versions, calling `setRibbonTheme()` directly in the constructor may not fully take effect. `setRibbonTheme()` performs two phases:
