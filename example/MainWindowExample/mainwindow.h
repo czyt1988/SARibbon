@@ -1,4 +1,4 @@
-﻿#ifndef MAINWINDOW_H
+#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 #include "SARibbonMainWindow.h"
 #include <QHash>
@@ -105,6 +105,8 @@ private:
 
     // Creates the "MDI" category demonstrating multi document sub windows
     void createCategoryMdi(SARibbonCategory* page);
+    // Create the panel compression demo page
+    void createCategoryCompression(SARibbonCategory* page);
 
     // Replaces the central widget with a tab widget hosting the log view and the MDI workspace
     void createWorkspace();

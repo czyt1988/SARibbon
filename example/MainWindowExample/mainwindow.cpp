@@ -276,6 +276,13 @@ void MainWindow::initUI()
     createCategoryMdi(categoryMdi);
     PRINT_COST("add category mdi page");
 
+    SARibbonCategory* categoryCompress = new SARibbonCategory();
+    categoryCompress->setCategoryName(tr("Compress"));
+    categoryCompress->setObjectName(("categoryCompress"));
+    ribbonBar->addCategoryPage(categoryCompress);
+    createCategoryCompression(categoryCompress);
+    PRINT_COST("add category compression page");
+
     createContextCategory1();
     PRINT_COST("add context1 category page");
 
@@ -2974,6 +2981,63 @@ void MainWindow::createCategoryMdi(SARibbonCategory* page)
         }
     });
     panelView->addSmallWidget(tabbedView);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Build the panel compression demo page
+ * @details Shrink the window with this page active: panels that do not fit are replaced by one large
+ *          button that shows the panel icon and name. Clicking that button opens the original panel in a
+ *          popup. The first panel carries a checkable action that toggles the feature at runtime.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 构建面板压缩演示页
+ * @details 缩小窗口即可看到放不下的面板被压缩成显示面板图标和名称的大按钮，点击按钮以弹出窗口显示原面板。
+ *          第一个面板里有一个可勾选 action，可在运行时开关该功能。
+ * \endif
+ */
+void MainWindow::createCategoryCompression(SARibbonCategory* page)
+{
+    auto addDemoPanel = [ this, page ](const QString& title, const QString& iconPath, const QString& objectName) {
+        SARibbonPanel* panel = page->addPanel(title);
+        panel->setObjectName(objectName);
+        // 压缩图标：未设置时会回退到面板内第一个 action 的图标
+        panel->setPanelIcon(QIcon(iconPath));
+        QAction* first = createAction(title + QStringLiteral(" A"), iconPath, objectName + QStringLiteral("ActionA"));
+        panel->addLargeAction(first);
+        QAction* second = createAction(title + QStringLiteral(" B"), QStringLiteral(":/icon/icon/item.svg"),
+                                       objectName + QStringLiteral("ActionB"));
+        panel->addLargeAction(second);
+        return panel;
+    };
+
+    SARibbonPanel* clipboard = addDemoPanel(tr("Clipboard"), QStringLiteral(":/icon/icon/save.svg"),
+                                            QStringLiteral("panelCompressClipboard"));
+    QAction* toggleCompression = createAction(tr("Panel compression"), QStringLiteral(":/icon/icon/customize.svg"),
+                                              QStringLiteral("actionTogglePanelCompression"));
+    toggleCompression->setCheckable(true);
+    toggleCompression->setChecked(ribbonBar()->isPanelCompressionEnabled());
+    toggleCompression->setToolTip(tr("Enable or disable panel compression at runtime"));
+    connect(toggleCompression, &QAction::toggled, this, [ this ](bool on) {
+        if (SARibbonBar* bar = ribbonBar()) {
+            bar->setPanelCompressionEnabled(on);
+        }
+    });
+    clipboard->addLargeAction(toggleCompression);
+
+    addDemoPanel(tr("Font"), QStringLiteral(":/icon/icon/folder-star.svg"), QStringLiteral("panelCompressFont"));
+    addDemoPanel(tr("Paragraph"), QStringLiteral(":/icon/icon/folder-table.svg"),
+                 QStringLiteral("panelCompressParagraph"));
+
+    // 带自定义控件的面板：弹出面板里显示的是原面板，控件保持原样
+    SARibbonPanel* editing = addDemoPanel(tr("Editing"), QStringLiteral(":/icon/icon/folder-checkmark.svg"),
+                                          QStringLiteral("panelCompressEditing"));
+    QComboBox* combo = new QComboBox();
+    combo->addItems({ tr("Option 1"), tr("Option 2"), tr("Option 3") });
+    editing->addWidget(combo, SARibbonPanelItem::Large);
+
+    addDemoPanel(tr("View"), QStringLiteral(":/icon/icon/test1.svg"), QStringLiteral("panelCompressView"));
 }
 
 /**
