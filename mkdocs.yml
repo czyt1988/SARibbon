@@ -73,6 +73,7 @@ plugins:
                 - Parameter Grid: en/use-guide/parameter-grid.md
                 - Ribbon Button Layout Guide: en/use-guide/layout-of-ribbonbutton.md
                 - Ribbon Size Settings: en/use-guide/SARibbon-size-settings.md
+- Panel Compression: en/use-guide/panel-compression.md
                 - Content Margins: en/use-guide/contents-margins-of-ribbon.md
                 - Ribbon Themes: en/use-guide/SARibbon-theme.md
                 - Theme Integration: en/use-guide/theme-application-integration.md
@@ -123,6 +124,7 @@ plugins:
                 - 参数网格: zh/use-guide/parameter-grid.md
                 - Ribbon按钮布局说明: zh/use-guide/layout-of-ribbonbutton.md
                 - Ribbon尺寸设置: zh/use-guide/SARibbon-size-settings.md
+- 面板压缩: zh/use-guide/panel-compression.md
                 - 内容边距设置: zh/use-guide/contents-margins-of-ribbon.md
                 - Ribbon主题: zh/use-guide/SARibbon-theme.md
                 - 主题联动与应用样式: zh/use-guide/theme-application-integration.md
