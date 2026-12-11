@@ -111,7 +111,10 @@ struct CategoryFixture
 
     int widthForOneCollapse(int naturalWidth, int compressedWidth) const
     {
-        return naturalTotal - (naturalWidth - compressedWidth);
+        // 引擎的压缩决策总量包含 category layout 的 contentsMargins，而 category.sizeHint()
+        // 只反映面板+分割线的几何总宽，所以这里要把边距加回去，才能精确落在“只压缩一个面板”的阈值上
+        const QMargins mag = category.layout() ? category.layout()->contentsMargins() : QMargins();
+        return naturalTotal + mag.left() + mag.right() - (naturalWidth - compressedWidth);
     }
 };
 }  // namespace
