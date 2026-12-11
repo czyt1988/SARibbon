@@ -41,12 +41,107 @@ SARibbonCategoryLayoutEngine::Result SARibbonCategoryLayoutEngine::layout(QVecto
     // total 是总宽，不是x坐标系，x才是坐标系
     // 单次遍历收集 sizeHint，避免后续重复调用
     const SARibbonCategorySizeHints& hints = input.sizeHints;
-    int total = hints.totalWidth;
+
+    const int itemCount = items.size();
+    QVector< int > naturalPanelWidths(itemCount, 0);
+    QVector< int > separatorWidths(itemCount, 0);
+    QVector< int > compressedWidths(itemCount, 0);
+    QVector< int > compressionSavings(itemCount, 0);
+    QVector< bool > compressed(itemCount, false);
+
+    // 自然总宽（含 margins）用于压缩决策；压缩面板在 category 中被隐藏，但 isHidden() 已按
+    // 前端的“已应用压缩态”放行，因此这里仍能拿到面板的原始 sizeHint
+    const int naturalTotal = hints.totalWidth;
+    for (int i = 0; i < itemCount; ++i) {
+        if (items[ i ]->isHidden()) {
+            continue;
+        }
+        naturalPanelWidths[ i ] = hints.panelSizes.value(i).width();
+        separatorWidths[ i ]    = hints.separatorSizes.value(i).width();
+    }
+
+    // == 面板压缩决策 ==
+    // 与 dev-2.0 的 SARibbonCategoryLayout 语义一致：按优先顺序逐个压缩到装得下，全部压缩仍
+    // 装不下时保留滚动；展开回弹需要额外死区，避免临界宽度抖动。决策阶段只写 resultCompressed，
+    // 显隐由前端在应用阶段处理。
+    if (input.compressionEnabled && (categoryWidth > 0) && (itemCount > 0)) {
+        QVector< int > candidates;
+        QVector< bool > used(itemCount, false);
+        auto tryAppendCandidate = [ & ](int index) {
+            if ((index < 0) || (index >= itemCount) || used[ index ]) {
+                return;
+            }
+            SARibbonAbstractCategoryItem* item = items[ index ];
+            if ((nullptr == item) || item->isHidden()) {
+                return;
+            }
+            if (!hints.canCompress.value(index, false)) {
+                return;
+            }
+            const int compressedWidth = hints.compressedPanelWidths.value(index, 0);
+            const int saving          = naturalPanelWidths[ index ] - compressedWidth;
+            // 压缩后不比原来窄就没有意义，避免“压缩反而更占宽”
+            if ((compressedWidth <= 0) || (saving <= 0)) {
+                return;
+            }
+            used[ index ]              = true;
+            compressedWidths[ index ]  = compressedWidth;
+            compressionSavings[ index ] = saving;
+            candidates.append(index);
+        };
+        for (int index : input.compressionOrder) {
+            tryAppendCandidate(index);
+        }
+        for (int i = itemCount - 1; i >= 0; --i) {
+            tryAppendCandidate(i);
+        }
+
+        if (!candidates.isEmpty()) {
+            auto collapsedCountForWidth = [ & ](int width) -> int {
+                int w = naturalTotal;
+                int n = 0;
+                for (int index : candidates) {
+                    if (w <= width) {
+                        break;
+                    }
+                    w -= compressionSavings[ index ];
+                    ++n;
+                }
+                return n;
+            };
+            int target = collapsedCountForWidth(categoryWidth);
+            // 已应用压缩态中位于候选顺序前缀的数量，用于回弹死区判断
+            int previous = 0;
+            for (int index : candidates) {
+                if (!items[ index ]->isCompressed) {
+                    break;
+                }
+                ++previous;
+            }
+            if (target < previous) {
+                target = qMin(previous,
+                              collapsedCountForWidth(qMax(0, categoryWidth - input.compressionHysteresis)));
+            }
+            for (int i = 0; i < target; ++i) {
+                compressed[ candidates[ i ] ] = true;
+            }
+        }
+    }
+
+    // 应用压缩状态得到有效总宽
+    int total = naturalTotal;
+    for (int i = 0; i < itemCount; ++i) {
+        items[ i ]->resultCompressed = compressed[ i ];
+        if (items[ i ]->isHidden() || !compressed[ i ]) {
+            continue;
+        }
+        total -= compressionSavings[ i ];
+    }
 
     // 扩展的宽度
     int expandWidth = 0;
 
-    // 判断是否需要滚动，总长度超过宽度就需要滚动
+    // 判断是否需要滚动：压缩到极限仍放不下时保留原有滚动策略（先压缩、后滚动）
     bool needsScrolling = (total > categoryWidth);
 
     result.scrollFlags = scrollButtonFlags(total, categoryWidth, input.xBase, input.isRTL);
@@ -65,9 +160,19 @@ SARibbonCategoryLayoutEngine::Result SARibbonCategoryLayoutEngine::layout(QVecto
         // 无法显示，必须这里把mBaseX设置为0
         xBase = 0;
 
-        // 计算可扩展的宽度，canExpandingCount 已由 collectSizeHints 收集
-        if (hints.canExpandingCount > 0) {
-            expandWidth = (categoryWidth - total) / hints.canExpandingCount;
+        // 计算可扩展的宽度：只有未压缩且允许扩展的项参与分摊（canExpandingCount 由适配器收集，
+        // 但压缩项不应再吃剩余宽度）
+        int expandingCount = 0;
+        for (int i = 0; i < itemCount; ++i) {
+            if (items[ i ]->isHidden() || compressed[ i ]) {
+                continue;
+            }
+            if (items[ i ]->expandingDirections() & Qt::Horizontal) {
+                ++expandingCount;
+            }
+        }
+        if (expandingCount > 0) {
+            expandWidth = (categoryWidth - total) / expandingCount;
         } else {
             expandWidth = 0;
         }
@@ -99,9 +204,10 @@ SARibbonCategoryLayoutEngine::Result SARibbonCategoryLayoutEngine::layout(QVecto
             continue;
         }
         // 使用 collectSizeHints 收集的 sizeHint，避免重复调用
-        QSize panelSize     = hints.panelSizes[ i ];
-        QSize SeparatorSize = hints.separatorSizes[ i ];
-        if (item->expandingDirections() & Qt::Horizontal) {
+        QSize panelSize = compressed[ i ] ? QSize(compressedWidths[ i ], hints.panelSizes.value(i).height())
+                                          : hints.panelSizes.value(i);
+        QSize SeparatorSize = hints.separatorSizes.value(i);
+        if (!compressed[ i ] && (item->expandingDirections() & Qt::Horizontal)) {
             // 可扩展，就把panel扩展到最大（2.x 经 SARibbonPanel::isExpanding 判定，
             // 经契约 expandingDirections 泛化——仅 widgets 适配器实现该语义）
             // 但内容可能有宽度上限（如限宽的 gallery），超过内容上限的部分只会在 panel

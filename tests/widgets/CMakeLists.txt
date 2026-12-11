@@ -105,3 +105,4 @@ if(QT_VERSION_MAJOR GREATER_EQUAL 6)
     set_tests_properties(SARibbonBarRegionGolden PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
+add_saribbon_test(SARibbonPanelCompressionTest SARibbonPanelCompressionTest.cpp)

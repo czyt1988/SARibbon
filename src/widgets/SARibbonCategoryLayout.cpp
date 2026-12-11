@@ -2,10 +2,13 @@
 #include <QLayoutItem>
 #include "SARibbonPanel.h"
 #include "SARibbonElementManager.h"
+#include "SARibbonPanelCompressedButton.h"
+#include "SARibbonPanelPopup.h"
 #include "SARibbonSeparatorWidget.h"
 #include "SARibbonUtil.h"
 #include <QApplication>
 #include <QPropertyAnimation>
+#include <QTimer>
 
 #ifndef SARibbonCategoryLayout_DEBUG_PRINT
 #define SARibbonCategoryLayout_DEBUG_PRINT 0
@@ -58,7 +61,7 @@ public:
      * @return 包含总宽度、可扩展面板数量和每个 item 的 sizeHint 的结构体
      * \endif
      */
-    SizeHintCollection collectSizeHints() const;
+    SizeHintCollection collectSizeHints();
 
 public:
     bool mDirty { true };
@@ -72,6 +75,12 @@ public:
     QSize mMinSizeHint;
     QList< SARibbonCategoryLayoutItem* > mItemList;
     SARibbonAlignment mCategoryAlignment { SARibbonAlignment::AlignLeft };  ///< 对齐方式
+    // 面板压缩相关
+    bool mCompressionEnabled { true };              ///< 面板宽度不足时是否压缩成按钮
+    int mCompressionHysteresis { 24 };              ///< 展开回弹死区，避免临界宽度来回抖动
+    QList< SARibbonPanel* > mPanelCollapseOrder;    ///< 用户指定的优先压缩顺序
+    QPointer< SARibbonPanelPopup > mPanelPopup;     ///< 承载压缩面板的弹出窗口
+    QPointer< QWidget > mExtractingWidget;          ///< 正被移入弹出窗口的面板，Qt 的自动删项需放行
     // 动画相关
     QPropertyAnimation* mScrollAnimation { nullptr };
     int mTargetScrollPosition { 0 };
@@ -109,11 +118,14 @@ SARibbonCategoryLayout::PrivateData::PrivateData(SARibbonCategoryLayout* p) : q_
  * @return 包含所有收集数据的结构体
  * \endif
  */
-SizeHintCollection SARibbonCategoryLayout::PrivateData::collectSizeHints() const
+SizeHintCollection SARibbonCategoryLayout::PrivateData::collectSizeHints()
 {
     SizeHintCollection result;
-    result.panelSizes.resize(mItemList.size());
-    result.separatorSizes.resize(mItemList.size());
+    const int itemCount = mItemList.size();
+    result.panelSizes.resize(itemCount);
+    result.separatorSizes.resize(itemCount);
+    result.compressedPanelWidths.resize(itemCount);
+    result.canCompress.resize(itemCount);
 
     QMargins mag = q_ptr->contentsMargins();
     if (!mag.isNull()) {
@@ -123,9 +135,12 @@ SizeHintCollection SARibbonCategoryLayout::PrivateData::collectSizeHints() const
     int debug_i__ = 0;
     QString debug_collectSizeHints__;
 #endif
-    for (int i = 0; i < mItemList.size(); ++i) {
+    for (int i = 0; i < itemCount; ++i) {
         SARibbonCategoryLayoutItem* item = mItemList[ i ];
-        if (item->isEmpty()) {
+        SARibbonPanel* panel             = item->toPanelWidget();
+        // 压缩面板在 category 中被隐藏，但 isHidden() 已按“已应用压缩态”放行，
+        // 因此这里仍按面板原始 sizeHint 计算自然宽度
+        if (item->isHidden() || (nullptr == panel)) {
 // 如果是hide就直接跳过
 #if SARibbonCategoryLayout_DEBUG_PRINT
             ++debug_i__;
@@ -134,7 +149,7 @@ SizeHintCollection SARibbonCategoryLayout::PrivateData::collectSizeHints() const
 #endif
             continue;
         }
-        QSize panelSize = item->widget()->sizeHint();
+        QSize panelSize = panel->sizeHint();
         QSize SeparatorSize(0, 0);
         if (item->separatorWidget) {
             SeparatorSize = item->separatorWidget->sizeHint();
@@ -143,9 +158,15 @@ SizeHintCollection SARibbonCategoryLayout::PrivateData::collectSizeHints() const
         result.separatorSizes[ i ] = SeparatorSize;
         result.totalWidth += panelSize.width();
         result.totalWidth += SeparatorSize.width();
-        if (SARibbonPanel* p = qobject_cast< SARibbonPanel* >(item->widget())) {
-            if (p->isExpanding()) {
-                ++result.canExpandingCount;
+        if (panel->isExpanding()) {
+            ++result.canExpandingCount;
+        }
+        // 压缩按钮的宽度：只有允许压缩的面板才需要创建按钮；宽度在引擎里用于压缩收益计算
+        if (panel->isCanCompress()) {
+            const int compressedWidth = q_ptr->compressedButtonWidth(item);
+            if (compressedWidth > 0) {
+                result.compressedPanelWidths[ i ] = compressedWidth;
+                result.canCompress[ i ]           = true;
             }
         }
 #if SARibbonCategoryLayout_DEBUG_PRINT
@@ -186,6 +207,10 @@ SARibbonCategoryLayout::SARibbonCategoryLayout(SARibbonCategory* parent)
 
 SARibbonCategoryLayout::~SARibbonCategoryLayout()
 {
+    // 若某个被压缩的面板正在弹出窗口中显示，先关闭弹窗把面板归还，再析构布局项
+    if (d_ptr->mPanelPopup) {
+        d_ptr->mPanelPopup->closePanel();
+    }
     while (auto item = takePanelItem(0)) {
         if (item->separatorWidget) {
             item->separatorWidget->deleteLater();
@@ -243,6 +268,15 @@ QLayoutItem* SARibbonCategoryLayout::itemAt(int index) const
  */
 QLayoutItem* SARibbonCategoryLayout::takeAt(int index)
 {
+    // QWidget 把布局管理的子控件 reparent 走时会向父布局派发 ChildRemoved，QLayout 的默认处理会
+    // 调用 takeAt() 并把返回的 item 直接 delete。压缩面板弹出时正是有意的 reparent，必须拒绝交出
+    // 这个 item，否则布局项（以及压缩按钮）会被 Qt 回收，弹窗关闭后无法还原。
+    if (d_ptr->mExtractingWidget) {
+        SARibbonCategoryLayoutItem* item = d_ptr->mItemList.value(index, nullptr);
+        if (item && (item->widget() == d_ptr->mExtractingWidget)) {
+            return nullptr;
+        }
+    }
     QLayoutItem* r = takePanelItem(index);
     invalidate();
     return r;
@@ -252,11 +286,20 @@ SARibbonCategoryLayoutItem* SARibbonCategoryLayout::takePanelItem(int index)
 {
     if ((index >= 0) && (index < d_ptr->mItemList.size())) {
         SARibbonCategoryLayoutItem* item = d_ptr->mItemList.takeAt(index);
+        // 被压缩的面板可能正由弹出窗口承载，先关闭弹窗把面板归还给 category
+        if (d_ptr->mPanelPopup && item->toPanelWidget() && d_ptr->mPanelPopup->isShowing(item->toPanelWidget())) {
+            d_ptr->mPanelPopup->closePanel();
+        }
         if (item->widget()) {
             item->widget()->hide();
         }
         if (item->separatorWidget) {
             item->separatorWidget->hide();
+        }
+        if (item->compressedButton) {
+            item->compressedButton->hide();
+            item->compressedButton->deleteLater();
+            item->compressedButton = nullptr;
         }
         return (item);
     }
@@ -443,6 +486,19 @@ void SARibbonCategoryLayout::updateGeometryArr()
     input.isRTL         = SA::saIsRTL();
     input.xBase         = d_ptr->mXBase;
     input.sizeHints     = d_ptr->collectSizeHints();
+    // 面板压缩：决策在 core 引擎完成，本适配器只提供配置、压缩顺序与压缩按钮宽度
+    input.compressionEnabled   = d_ptr->mCompressionEnabled;
+    input.compressionHysteresis = d_ptr->mCompressionHysteresis;
+    if (d_ptr->mCompressionEnabled && !d_ptr->mPanelCollapseOrder.isEmpty()) {
+        for (SARibbonPanel* panel : sa_as_const(d_ptr->mPanelCollapseOrder)) {
+            for (int i = 0; i < d_ptr->mItemList.size(); ++i) {
+                if (d_ptr->mItemList[ i ]->toPanelWidget() == panel) {
+                    input.compressionOrder.append(i);
+                    break;
+                }
+            }
+        }
+    }
 
     QVector< SARibbon::Core::SARibbonAbstractCategoryItem* > items;
     items.reserve(d_ptr->mItemList.size());
@@ -459,6 +515,21 @@ void SARibbonCategoryLayout::updateGeometryArr()
     mCachedMinSizeHint           = r.minSizeHint;
     d_ptr->mIsRightScrollBtnShow = r.scrollFlags.showRight;
     d_ptr->mIsLeftScrollBtnShow  = r.scrollFlags.showLeft;
+
+    // 面板恢复展开后，承载它的弹出窗口已经没有意义
+    if (d_ptr->mPanelPopup && d_ptr->mPanelPopup->hostedPanel()) {
+        SARibbonPanel* popupPanel = d_ptr->mPanelPopup->hostedPanel();
+        bool stillCompressed      = false;
+        for (SARibbonCategoryLayoutItem* item : sa_as_const(d_ptr->mItemList)) {
+            if (item->toPanelWidget() == popupPanel) {
+                stillCompressed = item->resultCompressed;
+                break;
+            }
+        }
+        if (!stillCompressed) {
+            d_ptr->mPanelPopup->closePanel();
+        }
+    }
 
     // widget 副作用：隐藏项的分割线 hide（2.x 在函数体内执行，留在壳内；
     // doLayout 的批处理照旧，两条路径幂等）
@@ -530,19 +601,24 @@ void SARibbonCategoryLayout::doLayout()
 #if SARibbonCategoryLayout_DEBUG_PRINT
     int debug_i__(0);
 #endif
-    // 先确定最后一个可见panel的索引：其分割线不显示（避免最右侧出现悬空分割线）
+    // 先确定最后一个可见项的索引：其分割线不显示（避免最右侧出现悬空分割线）
     int lastVisibleIndex = -1;
     const int itemsize   = d_ptr->mItemList.size();
     for (int i = itemsize - 1; i >= 0; --i) {
-        if (!d_ptr->mItemList[ i ]->isEmpty()) {
+        if (!d_ptr->mItemList[ i ]->isHidden()) {
             lastVisibleIndex = i;
             break;
         }
     }
+    SARibbonPanelPopup* panelPopup = d_ptr->mPanelPopup.data();
     for (int i = 0; i < itemsize; ++i) {
         SARibbonCategoryLayoutItem* item = d_ptr->mItemList[ i ];
-        if (item->isEmpty()) {
+        if (item->isHidden()) {
+            item->isCompressed = false;
             hideWidgets << item->widget();
+            if (item->compressedButton) {
+                hideWidgets << item->compressedButton;
+            }
             if (item->separatorWidget) {
                 hideWidgets << item->separatorWidget;
             }
@@ -550,34 +626,51 @@ void SARibbonCategoryLayout::doLayout()
             qDebug() << "  |-[" << debug_i__ << "]panelName(" << item->toPanelWidget()->panelName() << ",will hide";
             ++debug_i__;
 #endif
-        } else {
-            //! 这里不能用item->setGeometry(item->mWillSetGeometry);这样会得到一个很奇怪的显示效果
-            //! 就是窗口的最左边不会移出去，而是把最右边压缩，
-            item->widget()->setGeometry(item->mWillSetGeometry);
-            //            item->widget()->setFixedSize(item->mWillSetGeometry.size());
-            //            item->widget()->move(item->mWillSetGeometry.topLeft());
-            //            item->setGeometry(item->mWillSetGeometry);
-            showWidgets << item->widget();
-            if (item->separatorWidget) {
-                item->separatorWidget->setGeometry(item->mWillSetSeparatorGeometry);
-                // 每个控件的显隐决策必须唯一（QToolBarLayout语义）：同一轮布局内一个控件
-                // 只进show或hide一个列表。最后可见panel的分割线只hide，其余panel的分割线只show。
-                // 若同一分割线先进show列表又进hide列表，每轮布局都会先show再hide产生一次真实
-                // 显隐迁移，而真实迁移会同步invalidate本布局并触发Qt立即activate重排，形成
-                // doLayout->show->activate->doLayout的死循环
-                if (i == lastVisibleIndex) {
-                    hideWidgets << item->separatorWidget;
-                } else {
-                    showWidgets << item->separatorWidget;
-                }
-            }
-#if SARibbonCategoryLayout_DEBUG_PRINT
-            qDebug() << "  |-[" << debug_i__ << "]panelName(" << item->toPanelWidget()->panelName()
-                     << "),willSetGeometry:" << item->mWillSetGeometry
-                     << ",WillSetSeparatorGeometry:" << item->mWillSetSeparatorGeometry;
-            ++debug_i__;
-#endif
+            continue;
         }
+        SARibbonPanel* panel = item->toPanelWidget();
+        // 弹出窗口打开时面板已经重新挂到 popup 下，不能再改它的几何或显隐，否则弹窗内容会消失
+        const bool inPopup = (nullptr != panelPopup) && (nullptr != panel) && panelPopup->isShowing(panel);
+        if (item->resultCompressed) {
+            // 压缩态：面板隐藏，由一个带图标和名称的按钮占位
+            if ((nullptr != panel) && !inPopup) {
+                hideWidgets << panel;
+            }
+            if (item->compressedButton) {
+                item->compressedButton->setGeometry(item->mWillSetGeometry);
+                showWidgets << item->compressedButton;
+            }
+        } else {
+            if (item->compressedButton) {
+                hideWidgets << item->compressedButton;
+            }
+            if (panel) {
+                //! 这里不能用item->setGeometry(item->mWillSetGeometry);这样会得到一个很奇怪的显示效果
+                //! 就是窗口的最左边不会移出去，而是把最右边压缩，
+                panel->setGeometry(item->mWillSetGeometry);
+                showWidgets << panel;
+            }
+        }
+        item->isCompressed = item->resultCompressed;
+        if (item->separatorWidget) {
+            item->separatorWidget->setGeometry(item->mWillSetSeparatorGeometry);
+            // 每个控件的显隐决策必须唯一（QToolBarLayout语义）：同一轮布局内一个控件
+            // 只进show或hide一个列表。最后可见项的分割线只hide，其余分割线只show。
+            // 若同一分割线先进show列表又进hide列表，每轮布局都会先show再hide产生一次真实
+            // 显隐迁移，而真实迁移会同步invalidate本布局并触发Qt立即activate重排，形成
+            // doLayout->show->activate->doLayout的死循环
+            if (i == lastVisibleIndex) {
+                hideWidgets << item->separatorWidget;
+            } else {
+                showWidgets << item->separatorWidget;
+            }
+        }
+#if SARibbonCategoryLayout_DEBUG_PRINT
+        qDebug() << "  |-[" << debug_i__ << "]panelName(" << item->toPanelWidget()->panelName()
+                 << "),compressed:" << item->isCompressed << ",willSetGeometry:" << item->mWillSetGeometry
+                 << ",WillSetSeparatorGeometry:" << item->mWillSetSeparatorGeometry;
+        ++debug_i__;
+#endif
     }
 
     d_ptr->mRightScrollBtn->setVisible(d_ptr->mIsRightScrollBtnShow);
@@ -966,7 +1059,7 @@ void SARibbonCategoryLayout::updateScrollOffset(int newXBase)
     // In RTL mode, mWillSetGeometry contains mirrored coordinates, so negate delta
     const int actualDelta = SA::saIsRTL() ? -delta : delta;
     for (SARibbonCategoryLayoutItem* item : sa_as_const(d_ptr->mItemList)) {
-        if (!item->isEmpty()) {
+        if (!item->isHidden()) {
             item->mWillSetGeometry.translate(actualDelta, 0);
             item->mWillSetSeparatorGeometry.translate(actualDelta, 0);
         }
@@ -1219,6 +1312,180 @@ void SARibbonCategoryLayout::setGeometry(const QRect& rect)
     updateGeometryArr();
     doLayout();
 }
+
+/**
+ * \if ENGLISH
+ * @brief Enable or disable panel compression
+ * @details When enabled (the default), panels that do not fit in the category width are replaced by one
+ *          large button showing the panel icon and name; clicking the button opens the panel in a popup.
+ *          When disabled, the previous horizontal scrolling behaviour is used unchanged.
+ * @param on True to enable panel compression
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 启用或关闭面板压缩
+ * @details 开启（默认）时，在 category 宽度内显示不下的面板会被替换为一个显示面板图标和名称的大按钮，
+ *          点击按钮会以弹出窗口的形式显示面板内容；关闭时保持原有的水平滚动策略。
+ * @param on 传入 true 开启面板压缩
+ * \endif
+ */
+void SARibbonCategoryLayout::setPanelCompressionEnabled(bool on)
+{
+    if (d_ptr->mCompressionEnabled == on) {
+        return;
+    }
+    d_ptr->mCompressionEnabled = on;
+    if (!on && d_ptr->mPanelPopup) {
+        d_ptr->mPanelPopup->closePanel();
+    }
+    invalidate();
+    if (QWidget* p = parentWidget()) {
+        p->updateGeometry();
+    }
+}
+
+bool SARibbonCategoryLayout::isPanelCompressionEnabled() const
+{
+    return d_ptr->mCompressionEnabled;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Sets the order in which panels are compressed
+ * @details Panels in the list are compressed first, in the given order; the remaining panels are
+ *          compressed from right to left. Panels that are not part of the category are ignored.
+ * @param order Panels in compression priority order
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置面板压缩顺序
+ * @details 列表中的面板按给定顺序优先压缩，其余面板从右向左压缩；不属于当前 category 的面板会被忽略。
+ * @param order 按压缩优先级排列的面板
+ * \endif
+ */
+void SARibbonCategoryLayout::setPanelCollapseOrder(const QList< SARibbonPanel* >& order)
+{
+    if (d_ptr->mPanelCollapseOrder == order) {
+        return;
+    }
+    d_ptr->mPanelCollapseOrder = order;
+    invalidate();
+    if (QWidget* p = parentWidget()) {
+        p->updateGeometry();
+    }
+}
+
+QList< SARibbonPanel* > SARibbonCategoryLayout::panelCollapseOrder() const
+{
+    return d_ptr->mPanelCollapseOrder;
+}
+
+bool SARibbonCategoryLayout::isPanelCompressed(SARibbonPanel* panel) const
+{
+    if (nullptr == panel) {
+        return false;
+    }
+    for (SARibbonCategoryLayoutItem* item : sa_as_const(d_ptr->mItemList)) {
+        if (item->toPanelWidget() == panel) {
+            return item->isCompressed;
+        }
+    }
+    return false;
+}
+
+void SARibbonCategoryLayout::showCompressedPanelPopup(SARibbonPanel* panel)
+{
+    QWidget* parent = parentWidget();
+    if ((nullptr == parent) || (nullptr == panel)) {
+        return;
+    }
+    SARibbonCategoryLayoutItem* item = nullptr;
+    for (SARibbonCategoryLayoutItem* i : sa_as_const(d_ptr->mItemList)) {
+        if (i->toPanelWidget() == panel) {
+            item = i;
+            break;
+        }
+    }
+    if ((nullptr == item) || !item->isCompressed || (nullptr == item->compressedButton)) {
+        return;
+    }
+    const QRect anchor(item->compressedButton->mapToGlobal(QPoint(0, 0)), item->compressedButton->size());
+    const QMargins mag      = contentsMargins();
+    const int contentHeight = qMax(1, parent->height() - mag.top() - mag.bottom());
+    QPointer< SARibbonPanelCompressedButton > buttonGuard(item->compressedButton);
+    // 在按钮的 mouseReleaseEvent 里直接 show() 一个 Qt::Popup，会被同一次 release 事件当作
+    // “点击外部”立即关闭。延迟到事件循环下一轮再弹出，既有菜单的行为。
+    QTimer::singleShot(0, this, [ this, panel, anchor, contentHeight, buttonGuard ]() {
+        QWidget* popupParent = parentWidget();
+        if ((nullptr == popupParent) || nullptr == panel || buttonGuard.isNull()) {
+            return;
+        }
+        // 延迟到下一轮事件循环期间面板可能已经被展开或移除，只有仍处于压缩态时才弹出
+        SARibbonCategoryLayoutItem* currentItem = nullptr;
+        for (SARibbonCategoryLayoutItem* i : sa_as_const(d_ptr->mItemList)) {
+            if (i->toPanelWidget() == panel) {
+                currentItem = i;
+                break;
+            }
+        }
+        if ((nullptr == currentItem) || !currentItem->isCompressed
+            || (currentItem->compressedButton != buttonGuard.data())) {
+            return;
+        }
+        if (nullptr == d_ptr->mPanelPopup) {
+            d_ptr->mPanelPopup = new SARibbonPanelPopup(popupParent);
+            connect(d_ptr->mPanelPopup, &SARibbonPanelPopup::panelClosed, this, [ this ]() {
+                for (SARibbonCategoryLayoutItem* i : sa_as_const(d_ptr->mItemList)) {
+                    if (i->compressedButton) {
+                        i->compressedButton->setDown(false);
+                    }
+                }
+            });
+        }
+        // 面板即将被 reparent 到弹窗：先放行 Qt 的自动删项，见 takeAt() 的说明
+        d_ptr->mExtractingWidget = panel;
+        d_ptr->mPanelPopup->showForPanel(panel, anchor, contentHeight);
+        d_ptr->mExtractingWidget = nullptr;
+        if (!buttonGuard.isNull() && d_ptr->mPanelPopup->isShowing(panel)) {
+            buttonGuard->setDown(true);
+        }
+    });
+}
+
+SARibbonPanelCompressedButton* SARibbonCategoryLayout::ensureCompressedButton(SARibbonCategoryLayoutItem* item)
+{
+    if (nullptr == item) {
+        return nullptr;
+    }
+    if (nullptr == item->compressedButton) {
+        QWidget* parent      = parentWidget();
+        SARibbonPanel* panel = item->toPanelWidget();
+        if ((nullptr == parent) || (nullptr == panel)) {
+            return nullptr;
+        }
+        SARibbonPanelCompressedButton* button = RibbonSubElementFactory->createRibbonPanelCompressedButton(parent);
+        item->compressedButton                = button;
+        button->setPanel(panel);
+        connect(button, &QToolButton::clicked, this, [ this, panel ]() { showCompressedPanelPopup(panel); });
+        // 面板的图标/名称/可压缩性变化都会影响压缩按钮和压缩决策
+        connect(panel, &SARibbonPanel::panelIconChanged, this, [ this ](const QIcon&) { invalidate(); });
+        connect(panel, &SARibbonPanel::panelNameChanged, this, [ this ](const QString&) { invalidate(); });
+        connect(panel, &SARibbonPanel::canCompressChanged, this, [ this ](bool) { invalidate(); });
+    } else {
+        item->compressedButton->setPanel(item->toPanelWidget());
+    }
+    return item->compressedButton;
+}
+
+int SARibbonCategoryLayout::compressedButtonWidth(SARibbonCategoryLayoutItem* item)
+{
+    SARibbonPanelCompressedButton* button = ensureCompressedButton(item);
+    if (nullptr == button) {
+        return 0;
+    }
+    return button->sizeHint().width();
+}
+
 //=============================================================
 // SARibbonCategoryLayoutItem
 //=============================================================
@@ -1226,7 +1493,10 @@ void SARibbonCategoryLayout::setGeometry(const QRect& rect)
 SARibbonCategoryLayoutItem::SARibbonCategoryLayoutItem(SARibbonPanel* w)
     : QWidgetItem(w), mWillSetGeometry(resultGeometry), mWillSetSeparatorGeometry(resultSeparatorGeometry)
 {
-    separatorWidget = nullptr;
+    separatorWidget  = nullptr;
+    compressedButton = nullptr;
+    isCompressed     = false;
+    resultCompressed = false;
 }
 
 SARibbonCategoryLayoutItem::~SARibbonCategoryLayoutItem()
@@ -1239,10 +1509,12 @@ SARibbonPanel* SARibbonCategoryLayoutItem::toPanelWidget()
 }
 
 // plan-02 S6：契约实现——isHidden 用 QWidgetItem::isEmpty 默认语义（控件隐藏且非窗口，
-// 与 Panel 侧 action 可见性语义不同，两个布局各按各自 2.x 语义实现，不得统一）
+// 与 Panel 侧 action 可见性语义不同，两个布局各按各自 2.x 语义实现，不得统一）。
+// 压缩面板被布局主动隐藏，但由压缩按钮占位，必须视为仍参与布局，否则压缩态会在下一轮
+// 布局中被丢弃（对应 dev-2.0 isItemActive()）。
 bool SARibbonCategoryLayoutItem::isHidden() const
 {
-    return isEmpty();
+    return isEmpty() && !isCompressed;
 }
 
 // plan-02 S6：契约实现——expandingDirections 精确映射 SARibbonPanel::isExpanding

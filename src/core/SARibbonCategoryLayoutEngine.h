@@ -286,6 +286,11 @@ struct SARibbonCategorySizeHints
     int canExpandingCount { 0 };     ///< Number of expanding panels
     QVector< QSize > panelSizes;     ///< Per-item panel size hints
     QVector< QSize > separatorSizes; ///< Per-item separator size hints
+    /// Per-item width of the compressed representation (a large button showing the panel icon and name).
+    /// A non-positive width means the item cannot be compressed.
+    QVector< int > compressedPanelWidths;
+    /// Per-item flag: the front end allows this panel to be compressed (SARibbonPanel::isCanCompress)
+    QVector< bool > canCompress;
 };
 
 /**
@@ -319,6 +324,16 @@ public:
         bool isRTL { false };
         int xBase { 0 };
         SARibbonCategorySizeHints sizeHints;  ///< collected by the adapter
+        // -- panel compression (3.0 counterpart of dev-2.0 SARibbonCategoryLayout compression) --
+        /// When true, panels that do not fit are collapsed into their compressed representation before
+        /// the engine falls back to horizontal scrolling. Defaults to false so pure-engine consumers and
+        /// golden baselines keep the pre-compression behaviour unless they opt in.
+        bool compressionEnabled { false };
+        /// Extra width required before a compressed panel is expanded again (flicker dead band)
+        int compressionHysteresis { 24 };
+        /// Item indices in compression priority order (listed panels first). Items not listed are
+        /// compressed afterwards from right to left, matching Office/MFC/WPF behaviour.
+        QVector< int > compressionOrder;
     };
 
     struct Result

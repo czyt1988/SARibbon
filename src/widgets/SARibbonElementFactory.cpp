@@ -15,6 +15,7 @@
 #include "SARibbonStackedWidget.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonPanelOptionButton.h"
+#include "SARibbonPanelCompressedButton.h"
 #include "SARibbonPanelLayout.h"
 #include "SARibbonSystemButtonBar.h"
 #include "SARibbonApplicationWidget.h"
@@ -406,4 +407,24 @@ SARibbonTitleIconWidget* SARibbonElementFactory::createRibbonTitleIconWidget(QWi
 SARibbonPanelLabel* SARibbonElementFactory::createRibbonPanelLabel(QWidget* parent)
 {
     return (new SARibbonPanelLabel(parent));
+}
+
+/**
+ * \if ENGLISH
+ * @brief Create SARibbonPanelCompressedButton
+ * @param parent Parent widget
+ * @return SARibbonPanelCompressedButton pointer
+ * @sa SARibbonPanelCompressedButton
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 创建SARibbonPanelCompressedButton
+ * @param parent 父窗口
+ * @return SARibbonPanelCompressedButton指针
+ * @sa SARibbonPanelCompressedButton
+ * \endif
+ */
+SARibbonPanelCompressedButton* SARibbonElementFactory::createRibbonPanelCompressedButton(QWidget* parent)
+{
+    return (new SARibbonPanelCompressedButton(parent));
 }

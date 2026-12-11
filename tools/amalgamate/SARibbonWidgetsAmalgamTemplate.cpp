@@ -69,6 +69,8 @@
 #include "../../src/widgets/SARibbonTitleIconWidget.cpp"
 
 #include "../../src/widgets/SARibbonPanelOptionButton.cpp"
+#include "../../src/widgets/SARibbonPanelCompressedButton.cpp"
+#include "../../src/widgets/SARibbonPanelPopup.cpp"
 #include "../../src/widgets/SARibbonPanelItem.cpp"
 #include "../../src/widgets/SARibbonPanelLayout.cpp"
 #include "../../src/widgets/SARibbonParamGrid.cpp"

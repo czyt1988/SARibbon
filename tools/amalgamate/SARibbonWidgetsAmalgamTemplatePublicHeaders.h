@@ -32,6 +32,8 @@
 #include "../../src/widgets/SARibbonTitleIconWidget.h"
 
 #include "../../src/widgets/SARibbonPanelOptionButton.h"
+#include "../../src/widgets/SARibbonPanelCompressedButton.h"
+#include "../../src/widgets/SARibbonPanelPopup.h"
 #include "../../src/widgets/SARibbonPanelItem.h"
 #include "../../src/widgets/SARibbonPanelLayout.h"
 #include "../../src/widgets/SARibbonParamGrid.h"

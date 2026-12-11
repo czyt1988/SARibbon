@@ -352,3 +352,9 @@ SARibbonSystemButtonBar SARibbonButtonRow > QToolButton:checked {
   background-color: {{content-pressed-bg}};
   border: none;
 }
+
+/* == Compressed panel popup == */
+SARibbonPanelPopup {
+    background-color: {{content-bg}};
+    border: 1px solid {{border-color}};
+}

@@ -36,6 +36,7 @@ class SA_RIBBON_EXPORT SARibbonCategory : public QFrame
     friend class SARibbonContextCategory;
     Q_PROPERTY(bool isCanCustomize READ isCanCustomize WRITE setCanCustomize)
     Q_PROPERTY(QString categoryName READ categoryName WRITE setCategoryName NOTIFY categoryNameChanged)
+    Q_PROPERTY(bool panelCompressionEnabled READ isPanelCompressionEnabled WRITE setPanelCompressionEnabled)
 public:
     using FpPanelIterate = std::function< bool(SARibbonPanel*) >;
 
@@ -132,6 +133,17 @@ public:
     // Get panel spacing
     int panelSpacing() const;
 
+    // Set whether panels can be compressed into buttons when they do not fit
+    void setPanelCompressionEnabled(bool on);
+    // Check whether panel compression is enabled
+    bool isPanelCompressionEnabled() const;
+    // Set the order in which panels are compressed, listed panels are compressed first
+    void setPanelCollapseOrder(const QList< SARibbonPanel* >& order);
+    // Get the order in which panels are compressed
+    QList< SARibbonPanel* > panelCollapseOrder() const;
+    // Check whether the given panel is currently compressed into a button
+    bool isPanelCompressed(SARibbonPanel* panel) const;
+
     // Set panel large icon size
     void setPanelLargeIconSize(const QSize& largeSize);
     // Get panel large icon size
@@ -217,6 +229,8 @@ protected:
     void wheelEvent(QWheelEvent* event) override;
     // Handle change event
     void changeEvent(QEvent* event) override;
+    // Close the compressed panel popup when the category is hidden
+    void hideEvent(QHideEvent* event) override;
 
     // Mark this as a context category
     void markIsContextCategory(bool isContextCategory = true);

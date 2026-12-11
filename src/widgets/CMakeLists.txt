@@ -53,6 +53,8 @@ SET(SARIBBON_HEADER_FILES
     SARibbonParamGrid.h
     SARibbonPanelItem.h
     SARibbonPanelOptionButton.h
+    SARibbonPanelCompressedButton.h
+    SARibbonPanelPopup.h
     SARibbonToolButton.h
     SARibbonMenu.h
     SARibbonSeparatorWidget.h
@@ -96,6 +98,8 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonParamGrid.cpp
     SARibbonPanelItem.cpp
     SARibbonPanelOptionButton.cpp
+    SARibbonPanelCompressedButton.cpp
+    SARibbonPanelPopup.cpp
     SARibbonToolButton.cpp
     SARibbonMenu.cpp
     SARibbonSeparatorWidget.cpp
