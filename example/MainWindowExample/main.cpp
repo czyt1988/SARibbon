@@ -1,4 +1,4 @@
-﻿#include "mainwindow.h"
+#include "mainwindow.h"
 #include "themegallery.h"
 #include <QApplication>
 #include <QCommandLineOption>
@@ -82,9 +82,51 @@ int main(int argc, char* argv[])
             "(SA::setEnableApplicationTheme(false))."
         )
     );
+    QCommandLineOption shotOption(
+        QStringList{ QStringLiteral("capture-shot") },
+        QStringLiteral("Render the demo window at a fixed size into a PNG and exit."),
+        QStringLiteral("file")
+    );
+    QCommandLineOption shotThemeOption(
+        QStringList{ QStringLiteral("capture-shot-theme") },
+        QStringLiteral("SARibbonTheme numeric value used by --capture-shot (default: the app default)."),
+        QStringLiteral("value"),
+        QStringLiteral("-1")
+    );
+    QCommandLineOption shotTabOption(
+        QStringList{ QStringLiteral("capture-shot-tab") },
+        QStringLiteral("Ribbon category index activated by --capture-shot."),
+        QStringLiteral("index"),
+        QStringLiteral("0")
+    );
+    QCommandLineOption shotSizeOption(
+        QStringList{ QStringLiteral("capture-shot-size") },
+        QStringLiteral("Client size used by --capture-shot, as WIDTHxHEIGHT."),
+        QStringLiteral("WxH"),
+        QStringLiteral("1600x900")
+    );
+    QCommandLineOption shotContextOption(
+        QStringList{ QStringLiteral("capture-shot-context") },
+        QStringLiteral("Also show the contextual categories in --capture-shot.")
+    );
+    QCommandLineOption shotBackstageOption(
+        QStringList{ QStringLiteral("capture-shot-backstage") },
+        QStringLiteral("Open the application button backstage in --capture-shot.")
+    );
+    QCommandLineOption shotRibbonOption(
+        QStringList{ QStringLiteral("capture-shot-ribbon") },
+        QStringLiteral("Grab only the ribbon bar in --capture-shot.")
+    );
     parser.addOption(captureOption);
     parser.addOption(captureWidthOption);
     parser.addOption(ribbonOnlyOption);
+    parser.addOption(shotOption);
+    parser.addOption(shotThemeOption);
+    parser.addOption(shotTabOption);
+    parser.addOption(shotSizeOption);
+    parser.addOption(shotContextOption);
+    parser.addOption(shotBackstageOption);
+    parser.addOption(shotRibbonOption);
     parser.process(a);
 
     if (parser.isSet(ribbonOnlyOption)) {
@@ -98,6 +140,26 @@ int main(int argc, char* argv[])
         const int width      = parser.value(captureWidthOption).toInt();
         const bool ok        = ThemeGallery::captureAll(output, width);
         fprintf(stdout, "theme gallery: %s\n", ok ? qPrintable(output) : "failed");
+        fflush(stdout);
+        return ok ? 0 : 1;
+    }
+
+    if (parser.isSet(shotOption)) {
+        ThemeGallery::ShotOptions shot;
+        shot.outputPath = parser.value(shotOption);
+        shot.theme      = parser.value(shotThemeOption).toInt();
+        shot.tabIndex   = parser.value(shotTabOption).toInt();
+        shot.contextCategory = parser.isSet(shotContextOption);
+        shot.backstage       = parser.isSet(shotBackstageOption);
+        shot.ribbonOnly      = parser.isSet(shotRibbonOption);
+        QStringList size = parser.value(shotSizeOption).split(QLatin1Char('x'));
+        size.removeAll(QString());
+        if (size.size() == 2) {
+            shot.width  = size.at(0).toInt();
+            shot.height = size.at(1).toInt();
+        }
+        const bool ok = ThemeGallery::captureWindow(shot);
+        fprintf(stdout, "capture shot: %s\n", ok ? qPrintable(shot.outputPath) : "failed");
         fflush(stdout);
         return ok ? 0 : 1;
     }

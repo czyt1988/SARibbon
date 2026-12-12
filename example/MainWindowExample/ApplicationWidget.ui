@@ -13,80 +13,6 @@
   <property name="windowTitle">
    <string>File</string>
   </property>
-  <property name="styleSheet">
-   <string notr="true">#ApplicationWidget {
-    background-color: #ffffff;
-}
-#navPanel {
-    background-color: #f3f2f1;
-}
-#navTitle {
-    color: #0f548c;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 18px 12px 10px 20px;
-}
-#navList {
-    background-color: transparent;
-    border: none;
-    outline: none;
-    font-size: 13px;
-}
-#navList::item {
-    color: #323130;
-    padding: 9px 20px 9px 8px;
-    border: none;
-}
-#navList::item:selected {
-    background-color: #dbe9f6;
-    color: #0f548c;
-}
-#navList::item:hover:!selected {
-    background-color: #e8e7e6;
-}
-#contentTitle {
-    color: #323130;
-    font-size: 24px;
-    font-weight: 600;
-}
-#contentSubTitle {
-    color: #605e5c;
-    font-size: 12px;
-}
-#closeButton {
-    border: none;
-    background: transparent;
-    padding: 6px;
-}
-#closeButton:hover {
-    background-color: #e8e7e6;
-}
-QLabel.sectionTitle {
-    color: #0f548c;
-    font-size: 13px;
-    font-weight: 600;
-}
-QPushButton.fileAction, QToolButton.templateTile {
-    text-align: left;
-    border: 1px solid #e1dfdd;
-    border-radius: 4px;
-    background-color: #faf9f8;
-    color: #323130;
-    padding: 8px 12px;
-}
-QPushButton.fileAction:hover, QToolButton.templateTile:hover {
-    background-color: #f3f2f1;
-    border-color: #c8c6c4;
-}
-QToolButton.templateTile {
-    text-align: center;
-    padding: 10px;
-}
-#footerLabel {
-    color: #605e5c;
-    font-size: 11px;
-}</string>
-  </property>
   <layout class="QHBoxLayout" name="rootLayout">
    <property name="spacing">
     <number>0</number>
@@ -223,10 +149,6 @@ QToolButton.templateTile {
           <property name="toolTip">
            <string>Close (Esc)</string>
           </property>
-          <property name="icon">
-           <iconset resource="resouce.qrc">
-            <normaloff>:/icon/icon/file-close.svg</normaloff>:/icon/icon/file-close.svg</iconset>
-          </property>
           <property name="iconSize">
            <size>
             <width>18</width>
@@ -351,10 +273,6 @@ QToolButton.templateTile {
             <property name="text">
              <string>Encrypt with password, restrict editing...</string>
             </property>
-            <property name="icon">
-             <iconset resource="resouce.qrc">
-              <normaloff>:/icon/icon/file-protect.svg</normaloff>:/icon/icon/file-protect.svg</iconset>
-            </property>
            </widget>
           </item>
           <item>
@@ -364,10 +282,6 @@ QToolButton.templateTile {
             </property>
             <property name="text">
              <string>Check for issues, inspect the document...</string>
-            </property>
-            <property name="icon">
-             <iconset resource="resouce.qrc">
-              <normaloff>:/icon/icon/file-inspect.svg</normaloff>:/icon/icon/file-inspect.svg</iconset>
             </property>
            </widget>
           </item>
@@ -379,10 +293,6 @@ QToolButton.templateTile {
             <property name="text">
              <string>Share, send a copy to a colleague...</string>
             </property>
-            <property name="icon">
-             <iconset resource="resouce.qrc">
-              <normaloff>:/icon/icon/file-share.svg</normaloff>:/icon/icon/file-share.svg</iconset>
-            </property>
            </widget>
           </item>
           <item>
@@ -393,10 +303,73 @@ QToolButton.templateTile {
             <property name="text">
              <string>Export, create a PDF or change the file type...</string>
             </property>
-            <property name="icon">
-             <iconset resource="resouce.qrc">
-              <normaloff>:/icon/icon/file-export.svg</normaloff>:/icon/icon/file-export.svg</iconset>
+           </widget>
+          </item>
+          <item>
+           <widget class="Line" name="homeLine2">
+            <property name="frameShape">
+             <enum>QFrame::HLine</enum>
             </property>
+            <property name="frameShadow">
+             <enum>QFrame::Plain</enum>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="labelRecent">
+            <property name="text">
+             <string>Recent</string>
+            </property>
+            <property name="class" stdset="0">
+             <string>sectionTitle</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QListWidget" name="homeRecentList">
+            <property name="frameShape">
+             <enum>QFrame::NoFrame</enum>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>16777215</width>
+              <height>164</height>
+             </size>
+            </property>
+            <property name="verticalScrollBarPolicy">
+             <enum>Qt::ScrollBarAlwaysOff</enum>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="labelTemplates">
+            <property name="text">
+             <string>Start From A Template</string>
+            </property>
+            <property name="class" stdset="0">
+             <string>sectionTitle</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QWidget" name="homeTemplateHost" native="true">
+            <layout class="QHBoxLayout" name="homeTemplateGrid">
+             <property name="spacing">
+              <number>10</number>
+             </property>
+             <property name="leftMargin">
+              <number>0</number>
+             </property>
+             <property name="topMargin">
+              <number>0</number>
+             </property>
+             <property name="rightMargin">
+              <number>0</number>
+             </property>
+             <property name="bottomMargin">
+              <number>0</number>
+             </property>
+            </layout>
            </widget>
           </item>
           <item>
@@ -611,10 +584,6 @@ QToolButton.templateTile {
             </property>
             <property name="text">
              <string>Print the document</string>
-            </property>
-            <property name="icon">
-             <iconset resource="resouce.qrc">
-              <normaloff>:/icon/icon/file-print.svg</normaloff>:/icon/icon/file-print.svg</iconset>
             </property>
            </widget>
           </item>

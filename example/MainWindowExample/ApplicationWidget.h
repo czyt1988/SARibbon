@@ -4,6 +4,7 @@
 #include <QString>
 #include <QWidget>
 #include "SARibbonApplicationWidget.h"
+class QLayout;
 class SARibbonMainWindow;
 namespace Ui
 {
@@ -56,9 +57,17 @@ Q_SIGNALS:
      */
     void commandTriggered(const QString& command);
 
+protected:
+    // Paints the themed page background of the backstage
+    void paintEvent(QPaintEvent* event) override;
+    // Repaints the backstage and re-applies the themed icons when the palette or the style changes
+    void changeEvent(QEvent* event) override;
+
 private:
     // Fills the navigation list with the page entries
     void setupNavigation();
+    // Fills the "Home" page with recent documents and template tiles
+    void setupHomePage();
     // Fills the "New" page with template tiles
     void setupNewPage();
     // Fills the "Open" page with recent documents
@@ -67,6 +76,8 @@ private:
     void setupPrintPage();
     // Fills the "About" page with the version string
     void setupAboutPage();
+    // Builds the template tiles of one host layout
+    void fillTemplateTiles(QLayout* host);
     // Switches the visible page for a navigation row
     void onNavigationChanged(int row);
     // Emits commandTriggered() and hides the backstage for command-only entries

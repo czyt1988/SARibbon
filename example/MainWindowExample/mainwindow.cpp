@@ -3,6 +3,9 @@
 #if !SARIBBON_USE_3RDPARTY_FRAMELESSHELPER
 #include "SAFramelessHelper.h"
 #endif
+#include "AppIcons.h"
+#include "AppTheme.h"
+#include "HomePage.h"
 #include "SARibbonApplicationButton.h"
 #include "SARibbonBar.h"
 #include "SARibbonButtonGroupWidget.h"
@@ -31,6 +34,7 @@
 #include "ApplicationWidget.h"
 #include "SARibbonThemeData.h"
 #include <QAbstractButton>
+#include <QActionGroup>
 #include <QAction>
 #include <QApplication>
 #include <QBrush>
@@ -105,51 +109,6 @@
         __TMP_LASTTIMES = ___TMP_INT;                                                                                     \
     } while (0)
 
-namespace
-{
-/**
- * @brief Lighten icons for dark ribbon themes while keeping their internal detail
- * @details The example icons are colored SVGs designed for a light header. Flattening
- *          them to a single color turns filled icons (save, folders) into blobs, so the
- *          tint blends each pixel toward white with SourceAtop: alpha is preserved,
- *          hue and internal contrast survive, and dark strokes become legible on a
- *          dark header without shipping a second icon set.
- */
-QIcon tintIconForDarkHeader(const QIcon& source, int whiteAlpha)
-{
-    if (source.isNull()) {
-        return source;
-    }
-    QIcon tinted;
-    const int sizes[] = { 16, 18, 20, 24, 32, 40, 48, 64 };
-    for (int side : sizes) {
-        QPixmap pm = source.pixmap(QSize(side, side));
-        if (pm.isNull()) {
-            continue;
-        }
-        QImage image = pm.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
-        QPainter painter(&image);
-        painter.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-        painter.fillRect(image.rect(), QColor(255, 255, 255, qBound(0, whiteAlpha, 255)));
-        painter.end();
-        tinted.addPixmap(QPixmap::fromImage(image));
-    }
-    return tinted;
-}
-
-// Whether a tool button belongs to one of the header caption rows.
-bool isHeaderRowButton(const QWidget* button)
-{
-    const QWidget* row = button ? button->parentWidget() : nullptr;
-    if (!row) {
-        return false;
-    }
-    const QString name = row->objectName();
-    return name == QLatin1String("objSARibbonQuickAccessBar") || name == QLatin1String("objSARibbonRightButtonGroup")
-           || name == QLatin1String("SASystemButtonGroup");
-}
-}  // namespace
-
 /**
  * \if ENGLISH
  * @brief Constructor, initializes the main window and Ribbon interface
@@ -161,9 +120,10 @@ bool isHeaderRowButton(const QWidget* button)
  * @param parent 父窗口指针
  * \endif
  */
-MainWindow::MainWindow(QWidget* parent) : SARibbonMainWindow(parent), ui(new Ui::MainWindow)
+MainWindow::MainWindow(QWidget* parent, bool showOnStartup) : SARibbonMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    mShowOnStartup = showOnStartup;
     initUI();
 }
 
@@ -219,7 +179,7 @@ MainWindow::~MainWindow()
 void MainWindow::initUI()
 {
     PRINT_COST_START();
-    setWindowTitle(("ribbon mainwindow test[*]"));
+    setWindowTitle(tr("SARibbon Studio - Untitled document[*]"));
     setWindowModified(true);
 
     SARibbonBar* ribbonBar = this->ribbonBar();
@@ -236,38 +196,41 @@ void MainWindow::initUI()
 
     createRibbonApplicationButton();
 
-    SARibbonCategory* categoryMain = ribbonBar->addCategoryPage(tr("&Main"));
-    categoryMain->setObjectName(("categoryMain"));
-    createCategoryMain(categoryMain);
-    PRINT_COST("new main page");
+    // Tab order follows the way a document application is used: authoring commands first, then the
+    // ribbon's own capabilities (layout style, theme, behaviour), then the widget catalogue, the
+    // contextual/state demos and finally the dynamic-structure demos.
+    SARibbonCategory* categoryHome = ribbonBar->addCategoryPage(tr("&Home"));
+    categoryHome->setObjectName(("categoryHome"));
+    createCategoryHome(categoryHome);
+    PRINT_COST("new home page");
 
-    SARibbonCategory* categoryOther = new SARibbonCategory();
-    categoryOther->setCategoryName(tr("Other"));
-    categoryOther->setObjectName(("categoryOther"));
-    createCategoryOther(categoryOther);
-    ribbonBar->addCategoryPage(categoryOther);
-    PRINT_COST("add other page");
+    SARibbonCategory* categoryDesign = new SARibbonCategory();
+    categoryDesign->setCategoryName(tr("Design"));
+    categoryDesign->setObjectName(("categoryDesign"));
+    ribbonBar->addCategoryPage(categoryDesign);
+    createCategoryDesign(categoryDesign);
+    PRINT_COST("add design page");
 
-    SARibbonCategory* categoryDelete = new SARibbonCategory();
-    categoryDelete->setCategoryName(("Delete"));
-    categoryDelete->setObjectName(("categoryDelete"));
-    ribbonBar->addCategoryPage(categoryDelete);
-    createCategoryDelete(categoryDelete);
-    PRINT_COST("add category delete page");
+    SARibbonCategory* categoryInsert = new SARibbonCategory();
+    categoryInsert->setCategoryName(tr("Insert"));
+    categoryInsert->setObjectName(("categoryInsert"));
+    createCategoryInsert(categoryInsert);
+    ribbonBar->addCategoryPage(categoryInsert);
+    PRINT_COST("add insert page");
 
-    SARibbonCategory* categorySize = new SARibbonCategory();
-    categorySize->setCategoryName(("Size(example long category)"));
-    categorySize->setObjectName(("categorySize"));
-    ribbonBar->addCategoryPage(categorySize);
-    createCategorySize(categorySize);
-    PRINT_COST("add category size page");
+    SARibbonCategory* categoryContextual = new SARibbonCategory();
+    categoryContextual->setCategoryName(tr("Contextual"));
+    categoryContextual->setObjectName(("categoryContextual"));
+    ribbonBar->addCategoryPage(categoryContextual);
+    createCategoryContextual(categoryContextual);
+    PRINT_COST("add contextual page");
 
-    SARibbonCategory* categoryColor = new SARibbonCategory();
-    categoryColor->setCategoryName(("Color"));
-    categoryColor->setObjectName(("categoryColor"));
-    ribbonBar->addCategoryPage(categoryColor);
-    createCategoryColor(categoryColor);
-    PRINT_COST("add category color page");
+    SARibbonCategory* categoryTypography = new SARibbonCategory();
+    categoryTypography->setCategoryName(("Typography"));
+    categoryTypography->setObjectName(("categoryTypography"));
+    ribbonBar->addCategoryPage(categoryTypography);
+    createCategoryTypography(categoryTypography);
+    PRINT_COST("add typography page");
 
     SARibbonCategory* categoryMdi = new SARibbonCategory();
     categoryMdi->setCategoryName(tr("MDI"));
@@ -282,6 +245,13 @@ void MainWindow::initUI()
     ribbonBar->addCategoryPage(categoryCompress);
     createCategoryCompression(categoryCompress);
     PRINT_COST("add category compression page");
+
+    SARibbonCategory* categoryMore = new SARibbonCategory();
+    categoryMore->setCategoryName(tr("More"));
+    categoryMore->setObjectName(("categoryMore"));
+    ribbonBar->addCategoryPage(categoryMore);
+    createCategoryMore(categoryMore);
+    PRINT_COST("add more page");
 
     createContextCategory1();
     PRINT_COST("add context1 category page");
@@ -300,7 +270,7 @@ void MainWindow::initUI()
     createActionsManager();
 
     setMinimumWidth(500);
-    setWindowIcon(QIcon(":/icon/icon/SA.svg"));
+    setWindowIcon(AppIcons::applicationIcon());
 
 #if QT_VERSION_MAJOR >= 6
     connect(ui->spinBoxRibbonTitleHeight, &QSpinBox::valueChanged, this, &MainWindow::onSpinBoxRibbonTitleHeightChanged);
@@ -365,145 +335,248 @@ void MainWindow::initUI()
     ui->doubleSpinBoxToolbuttonMaximumAspectRatio->setValue(this->ribbonBar()->buttonMaximumAspectRatio());
     ui->doubleSpinBoxLargeButtonMinimumWidthRatio->setValue(this->ribbonBar()->largeButtonMinimumWidthRatio());
 
+    // Snapshot the metrics once: the inspector's reset button restores exactly these values,
+    // which keeps the dock safe to play with (and documents the library defaults).
+    mDefaultMetrics.titleHeight      = this->ribbonBar()->titleBarHeight();
+    mDefaultMetrics.tabHeight        = this->ribbonBar()->tabBarHeight();
+    mDefaultMetrics.categoryHeight   = this->ribbonBar()->categoryHeight();
+    mDefaultMetrics.panelTitleHeight = this->ribbonBar()->panelTitleHeight();
+    mDefaultMetrics.panelSpacing     = this->ribbonBar()->panelSpacing();
+    mDefaultMetrics.smallIcon        = this->ribbonBar()->panelSmallIconSize().width();
+    mDefaultMetrics.largeIcon        = this->ribbonBar()->panelLargeIconSize().width();
+    mDefaultMetrics.aspectRatio      = this->ribbonBar()->buttonMaximumAspectRatio();
+    mDefaultMetrics.minWidthRatio    = this->ribbonBar()->largeButtonMinimumWidthRatio();
+
+    // The inspector edits live metrics; a reset button keeps the dock usable as a playground
+    // without leaving the ribbon in a broken state.
+    connect(ui->buttonResetMetrics, &QPushButton::clicked, this, [ this ]() {
+        SARibbonBar* bar = this->ribbonBar();
+        bar->setTitleBarHeight(mDefaultMetrics.titleHeight);
+        bar->setTabBarHeight(mDefaultMetrics.tabHeight);
+        bar->setCategoryHeight(mDefaultMetrics.categoryHeight);
+        bar->setPanelTitleHeight(mDefaultMetrics.panelTitleHeight);
+        bar->setPanelSpacing(mDefaultMetrics.panelSpacing);
+        bar->setPanelSmallIconSize(QSize(mDefaultMetrics.smallIcon, mDefaultMetrics.smallIcon));
+        bar->setPanelLargeIconSize(QSize(mDefaultMetrics.largeIcon, mDefaultMetrics.largeIcon));
+        bar->setButtonMaximumAspectRatio(mDefaultMetrics.aspectRatio);
+        bar->setLargeButtonMinimumWidthRatio(mDefaultMetrics.minWidthRatio);
+        ui->spinBoxRibbonTitleHeight->setValue(bar->titleBarHeight());
+        ui->spinBoxRibbonTabHeight->setValue(bar->tabBarHeight());
+        ui->spinBoxRibbonCategoryHeight->setValue(bar->categoryHeight());
+        ui->spinBoxPanelTtitleHeight->setValue(bar->panelTitleHeight());
+        ui->spinBoxPanelSpacing->setValue(bar->panelSpacing());
+        ui->spinBoxPanelSmallIconSize->setValue(bar->panelSmallIconSize().width());
+        ui->spinBoxPanelLargeIconSize->setValue(bar->panelLargeIconSize().width());
+        ui->doubleSpinBoxToolbuttonMaximumAspectRatio->setValue(bar->buttonMaximumAspectRatio());
+        ui->doubleSpinBoxLargeButtonMinimumWidthRatio->setValue(bar->largeButtonMinimumWidthRatio());
+    });
+
     mChangeTitleBkColorTimer.setInterval(5000);
-    mChangeTitleBkColorTimer.start();
     connect(&mChangeTitleBkColorTimer, &QTimer::timeout, this, &MainWindow::onChangedTitleTimeout);
     if (qEnvironmentVariableIsSet("SARIBBON_BASE_THEME")) { const int tv = qEnvironmentVariableIntValue("SARIBBON_BASE_THEME"); QTimer::singleShot(300, this, [this,tv]() { setRibbonTheme(static_cast<SARibbonTheme>(tv)); }); }
-    // The example ships light-colored SVG icons; tint them for dark themes so the
-    // gallery and normal runs stay legible.
-    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, &MainWindow::applyThemeIconTint);
-    applyThemeIconTint(ribbonTheme());
-    // Link the ribbon theme with the rest of the application: dock windows, the MDI workspace,
-    // dialogs and menus read the theme palette + the non-ribbon QSS layer.
-    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, &MainWindow::applyApplicationTheme);
-    applyApplicationTheme(ribbonTheme());
 
+    createStatusBarItems();
+    // One handler owns everything that has to follow a theme change: the icon set, the design
+    // tokens, the chrome stylesheet and the status bar. It runs once here so the first paint is
+    // already themed, then again on every ribbonThemeChanged.
+    connect(this, &SARibbonMainWindow::ribbonThemeChanged, this, &MainWindow::applyThemeChrome);
+    applyThemeChrome(ribbonTheme());
+
+    if (mShowOnStartup) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-    QTimer::singleShot(0, this, &QWidget::showMaximized);
+        QTimer::singleShot(0, this, &QWidget::showMaximized);
 #else
-    showMaximized();
+        showMaximized();
 #endif
+    }
 }
 
 /**
  * \if ENGLISH
- * @brief Tints ribbon button icons for dark surfaces or colored headers
- * @details The example icons are dark SVG strokes designed for a light header. Dark
- *          themes tint every view; a colored header with light content (Office 2016
- *          Blue/Green, Modern Blue, Classic Blue, Tonal Light) tints only the
- *          caption-row views, so panel icons keep their normal contrast on the light
- *          content area. Original icons are cached per view and restored when a light
- *          theme is applied.
+ * @brief Applies the theme-driven chrome: the themed icon set, the design tokens and the status bar
+ * @details A ribbon theme only repaints ribbon widgets. The demo chrome around them (actions and
+ *          menus, the start page, the layout inspector, the workspace tabs, the status bar) must
+ *          follow the same theme, so every theme change pushes the new state into three helpers:
+ *          - AppIcons::setMode() switches the icon set from the light to the dark variant. The icons
+ *            are one design source resolved into two colour variants, so nothing is tinted at
+ *            runtime and no glyph turns into a white blob on a dark header.
+ *          - AppTheme::sync() rebuilds the colour tokens and the chrome QSS from the theme palette
+ *          - AppTheme::applyToApplication() installs the palette plus the stylesheet layer
+ *          Because the QAction icons are replaced wholesale, a light/dark switch keeps every menu,
+ *          toolbar and gallery item legible, which the previous per-widget tint could not guarantee.
+ * @note The icon switch rewrites the icon of every QAction in the window; the actions are rebuilt
+ *       from scratch only on demand (ribbon customization), so this is the single place that owns
+ *       the mapping from "icon name" to "pixmap file".
  * @param theme Theme that has just been applied
  * \endif
  *
  * \if CHINESE
- * @brief 在深色表面或彩色标题栏下为 ribbon 按钮图标调色
- * @details 示例图标是面向浅色标题栏的深色线条 SVG。深色主题对所有视图调色；
- *          「彩色标题栏 + 浅色内容区」（Office 2016 蓝/绿、Modern Blue、Classic Blue、
- *          Tonal Light）只调标题行视图，面板图标在浅色内容区保持原有对比度。
- *          原图标按视图缓存，切回浅色主题时恢复。
+ * @brief 应用由主题驱动的外壳：跟随主题的图标集、设计令牌与状态栏
+ * @details ribbon 主题只重绘 ribbon 控件。围绕它的示例外壳（动作与菜单、起始页、布局检查器、
+ *          工作区页签、状态栏）必须跟随同一个主题，因此每次主题变化都把新状态推给三个辅助模块：
+ *          - AppIcons::setMode() 在浅色/深色两套图标之间切换。图标只有一份设计源、解析成两个
+ *            色彩变体，因此运行时不需要染色，也不会在深色标题栏上把图标染成一团白色。
+ *          - AppTheme::sync() 依据主题调色板重建颜色令牌与外壳 QSS
+ *          - AppTheme::applyToApplication() 安装调色板与样式表层
+ *          由于 QAction 的图标是整体替换的，浅/深切换后菜单、工具栏与 gallery 项都保持可读，
+ *          这是之前那种逐控件染色无法保证的。
+ * @note 图标切换会重写窗口内所有 QAction 的图标；动作本身只在需要时（ribbon 自定义）重建，
+ *       因此这里是「图标名 → 图标文件」映射的唯一归属地。
  * @param theme 刚应用的主题
  * \endif
  */
-void MainWindow::applyThemeIconTint(SARibbonTheme theme)
+void MainWindow::applyThemeChrome(SARibbonTheme theme)
 {
-    const bool darkContent = SA::SARibbonThemeData::isDarkTheme(theme);
-    const bool darkHeader  = SA::SARibbonThemeData::isDarkHeaderTheme(theme);
-
-    // Restore every view and command first: a theme switch may move between
-    // "tint commands" and "tint caption views only".
-    for (auto it = mOriginalButtonIcons.constBegin(); it != mOriginalButtonIcons.constEnd(); ++it) {
-        if (QToolButton* button = qobject_cast< QToolButton* >(it.key())) {
-            button->setIcon(it.value());
+    AppIcons::setMode(SA::SARibbonThemeData::isDarkTheme(theme) ? AppIcons::Mode::Dark : AppIcons::Mode::Light);
+    AppTheme::sync(theme);
+    if (SA::isEnableApplicationTheme()) {
+        AppTheme::applyToApplication();
+        if (mMdiArea) {
+            mMdiArea->setBackground(QBrush(QApplication::palette().color(QPalette::Window)));
         }
     }
-    mOriginalButtonIcons.clear();
-    for (auto it = mOriginalActionIcons.constBegin(); it != mOriginalActionIcons.constEnd(); ++it) {
-        if (QAction* action = it.key()) {
-            action->setIcon(it.value());
-        }
-    }
-    mOriginalActionIcons.clear();
 
-    if (!darkContent && !darkHeader) {
-        return;
-    }
-
-    if (darkContent) {
-        // Dark content: tint the command icons themselves, so every view (and the
-        // menus built from the same actions) stays legible and action changes do
-        // not reset a button back to its dark glyph.
+    // The actions were created with the icon of the previous mode; re-resolve them so menus,
+    // toolbars, galleries and the customization list all show the new set.
+    // A theme can have a dark header with light content (Office 2016 Blue, Modern Blue, Classic
+    // Blue, Tonal Light). The ribbon then needs the dark glyphs while the caption rows sit on the
+    // coloured header and need the light ones, which is the opposite icon set.
+    const bool darkHeaderOnly =
+        !SA::SARibbonThemeData::isDarkTheme(theme) && SA::SARibbonThemeData::isDarkHeaderTheme(theme);
+    if (qEnvironmentVariableIsEmpty("SARIBBON_SKIP_ICON_REFRESH")) {
         const QList< QAction* > actions = findChildren< QAction* >();
         for (QAction* action : actions) {
-            if (!action || action->icon().isNull()) {
-                continue;
+            const QString name = action->property("_sa_icon_name").toString();
+            if (!name.isEmpty()) {
+                action->setIcon(MainWindow::resolveIcon(name));
             }
-            mOriginalActionIcons.insert(action, action->icon());
-            connect(action, &QObject::destroyed, this, [ this, action ]() { mOriginalActionIcons.remove(action); });
-            action->setIcon(tintIconForDarkHeader(action->icon(), 160));
         }
-        return;
+    }
+    // Keep the theme widgets in sync with whoever changed the theme: the combo box is the full
+    // list, the two large buttons are the light/dark shortcut, and the quick access bar has a
+    // toggle. Any of them can be the source of the change.
+    if (mComboboxRibbonTheme) {
+        const QSignalBlocker blocker(mComboboxRibbonTheme);
+        const int index = mComboboxRibbonTheme->findData(static_cast< int >(theme));
+        if (index >= 0) {
+            mComboboxRibbonTheme->setCurrentIndex(index);
+        }
+    }
+    const bool darkTheme = SA::SARibbonThemeData::isDarkTheme(theme);
+    if (mActionThemeLight) {
+        mActionThemeLight->setChecked(!darkTheme);
+    }
+    if (mActionThemeDark) {
+        mActionThemeDark->setChecked(darkTheme);
     }
 
-    // Colored header with light content (Office 2016 Blue/Green, Office 2021 Blue/Green):
-    // only the caption-row views need light glyphs; panel icons must keep their
-    // contrast on the light content area. Views are tinted individually.
-    const QList< SARibbonToolButton* > buttons = findChildren< SARibbonToolButton* >();
-    for (SARibbonToolButton* button : buttons) {
-        if (!button || !isHeaderRowButton(button)) {
-            continue;
+    // Caption rows: quick access bar, right button group and the window button bar are painted on
+    // the theme header colour, so on a dark-header theme they get the dark icon set explicitly.
+    if (darkHeaderOnly) {
+        const QList< QToolButton* > buttons = findChildren< QToolButton* >();
+        for (QToolButton* button : buttons) {
+            const QWidget* row = button ? button->parentWidget() : nullptr;
+            if (!row) {
+                continue;
+            }
+            const QString rowName = row->objectName();
+            const bool isCaptionRow = rowName == QLatin1String("objSARibbonQuickAccessBar")
+                                      || rowName == QLatin1String("objSARibbonRightButtonGroup")
+                                      || rowName == QLatin1String("SASystemButtonGroup");
+            if (!isCaptionRow) {
+                continue;
+            }
+            QAction* action = button->defaultAction();
+            if (!action) {
+                continue;
+            }
+            const QString iconName = action->property("_sa_icon_name").toString();
+            if (!iconName.isEmpty()) {
+                action->setIcon(AppIcons::icon(iconName, AppIcons::Mode::Dark));
+            }
         }
-        if (button->defaultAction() == nullptr || button->icon().isNull()) {
-            continue;
-        }
-        mOriginalButtonIcons.insert(button, button->icon());
-        connect(button, &QObject::destroyed, this, [ this, button ]() { mOriginalButtonIcons.remove(button); });
-        button->setIcon(tintIconForDarkHeader(button->icon(), 205));
+    }
+
+    updateStatusBarItems();
+    if (mHomePage) {
+        mHomePage->refreshTheme();
     }
 }
 
 /**
  * \if ENGLISH
- * @brief Links the ribbon theme with the rest of the application
- * @details A ribbon theme only styles ribbon widgets; dock contents, the MDI workspace, dialogs
- *          and standard inputs keep the application palette. SA::applyThemeToApplication() supplies
- *          both missing halves: a QPalette derived from the theme's palette JSON and a QSS layer for
- *          non-ribbon widgets (dock titles, tabs, menus, inputs, MDI area). The QMdiArea paints its
- *          workspace with its own background brush, which neither the palette nor QSS can repaint,
- *          so the themed window color is pushed into it explicitly.
- * @note The title bar of a QMdiSubWindow is drawn by the platform style and ignores palette and
- *       QSS; switch to a palette-driven style such as Fusion if the frame itself must follow.
- * @note The example links the whole application by default; --ribbon-only calls
- *       SA::setEnableApplicationTheme(false), in which case this method returns immediately and
- *       even the MDI workspace brush is left alone, so the application keeps its own palette and
- *       stylesheet.
- * @param theme Theme that has just been applied
+ * @brief Build the status bar: a hint on the left, live theme and style readouts on the right
+ * @details A ribbon application still has a status bar, and the demo uses it to surface state that
+ *          would otherwise only be visible in the ribbon: the active theme family/name, the ribbon
+ *          layout style, and a short hint for the current tab. The labels are the only place that
+ *          needs refreshing when the theme or the style changes, so updateStatusBarItems() is called
+ *          from applyThemeChrome() and from the style actions.
+ * @note The status bar is created by the .ui form; this only adds the permanent widgets, so the
+ *       generated ui_mainwindow.h keeps owning the object.
  * \endif
  *
  * \if CHINESE
- * @brief 让 ribbon 主题与应用其余部分联动
- * @details ribbon 主题只给 ribbon 控件上色；停靠窗口内容、MDI 工作区、对话框和标准输入控件仍使用
- *          应用调色板。SA::applyThemeToApplication() 补齐这两半：由主题调色板 JSON 生成的
- *          QPalette，以及面向非 ribbon 控件的 QSS 层（停靠窗口标题、页签、菜单、输入控件、MDI
- *          工作区）。QMdiArea 用自己的背景画刷绘制工作区，调色板与 QSS 都改不了它，因此这里显式
- *          把主题窗口色写入。
- * @note QMdiSubWindow 的标题栏由平台样式绘制，不响应调色板与 QSS；若连子窗口边框都要跟随主题，
- *       请改用 Fusion 这类由调色板驱动的样式。
- * @note 示例默认开启应用级主题联动；传入 --ribbon-only 时 SA::setEnableApplicationTheme(false) 会
- *       关闭它，此时本函数直接返回，连 MDI 工作区底色也不改写，应用保留自己的调色板与样式表。
- * @param theme 刚应用的主题
+ * @brief 构建状态栏：左侧提示，右侧实时显示主题与布局样式
+ * @details ribbon 应用同样有状态栏，示例用它呈现那些本只能在 ribbon 里看到的状态：当前主题系列/名称、
+ *          ribbon 布局样式，以及当前标签页的简短提示。主题或样式变化时只需要刷新这几个标签，
+ *          因此 updateStatusBarItems() 由 applyThemeChrome() 与样式动作调用。
+ * @note 状态栏本身由 .ui 表单创建，这里只追加永久控件，因此 ui_mainwindow.h 仍然拥有该对象。
  * \endif
  */
-void MainWindow::applyApplicationTheme(SARibbonTheme theme)
+void MainWindow::createStatusBarItems()
 {
-    if (!SA::isEnableApplicationTheme()) {
-        // Ribbon-only mode (--ribbon-only): leave the application palette and stylesheet untouched.
+    QStatusBar* bar = statusBar();
+    if (!bar) {
         return;
     }
-    SA::applyThemeToApplication(theme);
-    if (mMdiArea) {
-        mMdiArea->setBackground(QBrush(qApp->palette().color(QPalette::Window)));
+    bar->setSizeGripEnabled(true);
+    mStatusHintLabel = new QLabel(bar);
+    mStatusHintLabel->setObjectName(QStringLiteral("statusHint"));
+    mStatusHintLabel->setText(tr("Ready - every control in this window is a live SARibbon feature"));
+    bar->addWidget(mStatusHintLabel, 1);
+
+    mStatusStyleLabel = new QLabel(bar);
+    mStatusStyleLabel->setObjectName(QStringLiteral("statusStyle"));
+    bar->addPermanentWidget(mStatusStyleLabel);
+
+    mStatusThemeLabel = new QLabel(bar);
+    mStatusThemeLabel->setObjectName(QStringLiteral("statusTheme"));
+    bar->addPermanentWidget(mStatusThemeLabel);
+    updateStatusBarItems();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Refresh the status bar readouts from the active theme and ribbon style
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 依据当前主题与 ribbon 样式刷新状态栏读数
+ * \endif
+ */
+void MainWindow::updateStatusBarItems()
+{
+    SARibbonBar* bar = ribbonBar();
+    if (!bar) {
+        return;
+    }
+    if (mStatusThemeLabel) {
+        const SARibbonTheme theme = ribbonTheme();
+        mStatusThemeLabel->setText(tr("Theme: %1").arg(SA::SARibbonThemeData::themeDisplayName(theme)));
+        mStatusThemeLabel->setToolTip(tr("%1 family").arg(SA::SARibbonThemeData::familyDisplayName(SA::SARibbonThemeData::themeFamily(theme))));
+    }
+    if (mStatusStyleLabel) {
+        QString style;
+        switch (bar->currentRibbonStyle()) {
+        case SARibbonBar::RibbonStyleLooseThreeRow: style = tr("Loose - 3 rows"); break;
+        case SARibbonBar::RibbonStyleCompactThreeRow: style = tr("Compact - 3 rows"); break;
+        case SARibbonBar::RibbonStyleLooseTwoRow: style = tr("Loose - 2 rows"); break;
+        case SARibbonBar::RibbonStyleCompactTwoRow: style = tr("Compact - 2 rows"); break;
+        case SARibbonBar::RibbonStyleLooseSingleRow: style = tr("Loose - 1 row"); break;
+        case SARibbonBar::RibbonStyleCompactSingleRow: style = tr("Compact - 1 row"); break;
+        default: style = tr("Custom"); break;
+        }
+        mStatusStyleLabel->setText(tr("Style: %1").arg(style));
     }
 }
 
@@ -540,16 +613,16 @@ void MainWindow::createRibbonApplicationButton()
 #ifdef USE_APPLICATION_NORMAL_MENU
     if (!mMenuApplicationBtn) {
         mMenuApplicationBtn = new SARibbonMenu(this);
-        mMenuApplicationBtn->addAction(createAction("test1", ":/icon/icon/action.svg"));
-        mMenuApplicationBtn->addAction(createAction("test2", ":/icon/icon/action2.svg"));
-        mMenuApplicationBtn->addAction(createAction("test3", ":/icon/icon/action3.svg"));
-        mMenuApplicationBtn->addAction(createAction("test4", ":/icon/icon/action4.svg"));
+        mMenuApplicationBtn->addAction(createAction("test1", "test-item"));
+        mMenuApplicationBtn->addAction(createAction("test2", "menu-popup"));
+        mMenuApplicationBtn->addAction(createAction("test3", "delayed-popup"));
+        mMenuApplicationBtn->addAction(createAction("test4", "instant-popup"));
 
         // Add separator before RTL/Layout menu items
         mMenuApplicationBtn->addSeparator();
 
         // Add RTL toggle action
-        mActionToggleRTL = createAction(tr("Switch to RTL"), ":/icon/icon/layout.svg", "actionToggleRTL");
+        mActionToggleRTL = createAction(tr("Switch to RTL"), "layout", "actionToggleRTL");
         connect(mActionToggleRTL, &QAction::triggered, this, &MainWindow::onToggleLayoutDirection);
         mMenuApplicationBtn->addAction(mActionToggleRTL);
 
@@ -561,15 +634,15 @@ void MainWindow::createRibbonApplicationButton()
         QMenu* menuAlignment = mMenuApplicationBtn->addMenu(tr("Ribbon Alignment"));
         menuAlignment->setObjectName("menuAlignment");
 
-        mActionAlignLeft = createAction(tr("Align Left"), ":/icon/icon/Align-Left.svg", "actionAlignLeft");
+        mActionAlignLeft = createAction(tr("Align Left"), "align-left", "actionAlignLeft");
         connect(mActionAlignLeft, &QAction::triggered, this, &MainWindow::onSetAlignmentLeft);
         menuAlignment->addAction(mActionAlignLeft);
 
-        mActionAlignCenter = createAction(tr("Align Center"), ":/icon/icon/Align-Center.svg", "actionAlignCenter");
+        mActionAlignCenter = createAction(tr("Align Center"), "align-center", "actionAlignCenter");
         connect(mActionAlignCenter, &QAction::triggered, this, &MainWindow::onSetAlignmentCenter);
         menuAlignment->addAction(mActionAlignCenter);
 
-        mActionAlignRight = createAction(tr("Align Right"), ":/icon/icon/Align-Right.svg", "actionAlignRight");
+        mActionAlignRight = createAction(tr("Align Right"), "align-right", "actionAlignRight");
         connect(mActionAlignRight, &QAction::triggered, this, &MainWindow::onSetAlignmentRight);
         menuAlignment->addAction(mActionAlignRight);
 
@@ -578,31 +651,31 @@ void MainWindow::createRibbonApplicationButton()
         menuStyle->setObjectName("menuStyle");
 
         mActionStyleLooseThreeRow =
-            createAction(tr("Loose Three Row"), ":/icon/icon/layout.svg", "actionStyleLooseThreeRow");
+            createAction(tr("Loose Three Row"), "layout", "actionStyleLooseThreeRow");
         connect(mActionStyleLooseThreeRow, &QAction::triggered, this, &MainWindow::onSetStyleLooseThreeRow);
         menuStyle->addAction(mActionStyleLooseThreeRow);
 
-        mActionStyleLooseTwoRow = createAction(tr("Loose Two Row"), ":/icon/icon/layout.svg", "actionStyleLooseTwoRow");
+        mActionStyleLooseTwoRow = createAction(tr("Loose Two Row"), "layout", "actionStyleLooseTwoRow");
         connect(mActionStyleLooseTwoRow, &QAction::triggered, this, &MainWindow::onSetStyleLooseTwoRow);
         menuStyle->addAction(mActionStyleLooseTwoRow);
 
         mActionStyleCompactThreeRow =
-            createAction(tr("Compact Three Row"), ":/icon/icon/layout.svg", "actionStyleCompactThreeRow");
+            createAction(tr("Compact Three Row"), "layout", "actionStyleCompactThreeRow");
         connect(mActionStyleCompactThreeRow, &QAction::triggered, this, &MainWindow::onSetStyleCompactThreeRow);
         menuStyle->addAction(mActionStyleCompactThreeRow);
 
         mActionStyleCompactTwoRow =
-            createAction(tr("Compact Two Row"), ":/icon/icon/layout.svg", "actionStyleCompactTwoRow");
+            createAction(tr("Compact Two Row"), "layout", "actionStyleCompactTwoRow");
         connect(mActionStyleCompactTwoRow, &QAction::triggered, this, &MainWindow::onSetStyleCompactTwoRow);
         menuStyle->addAction(mActionStyleCompactTwoRow);
 
         mActionStyleLooseSingleRow =
-            createAction(tr("Loose Single Row"), ":/icon/icon/layout.svg", "actionStyleLooseSingleRow");
+            createAction(tr("Loose Single Row"), "layout", "actionStyleLooseSingleRow");
         connect(mActionStyleLooseSingleRow, &QAction::triggered, this, &MainWindow::onSetStyleLooseSingleRow);
         menuStyle->addAction(mActionStyleLooseSingleRow);
 
         mActionStyleCompactSingleRow =
-            createAction(tr("Compact Single Row"), ":/icon/icon/layout.svg", "actionStyleCompactSingleRow");
+            createAction(tr("Compact Single Row"), "layout", "actionStyleCompactSingleRow");
         connect(mActionStyleCompactSingleRow, &QAction::triggered, this, &MainWindow::onSetStyleCompactSingleRow);
         menuStyle->addAction(mActionStyleCompactSingleRow);
     }
@@ -649,75 +722,6 @@ void MainWindow::onShowContextCategory(bool visible)
         this->ribbonBar()->showContextCategory(mContextCategory);
     } else {
         this->ribbonBar()->hideContextCategory(mContextCategory);
-    }
-}
-
-/**
- * \if ENGLISH
- * @brief Handle Ribbon style button click
- * @param styleId The style ID corresponding to the clicked button
- * @details SARibbon supports multiple styles, including combinations of loose/compact and two-row/three-row modes.
- *          Users can switch between styles as needed.
- * \endif
- *
- * \if CHINESE
- * @brief 处理Ribbon样式按钮点击
- * @param styleId 点击按钮对应的样式ID
- * @details SARibbon支持多种样式，包括宽松/紧凑和两行/三行模式的组合，用户可以根据需要切换。
- * \endif
- */
-void MainWindow::onStyleClicked(int styleId)
-{
-    SARibbonBar::RibbonStyles ribbonStyle = static_cast< SARibbonBar::RibbonStyles >(styleId);
-    ribbonBar()->setRibbonStyle(ribbonStyle);
-    mActionWordWrap->setChecked(ribbonBar()->isEnableWordWrap());
-    switch (ribbonStyle) {
-    case SARibbonBar::RibbonStyleLooseThreeRow:
-        ui->textBrowser->append(
-            tr("\nThe text display of the \"LooseThreeRow\" style is word wrap and also displays the title bar. "
-               "You can also control whether the button is line breaking through SARibbonBar::setEnableWordWrap,"
-               "and whether the title bar is displayed through SARibbonBar::setEnableShowPanelTitle")
-        );
-        ui->textBrowser->append(tr("ribbonBar()->setRibbonStyle(SARibbonBar::RibbonStyleLooseThreeRow);"));
-        break;
-    case SARibbonBar::RibbonStyleLooseTwoRow:
-        ui->textBrowser->append(
-            tr("\nThe text display of the \"LooseTwoRow\" style is not word wrap and also displays the title bar. "
-               "You can also control whether the button is line breaking through SARibbonBar::setEnableWordWrap,"
-               "and whether the title bar is displayed through SARibbonBar::setEnableShowPanelTitle")
-        );
-        ui->textBrowser->append(tr("ribbonBar()->setRibbonStyle(SARibbonBar::RibbonStyleLooseTwoRow);"));
-        break;
-    case SARibbonBar::RibbonStyleCompactThreeRow:
-        ui->textBrowser->append(
-            tr("\nThe text display of the \"LooseThreeRow\" style is word wrap and not displays the title bar. "
-               "You can also control whether the button is line breaking through SARibbonBar::setEnableWordWrap,"
-               "and whether the title bar is displayed through SARibbonBar::setEnableShowPanelTitle")
-        );
-        ui->textBrowser->append(tr("ribbonBar()->setRibbonStyle(SARibbonBar::RibbonStyleCompactThreeRow);"));
-        break;
-    case SARibbonBar::RibbonStyleCompactTwoRow:
-        ui->textBrowser->append(
-            tr("\nThe text display of the \"CompactTwoRow\" style is not word wrap and not displays the title bar. "
-               "You can also control whether the button is line breaking through SARibbonBar::setEnableWordWrap,"
-               "and whether the title bar is displayed through SARibbonBar::setEnableShowPanelTitle")
-        );
-        ui->textBrowser->append(tr("ribbonBar()->setRibbonStyle(SARibbonBar::RibbonStyleCompactTwoRow);"));
-        break;
-    case SARibbonBar::RibbonStyleLooseSingleRow:
-        ui->textBrowser->append(tr("\nThe \"LooseSingleRow\" style is an ultra-compact single-row layout "
-                                   "with icon-right-text display, no panel titles, and no gallery scroll buttons. "
-                                   "This mimics the Outlook 2025/OneNote 2025 ribbon interface."));
-        ui->textBrowser->append(tr("ribbonBar()->setRibbonStyle(SARibbonBar::RibbonStyleLooseSingleRow);"));
-        break;
-    case SARibbonBar::RibbonStyleCompactSingleRow:
-        ui->textBrowser->append(tr("\nThe \"CompactSingleRow\" style is an ultra-compact single-row layout "
-                                   "with icon-right-text display, no panel titles, and no gallery scroll buttons. "
-                                   "This mimics the Outlook 2025/OneNote 2025 ribbon interface in compact mode."));
-        ui->textBrowser->append(tr("ribbonBar()->setRibbonStyle(SARibbonBar::RibbonStyleCompactSingleRow);"));
-        break;
-    default:
-        break;
     }
 }
 
@@ -1498,7 +1502,7 @@ void MainWindow::createOtherActions()
     mOtherAction3     = new QAction(("text action3"), this);
     mOtherAction4     = new QAction(("text action4"), this);
     mOtherAction5     = new QAction(("text action5"), this);
-    mOtherActionIcon1 = new QAction(QIcon(":/icon/icon/layout.svg"), ("action with icon"), this);
+    mOtherActionIcon1 = new QAction(resolveIcon(QStringLiteral("layout")), tr("Action with icon"), this);
 }
 
 /**
@@ -2025,7 +2029,7 @@ void MainWindow::onLoginActionTriggered()
 void MainWindow::onAddGalleryItemActionTriggered(SARibbonGalleryGroup* galleryGroup)
 {
     if (galleryGroup) {
-        QAction* newAction = new QAction(QIcon(":/gallery-icon/icon/gallery/Document-File.svg"), QString("New Action"));
+        QAction* newAction = new QAction(resolveIcon(QStringLiteral("tile-docx")), tr("New item"));
         galleryGroup->addActionItem(newAction);
     }
 }
@@ -2095,139 +2099,334 @@ void MainWindow::onContextCategory2ActionTriggered(bool visible)
 
 /**
  * \if ENGLISH
- * @brief Create main category page content
- * @param categoryPage Main category page pointer
- * @details Build panels and controls for the main category page, demonstrating basic usage of Ribbon.
- *          This function shows how to:
- *          - Create panels with different button styles
- *          - Set up keyboard shortcuts
- *          - Configure ribbon styles and themes
- *          - Add various widgets to panels
+ * @brief Build the Home category: the document-facing commands
+ * @details Home is what a user sees first, so it holds only commands a document application would
+ *          really offer - file, clipboard, font, paragraph and editing - laid out the way Office
+ *          does it: the primary three as large buttons, the secondary ones in the small column to
+ *          their right. Everything here is a real QAction owned by this window, which is what the
+ *          ribbon, the quick access bar and the customization dialog all consume.
+ * @param page Home category
  * \endif
  *
  * \if CHINESE
- * @brief 创建主分类页面内容
- * @param categoryPage 主分类页面指针
- * @details 构建主分类页面的各个面板和控件，展示Ribbon的基本用法。
- *          此函数演示如何：
- *          - 创建具有不同按钮样式的面板
- *          - 设置键盘快捷键
- *          - 配置Ribbon样式和主题
- *          - 向面板添加各种控件
+ * @brief 构建 Home 分类：面向文档的命令
+ * @details Home 是用户第一眼看到的页面，因此这里只放真实文档应用会提供的命令：文件、剪贴板、字体、
+ *          段落和编辑，并按 Office 的排布方式组织——三个主命令用大按钮，次要命令放在右侧的小按钮列。
+ *          这里的每一条都是本窗口真正拥有的 QAction，ribbon、快速访问栏和自定义对话框共用它们。
+ * @param page Home 分类
  * \endif
  */
-void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
+void MainWindow::createCategoryHome(SARibbonCategory* categoryPage)
 {
-    SARibbonPanel* panelStyle = categoryPage->addPanel(tr("ribbon style"));
+    auto logDemo = [ this ](const QString& text) {
+        return [ this, text ]() {
+            if (ui->textBrowser) {
+                ui->textBrowser->append(text);
+            }
+        };
+    };
 
-    QAction* actionSave = createAction(tr("Save"), ":/icon/icon/save.svg");
-    connect(actionSave, &QAction::triggered, this, &MainWindow::onSaveActionTriggered);
+    // ---------------------------------------------------------------- File
+    SARibbonPanel* panelFile = categoryPage->addPanel(tr("File"));
+    panelFile->setObjectName(QStringLiteral("panelHomeFile"));
+
+    QAction* actionNew = createAction(tr("New"), "file-new", "actionHomeNew");
+    actionNew->setToolTip(tr("Create a new document"));
+    actionNew->setShortcut(QKeySequence::New);
+    connect(actionNew, &QAction::triggered, this, logDemo(tr("Home: New document")));
+    panelFile->addLargeAction(actionNew);
+
+    QAction* actionOpen = createAction(tr("Open"), "file-open", "actionHomeOpen");
+    actionOpen->setToolTip(tr("Open an existing document"));
+    actionOpen->setShortcut(QKeySequence::Open);
+    connect(actionOpen, &QAction::triggered, this, logDemo(tr("Home: Open document")));
+    panelFile->addLargeAction(actionOpen);
+
+    QAction* actionSave = createAction(tr("Save"), "file-save", "actionHomeSave");
+    actionSave->setToolTip(tr("Save the active document"));
     actionSave->setShortcut(QKeySequence(QLatin1String("Ctrl+S")));
     addAction(actionSave);
-    panelStyle->addLargeAction(actionSave);
+    connect(actionSave, &QAction::triggered, this, &MainWindow::onSaveActionTriggered);
+    panelFile->addLargeAction(actionSave);
 
-    QAction* actionHideRibbon = createAction(tr("hide ribbon"), ":/icon/icon/hideRibbon.svg", "actHideRibbon");
-    actionHideRibbon->setCheckable(true);
-    panelStyle->addSmallAction(actionHideRibbon);
-    connect(actionHideRibbon, &QAction::triggered, this, &MainWindow::onHideRibbonActionTriggered);
-    connect(ribbonBar(), &SARibbonBar::ribbonModeChanged, this, [ actionHideRibbon ](SARibbonBar::RibbonMode currentMode) {
-        actionHideRibbon->setChecked(currentMode == SARibbonBar::MinimumRibbonMode);
-    });
+    QAction* actionSaveAs = createAction(tr("Save As"), "file-save-as", "actionHomeSaveAs");
+    actionSaveAs->setToolTip(tr("Save the document under a new name"));
+    connect(actionSaveAs, &QAction::triggered, this, logDemo(tr("Home: Save As")));
+    panelFile->addSmallAction(actionSaveAs);
 
-    QAction* actionShowHideButton =
-        createAction(tr("show \nhide button"), ":/icon/icon/showHideButton.svg", "show hide button");
-    actionShowHideButton->setCheckable(true);
-    actionShowHideButton->setChecked(ribbonBar()->isMinimumModeButtonVisible());
-    panelStyle->addSmallAction(actionShowHideButton);
-    connect(actionShowHideButton, &QAction::triggered, this, &MainWindow::onShowHideButtonActionTriggered);
+    QAction* actionPrint = createAction(tr("Print"), "file-print", "actionHomePrint");
+    actionPrint->setToolTip(tr("Send the document to a printer"));
+    connect(actionPrint, &QAction::triggered, this, logDemo(tr("Home: Print")));
+    panelFile->addSmallAction(actionPrint);
 
-    mActionWordWrap = createAction(tr("word wrap"), ":/icon/icon/wordwrap.svg");
-    mActionWordWrap->setCheckable(true);
-    mActionWordWrap->setChecked(ribbonBar()->isEnableWordWrap());
-    panelStyle->addSmallAction(mActionWordWrap);
-    connect(mActionWordWrap, &QAction::triggered, this, &MainWindow::onActionWordWrapTriggered);
+    QAction* actionExport = createAction(tr("Export"), "file-export", "actionHomeExport");
+    actionExport->setToolTip(tr("Export the document to another format"));
+    connect(actionExport, &QAction::triggered, this, logDemo(tr("Home: Export")));
+    panelFile->addSmallAction(actionExport);
 
-    QAction* actionShowTitleIcon =
-        createAction(tr("show\n title icon"), ":/icon/icon/showHideButton.svg", "show hide title icon");
-    actionShowTitleIcon->setCheckable(true);
-    actionShowTitleIcon->setChecked(ribbonBar()->isTitleIconVisible());
-    connect(actionShowTitleIcon, &QAction::triggered, this, &MainWindow::onShowTitleIconActionTriggered);
-    panelStyle->addSmallAction(actionShowTitleIcon);
+    // ----------------------------------------------------------- Clipboard
+    SARibbonPanel* panelClipboard = categoryPage->addPanel(tr("Clipboard"));
+    panelClipboard->setObjectName(QStringLiteral("panelHomeClipboard"));
 
-    QAction* actionAppBtnExpand = createAction(tr("App Btn\n Expand"), ":/icon/icon/layout.svg");
-    actionAppBtnExpand->setCheckable(true);
-    actionAppBtnExpand->setChecked(ribbonBar()->isApplicationButtonVerticalExpansion());
-    panelStyle->addSmallAction(actionAppBtnExpand);
-    connect(actionAppBtnExpand, &QAction::triggered, this, [ this, actionShowTitleIcon ](bool expand) {
-        onAppButtonExpandActionTriggered(expand);
-        if (expand) {
-            actionShowTitleIcon->setChecked(false);
+    QAction* actionPaste = createAction(tr("Paste"), "paste", "actionHomePaste");
+    actionPaste->setToolTip(tr("Paste from the clipboard"));
+    actionPaste->setShortcut(QKeySequence::Paste);
+    connect(actionPaste, &QAction::triggered, this, logDemo(tr("Home: Paste")));
+    panelClipboard->addLargeAction(actionPaste);
+
+    QAction* actionCut = createAction(tr("Cut"), "cut", "actionHomeCut");
+    actionCut->setToolTip(tr("Cut the selection to the clipboard"));
+    actionCut->setShortcut(QKeySequence::Cut);
+    connect(actionCut, &QAction::triggered, this, logDemo(tr("Home: Cut")));
+    panelClipboard->addSmallAction(actionCut);
+
+    QAction* actionCopy = createAction(tr("Copy"), "copy", "actionHomeCopy");
+    actionCopy->setToolTip(tr("Copy the selection to the clipboard"));
+    actionCopy->setShortcut(QKeySequence::Copy);
+    connect(actionCopy, &QAction::triggered, this, logDemo(tr("Home: Copy")));
+    panelClipboard->addSmallAction(actionCopy);
+
+    QAction* actionPainter = createAction(tr("Format Painter"), "format-painter", "actionHomeFormatPainter");
+    actionPainter->setToolTip(tr("Copy the formatting of the selection"));
+    connect(actionPainter, &QAction::triggered, this, logDemo(tr("Home: Format Painter")));
+    panelClipboard->addSmallAction(actionPainter);
+
+    // ---------------------------------------------------------------- Font
+    SARibbonPanel* panelFont = categoryPage->addPanel(tr("Font"));
+    panelFont->setObjectName(QStringLiteral("panelHomeFont"));
+
+    SARibbonButtonGroupWidget* fontGroup = new SARibbonButtonGroupWidget(panelFont);
+    fontGroup->setObjectName(QStringLiteral("fontFamilyGroup"));
+    QFontComboBox* fontComboBox = new QFontComboBox(fontGroup);
+    fontComboBox->setObjectName(QStringLiteral("fontComboBox"));
+    fontComboBox->setMinimumWidth(150);
+    fontComboBox->setToolTip(tr("Font family (QFontComboBox inside a ribbon panel)"));
+    connect(fontComboBox, &QFontComboBox::currentFontChanged, this, &MainWindow::onFontComWidgetCurrentFontChanged);
+    fontGroup->addWidget(fontComboBox);
+    panelFont->addMediumWidget(fontGroup);
+
+    QAction* actionBold = createAction(tr("Bold"), "bold", "actionHomeBold");
+    actionBold->setCheckable(true);
+    actionBold->setToolTip(tr("Bold"));
+    actionBold->setShortcut(QKeySequence::Bold);
+    connect(actionBold, &QAction::toggled, this, logDemo(tr("Home: Bold toggled")));
+    panelFont->addSmallAction(actionBold);
+
+    QAction* actionItalic = createAction(tr("Italic"), "italic", "actionHomeItalic");
+    actionItalic->setCheckable(true);
+    actionItalic->setToolTip(tr("Italic"));
+    actionItalic->setShortcut(QKeySequence::Italic);
+    connect(actionItalic, &QAction::toggled, this, logDemo(tr("Home: Italic toggled")));
+    panelFont->addSmallAction(actionItalic);
+
+    QAction* actionUnderline = createAction(tr("Underline"), "underline", "actionHomeUnderline");
+    actionUnderline->setCheckable(true);
+    actionUnderline->setToolTip(tr("Underline"));
+    actionUnderline->setShortcut(QKeySequence::Underline);
+    connect(actionUnderline, &QAction::toggled, this, logDemo(tr("Home: Underline toggled")));
+    panelFont->addSmallAction(actionUnderline);
+
+    panelFont->addSeparator();
+
+    QAction* actionGrowFont = createAction(tr("Grow"), "font-grow", "actionHomeFontGrow");
+    actionGrowFont->setToolTip(tr("Increase the font size"));
+    connect(actionGrowFont, &QAction::triggered, this, &MainWindow::onActionFontLargerTriggered);
+    panelFont->addSmallAction(actionGrowFont);
+
+    QAction* actionShrinkFont = createAction(tr("Shrink"), "font-shrink", "actionHomeFontShrink");
+    actionShrinkFont->setToolTip(tr("Decrease the font size"));
+    connect(actionShrinkFont, &QAction::triggered, this, &MainWindow::onActionFontSmallerTriggered);
+    panelFont->addSmallAction(actionShrinkFont);
+
+    SARibbonPanel* panelParagraph = categoryPage->addPanel(tr("Paragraph"));
+    panelParagraph->setObjectName(QStringLiteral("panelHomeParagraph"));
+
+    SARibbonButtonGroupWidget* alignGroup = new SARibbonButtonGroupWidget(panelParagraph);
+    alignGroup->setObjectName(QStringLiteral("paragraphAlignGroup"));
+    // Icon-only group: the tooltip carries the label, which keeps the panel narrow and the four
+    // buttons aligned like the alignment group in Office.
+    auto addAlignAction = [ alignGroup ](const QString& tip, const QString& iconName, const QString& objectName) {
+        QAction* action = new QAction(alignGroup);
+        action->setIcon(AppIcons::icon(iconName));
+        action->setProperty("_sa_icon_name", iconName);
+        action->setObjectName(objectName);
+        action->setText(tip);
+        action->setToolTip(tip);
+        alignGroup->addAction(action);
+    };
+    addAlignAction(tr("Align Left"), "align-left", "actionHomeAlignLeft");
+    addAlignAction(tr("Align Center"), "align-center", "actionHomeAlignCenter");
+    addAlignAction(tr("Align Right"), "align-right", "actionHomeAlignRight");
+    addAlignAction(tr("Justify"), "align-justify", "actionHomeAlignJustify");
+    connect(alignGroup, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
+    panelParagraph->addMediumWidget(alignGroup);
+
+    QAction* actionIndentIncrease = createAction(tr("Increase Indent"), "indent-increase", "actionHomeIndentIncrease");
+    connect(actionIndentIncrease, &QAction::triggered, this, logDemo(tr("Home: Increase indent")));
+    panelParagraph->addSmallAction(actionIndentIncrease);
+
+    QAction* actionIndentDecrease = createAction(tr("Decrease Indent"), "indent-decrease", "actionHomeIndentDecrease");
+    connect(actionIndentDecrease, &QAction::triggered, this, logDemo(tr("Home: Decrease indent")));
+    panelParagraph->addSmallAction(actionIndentDecrease);
+
+    panelParagraph->addSeparator();
+
+    QAction* actionBullets = createAction(tr("Bullets"), "bullet-list", "actionHomeBullets");
+    actionBullets->setToolTip(tr("Bulleted list"));
+    connect(actionBullets, &QAction::triggered, this, logDemo(tr("Home: Bulleted list")));
+    panelParagraph->addSmallAction(actionBullets);
+
+    QAction* actionNumbering = createAction(tr("Numbering"), "numbered-list", "actionHomeNumbering");
+    actionNumbering->setToolTip(tr("Numbered list"));
+    connect(actionNumbering, &QAction::triggered, this, logDemo(tr("Home: Numbered list")));
+    panelParagraph->addSmallAction(actionNumbering);
+
+    QAction* actionLineSpacing = createAction(tr("Line Spacing"), "line-spacing", "actionHomeLineSpacing");
+    actionLineSpacing->setToolTip(tr("Line spacing"));
+    connect(actionLineSpacing, &QAction::triggered, this, logDemo(tr("Home: Line spacing")));
+    panelParagraph->addSmallAction(actionLineSpacing);
+
+    // ------------------------------------------------------------- Editing
+    SARibbonPanel* panelEditing = categoryPage->addPanel(tr("Editing"));
+    panelEditing->setObjectName(QStringLiteral("panelHomeEditing"));
+
+    QAction* actionUndo = createAction(tr("Undo"), "undo", "actionHomeUndo");
+    actionUndo->setToolTip(tr("Undo the last command"));
+    actionUndo->setShortcut(QKeySequence::Undo);
+    connect(actionUndo, &QAction::triggered, this, &MainWindow::onUndoActionTriggered);
+    panelEditing->addLargeAction(actionUndo);
+
+    QAction* actionRedo = createAction(tr("Redo"), "redo", "actionHomeRedo");
+    actionRedo->setToolTip(tr("Redo the last undone command"));
+    actionRedo->setShortcut(QKeySequence::Redo);
+    connect(actionRedo, &QAction::triggered, this, &MainWindow::onRedoActionTriggered);
+    panelEditing->addLargeAction(actionRedo);
+
+    QAction* actionFind = createAction(tr("Find"), "find", "actionHomeFind");
+    actionFind->setShortcut(QKeySequence::Find);
+    connect(actionFind, &QAction::triggered, this, logDemo(tr("Home: Find")));
+    panelEditing->addSmallAction(actionFind);
+
+    QAction* actionReplace = createAction(tr("Replace"), "replace", "actionHomeReplace");
+    connect(actionReplace, &QAction::triggered, this, logDemo(tr("Home: Replace")));
+    panelEditing->addSmallAction(actionReplace);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Build the Design category: ribbon layout style, theme, behaviour switches and colours
+ * @details This is the page that showcases the library itself. It groups the six ribbon layout
+ *          styles as an exclusive set of large buttons (each with its own layout diagram icon), the
+ *          theme selector as a family-grouped combo plus a light/dark shortcut pair, the behaviour
+ *          switches (word wrap, minimum mode, title icon, application button expansion, RTL) and the
+ *          colour widgets. The layout inspector dock can be toggled from here as well.
+ * @param page Design category
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 构建 Design 分类：ribbon 布局样式、主题、行为开关与颜色
+ * @details 这一页用来展示库本身的能力：把六种 ribbon 布局样式组织成一组互斥的大按钮（每个都有自己的
+ *          布局示意图图标），主题选择器是家庭分组的组合框外加浅/深两个快捷按钮，行为开关包括自动换行、
+ *          最小化模式、标题图标、应用按钮垂直扩展与 RTL，最后是颜色控件。布局检查器停靠窗口也在这里开关。
+ * @param page Design 分类
+ * \endif
+ */
+void MainWindow::createCategoryDesign(SARibbonCategory* categoryPage)
+{
+    // -------------------------------------------------------- Ribbon style
+    SARibbonPanel* panelStyle = categoryPage->addPanel(tr("Ribbon Style"));
+    panelStyle->setObjectName(QStringLiteral("panelDesignStyle"));
+
+    mActionStyleGroup = new QActionGroup(this);
+    mActionStyleGroup->setExclusive(true);
+
+    struct StyleEntry
+    {
+        const char* icon;
+        QString text;
+        void (MainWindow::*slot)();
+        SARibbonBar::RibbonStyles style;
+    };
+    const QVector< StyleEntry > styles = {
+        { "ribbon-loose-3row", tr("Loose\n3 rows"), &MainWindow::onSetStyleLooseThreeRow, SARibbonBar::RibbonStyleLooseThreeRow },
+        { "ribbon-compact-3row",
+          tr("Compact\n3 rows"),
+          &MainWindow::onSetStyleCompactThreeRow,
+          SARibbonBar::RibbonStyleCompactThreeRow },
+        { "ribbon-loose-2row", tr("Loose\n2 rows"), &MainWindow::onSetStyleLooseTwoRow, SARibbonBar::RibbonStyleLooseTwoRow },
+        { "ribbon-compact-2row",
+          tr("Compact\n2 rows"),
+          &MainWindow::onSetStyleCompactTwoRow,
+          SARibbonBar::RibbonStyleCompactTwoRow },
+        { "ribbon-loose-1row", tr("Loose\n1 row"), &MainWindow::onSetStyleLooseSingleRow, SARibbonBar::RibbonStyleLooseSingleRow },
+        { "ribbon-compact-1row",
+          tr("Compact\n1 row"),
+          &MainWindow::onSetStyleCompactSingleRow,
+          SARibbonBar::RibbonStyleCompactSingleRow },
+    };
+
+    QList< QPair< QAction*, SARibbonBar::RibbonStyles > > styleActions;
+    for (const StyleEntry& entry : styles) {
+        QAction* action = createAction(entry.text, QString::fromLatin1(entry.icon));
+        action->setCheckable(true);
+        action->setToolTip(entry.text);
+        connect(action, &QAction::triggered, this, entry.slot);
+        mActionStyleGroup->addAction(action);
+        panelStyle->addLargeAction(action);
+        action->setChecked(ribbonBar()->currentRibbonStyle() == entry.style);
+        styleActions.append({ action, entry.style });
+    }
+
+    // Keep the checked style in sync when the style is changed from code (customization, tests).
+    connect(ribbonBar(), &SARibbonBar::ribbonStyleChanged, this, [ this, styleActions ](SARibbonBar::RibbonStyles style) {
+        for (const auto& pair : styleActions) {
+            pair.first->setChecked(pair.second == style);
         }
+        updateStatusBarItems();
     });
 
-    panelStyle->addSeparator();
+    // -------------------------------------------------------------- Theme
+    SARibbonPanel* panelTheme = categoryPage->addPanel(tr("Theme"));
+    panelTheme->setObjectName(QStringLiteral("panelDesignTheme"));
 
-    QButtonGroup* styleButtonGroup = new QButtonGroup(categoryPage);
+    mActionThemeLight = createAction(tr("Light"), "theme-light", "actionThemeLight");
+    mActionThemeLight->setCheckable(true);
+    mActionThemeLight->setToolTip(tr("Switch to the light face of the current theme family"));
+    panelTheme->addLargeAction(mActionThemeLight);
 
-    QRadioButton* radioOfficeStyle = new QRadioButton();
-    radioOfficeStyle->setText(tr("use office style"));
-    radioOfficeStyle->setObjectName(("use office style"));
-    radioOfficeStyle->setWindowTitle(radioOfficeStyle->text());
-    radioOfficeStyle->setChecked(true);
-    panelStyle->addSmallWidget(radioOfficeStyle);
-    styleButtonGroup->addButton(radioOfficeStyle, SARibbonBar::RibbonStyleLooseThreeRow);
+    mActionThemeDark = createAction(tr("Dark"), "theme-dark", "actionThemeDark");
+    mActionThemeDark->setCheckable(true);
+    mActionThemeDark->setToolTip(tr("Switch to the dark face of the current theme family"));
+    panelTheme->addLargeAction(mActionThemeDark);
 
-    QRadioButton* radioWpsStyle = new QRadioButton();
-    radioWpsStyle->setObjectName(("use wps style"));
-    radioWpsStyle->setText(tr("use wps style"));
-    radioWpsStyle->setWindowTitle(radioWpsStyle->text());
-    radioWpsStyle->setChecked(false);
-    panelStyle->addSmallWidget(radioWpsStyle);
-    styleButtonGroup->addButton(radioWpsStyle, SARibbonBar::RibbonStyleCompactThreeRow);
+    QActionGroup* themeModeGroup = new QActionGroup(this);
+    themeModeGroup->addAction(mActionThemeLight);
+    themeModeGroup->addAction(mActionThemeDark);
 
-    QRadioButton* radioOffice2RowStyle = new QRadioButton();
-    radioOffice2RowStyle->setObjectName(("use office 2row style"));
-    radioOffice2RowStyle->setText(tr("use office 2 row style"));
-    radioOffice2RowStyle->setWindowTitle(radioOffice2RowStyle->text());
-    radioOffice2RowStyle->setChecked(false);
-    panelStyle->addSmallWidget(radioOffice2RowStyle);
-    styleButtonGroup->addButton(radioOffice2RowStyle, SARibbonBar::RibbonStyleLooseTwoRow);
-
-    QRadioButton* radioWps2RowStyle = new QRadioButton();
-    radioWps2RowStyle->setObjectName(("use wps 2row style"));
-    radioWps2RowStyle->setText(tr("use wps 2row style"));
-    radioWps2RowStyle->setWindowTitle(radioWps2RowStyle->text());
-    radioWps2RowStyle->setChecked(false);
-    panelStyle->addSmallWidget(radioWps2RowStyle);
-    styleButtonGroup->addButton(radioWps2RowStyle, SARibbonBar::RibbonStyleCompactTwoRow);
-
-    QRadioButton* radioLooseSingleRowStyle = new QRadioButton();
-    radioLooseSingleRowStyle->setObjectName("use loose single row style");
-    radioLooseSingleRowStyle->setText(tr("use loose single row style"));
-    radioLooseSingleRowStyle->setWindowTitle(radioLooseSingleRowStyle->text());
-    radioLooseSingleRowStyle->setChecked(false);
-    panelStyle->addSmallWidget(radioLooseSingleRowStyle);
-    styleButtonGroup->addButton(radioLooseSingleRowStyle, SARibbonBar::RibbonStyleLooseSingleRow);
-
-    QRadioButton* radioCompactSingleRowStyle = new QRadioButton();
-    radioCompactSingleRowStyle->setObjectName("use compact single row style");
-    radioCompactSingleRowStyle->setText(tr("use compact single row style"));
-    radioCompactSingleRowStyle->setWindowTitle(radioCompactSingleRowStyle->text());
-    radioCompactSingleRowStyle->setChecked(false);
-    panelStyle->addSmallWidget(radioCompactSingleRowStyle);
-    styleButtonGroup->addButton(radioCompactSingleRowStyle, SARibbonBar::RibbonStyleCompactSingleRow);
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    connect(styleButtonGroup, static_cast< void (QButtonGroup::*)(int) >(&QButtonGroup::idClicked), this, &MainWindow::onStyleClicked);
-#else
-    connect(styleButtonGroup, static_cast< void (QButtonGroup::*)(int) >(&QButtonGroup::buttonClicked), this, &MainWindow::onStyleClicked);
-#endif
+    auto applyAppearance = [ this ](bool wantDark) {
+        const SARibbonTheme current        = ribbonTheme();
+        const SARibbonThemeFamily family   = SA::SARibbonThemeData::themeFamily(current);
+        const QList< SARibbonTheme > faces = SA::SARibbonThemeData::themesOfFamily(family);
+        SARibbonTheme target               = current;
+        for (SARibbonTheme face : faces) {
+            if (SA::SARibbonThemeData::isDarkTheme(face) == wantDark) {
+                target = face;
+                break;
+            }
+        }
+        if (target != current) {
+            setRibbonTheme(target);
+        } else if (SA::SARibbonThemeData::isDarkTheme(current) != wantDark && SA::SARibbonThemeData::defaultThemeOfFamily(family)
+                                                                                  != current) {
+            setRibbonTheme(SA::SARibbonThemeData::defaultThemeOfFamily(family));
+        }
+    };
+    connect(mActionThemeLight, &QAction::triggered, this, [ applyAppearance ]() { applyAppearance(false); });
+    connect(mActionThemeDark, &QAction::triggered, this, [ applyAppearance ]() { applyAppearance(true); });
 
     mComboboxRibbonTheme = new QComboBox();
     mComboboxRibbonTheme->setWindowTitle(tr("RibbonTheme"));
     mComboboxRibbonTheme->setObjectName("RibbonTheme");
-    // Family-grouped list driven by the theme descriptor table: adding a theme or moving
-    // one between families does not require touching the example.
     {
         const QList< SARibbonThemeFamily > families = SA::SARibbonThemeData::families();
         bool firstFamily                            = true;
@@ -2247,163 +2446,304 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     }
     mComboboxRibbonTheme->setCurrentIndex(mComboboxRibbonTheme->findData(static_cast< int >(ribbonTheme())));
     mComboboxRibbonTheme->setSizeAdjustPolicy(QComboBox::AdjustToContentsOnFirstShow);
+    mComboboxRibbonTheme->setMinimumWidth(180);
+    mComboboxRibbonTheme->setToolTip(tr("Every built-in theme family, live"));
     connect(
         mComboboxRibbonTheme, QOverload< int >::of(&QComboBox::currentIndexChanged), this, &MainWindow::onRibbonThemeComboBoxCurrentIndexChanged
     );
-    panelStyle->addSmallWidget(mComboboxRibbonTheme);
+    panelTheme->addMediumWidget(mComboboxRibbonTheme);
 
-    QCheckBox* checkBoxAlignment = new QCheckBox(this);
-    checkBoxAlignment->setText(tr("Alignment Center"));
-    checkBoxAlignment->setObjectName("checkBoxAlignmentCenter");
-    checkBoxAlignment->setWindowTitle(checkBoxAlignment->text());
-    connect(checkBoxAlignment, &QCheckBox::clicked, this, &MainWindow::onCheckBoxAlignmentCenterClicked);
-    panelStyle->addSmallWidget(checkBoxAlignment);
+    QCheckBox* checkBoxAppTheme = new QCheckBox(tr("Theme the whole window"));
+    checkBoxAppTheme->setObjectName(QStringLiteral("checkBoxApplicationTheme"));
+    checkBoxAppTheme->setChecked(SA::isEnableApplicationTheme());
+    checkBoxAppTheme->setToolTip(
+        tr("Apply the theme palette and stylesheet to the rest of the application, not only to the ribbon")
+    );
+    connect(checkBoxAppTheme, &QCheckBox::toggled, this, [ this ](bool on) {
+        SA::setEnableApplicationTheme(on);
+        if (on) {
+            applyThemeChrome(ribbonTheme());
+        } else {
+            qApp->setPalette(QPalette());
+            qApp->setStyleSheet(QString());
+        }
+    });
+    panelTheme->addSmallWidget(checkBoxAppTheme);
 
-    mActionToggleRTL = new QAction(this);
-    mActionToggleRTL->setText(tr("Switch to RTL"));
-    mActionToggleRTL->setObjectName(QStringLiteral("Switch to RTL"));
-    panelStyle->addSmallAction(mActionToggleRTL);
+    // ---------------------------------------------------------- Behaviour
+    SARibbonPanel* panelBehaviour = categoryPage->addPanel(tr("Behaviour"));
+    panelBehaviour->setObjectName(QStringLiteral("panelDesignBehaviour"));
+
+    mActionWordWrap = createAction(tr("Word Wrap"), "word-wrap");
+    mActionWordWrap->setCheckable(true);
+    mActionWordWrap->setChecked(ribbonBar()->isEnableWordWrap());
+    mActionWordWrap->setToolTip(tr("Let ribbon button text wrap onto two lines"));
+    panelBehaviour->addLargeAction(mActionWordWrap);
+    connect(mActionWordWrap, &QAction::triggered, this, &MainWindow::onActionWordWrapTriggered);
+
+    QAction* actionHideRibbon = createAction(tr("Hide Ribbon"), "hide-ribbon", "actHideRibbon");
+    actionHideRibbon->setCheckable(true);
+    actionHideRibbon->setToolTip(tr("Collapse the ribbon to its tab bar"));
+    panelBehaviour->addSmallAction(actionHideRibbon);
+    connect(actionHideRibbon, &QAction::triggered, this, &MainWindow::onHideRibbonActionTriggered);
+    connect(ribbonBar(), &SARibbonBar::ribbonModeChanged, this, [ actionHideRibbon ](SARibbonBar::RibbonMode currentMode) {
+        actionHideRibbon->setChecked(currentMode == SARibbonBar::MinimumRibbonMode);
+    });
+
+    QAction* actionShowHideButton = createAction(tr("Min Mode Button"), "show-hide-button", "show hide button");
+    actionShowHideButton->setCheckable(true);
+    actionShowHideButton->setChecked(ribbonBar()->isMinimumModeButtonVisible());
+    actionShowHideButton->setToolTip(tr("Show the button that collapses/restores the ribbon"));
+    panelBehaviour->addSmallAction(actionShowHideButton);
+    connect(actionShowHideButton, &QAction::triggered, this, &MainWindow::onShowHideButtonActionTriggered);
+
+    QAction* actionShowTitleIcon = createAction(tr("Title Icon"), "title-icon", "show hide title icon");
+    actionShowTitleIcon->setCheckable(true);
+    actionShowTitleIcon->setChecked(ribbonBar()->isTitleIconVisible());
+    actionShowTitleIcon->setToolTip(tr("Show the document icon in the ribbon title"));
+    panelBehaviour->addSmallAction(actionShowTitleIcon);
+    connect(actionShowTitleIcon, &QAction::triggered, this, &MainWindow::onShowTitleIconActionTriggered);
+
+    QAction* actionAppBtnExpand = createAction(tr("Expand App Button"), "app-btn-expand");
+    actionAppBtnExpand->setCheckable(true);
+    actionAppBtnExpand->setChecked(ribbonBar()->isApplicationButtonVerticalExpansion());
+    actionAppBtnExpand->setToolTip(tr("Let the application button fill the title bar height"));
+    panelBehaviour->addSmallAction(actionAppBtnExpand);
+    connect(actionAppBtnExpand, &QAction::triggered, this, [ this, actionShowTitleIcon ](bool expand) {
+        onAppButtonExpandActionTriggered(expand);
+        if (expand) {
+            actionShowTitleIcon->setChecked(false);
+        }
+    });
+
+    QAction* actionAlignCenter = createAction(tr("Center Tabs"), "layout-align-center", "actionRibbonAlignCenter");
+    actionAlignCenter->setCheckable(true);
+    actionAlignCenter->setToolTip(tr("Center the ribbon tab bar instead of left aligning it"));
+    panelBehaviour->addSmallAction(actionAlignCenter);
+    connect(actionAlignCenter, &QAction::toggled, this, &MainWindow::onCheckBoxAlignmentCenterClicked);
+
+    mActionToggleRTL = createAction(tr("Right To Left"), "rtl", "Switch to RTL");
+    mActionToggleRTL->setCheckable(true);
+    mActionToggleRTL->setToolTip(tr("Mirror the whole layout for right-to-left languages"));
+    panelBehaviour->addSmallAction(mActionToggleRTL);
     connect(mActionToggleRTL, &QAction::triggered, this, &MainWindow::onTriggeredLayoutDirection);
 
-    SARibbonPanel* panelToolButtonStyle = categoryPage->addPanel(("sa ribbon toolbutton style"));
+    mActionShowInspector = createAction(tr("Layout Inspector"), "metrics", "actionShowLayoutInspector");
+    mActionShowInspector->setCheckable(true);
+    mActionShowInspector->setChecked(true);
+    mActionShowInspector->setToolTip(tr("Show the dock that edits the ribbon metrics live"));
+    panelBehaviour->addSeparator();
+    panelBehaviour->addSmallAction(mActionShowInspector);
 
-    SARibbonMenu* demoMenu  = new SARibbonMenu(this);
-    QAction* menuItemAction = nullptr;
-    {
-        QIcon itemIcon = QIcon(":/icon/icon/item.svg");
-        for (int itemIndex = 0; itemIndex < 5; ++itemIndex) {
-            menuItemAction = demoMenu->addAction(itemIcon, tr("item %1").arg(itemIndex + 1));
-            menuItemAction->setObjectName(QStringLiteral("item %1").arg(itemIndex + 1));
-        }
+    // ------------------------------------------------------------ Colours
+    SARibbonPanel* panelColor = categoryPage->addPanel(tr("Colours"));
+    panelColor->setObjectName(QStringLiteral("panelDesignColours"));
+
+    auto createColorButton = [ this, panelColor ](const QColor& defaultColor) -> SARibbonColorToolButton* {
+        SARibbonColorToolButton* colorButton = new SARibbonColorToolButton(panelColor);
+        colorButton->setColor(defaultColor);
+        colorButton->setupStandardColorMenu();
+        connect(colorButton, &SARibbonColorToolButton::colorClicked, this, &MainWindow::onColorButtonColorClicked);
+        return colorButton;
+    };
+
+    SARibbonColorToolButton* colorButton = createColorButton(Qt::red);
+    colorButton->setObjectName("ColorFillToIcon-NoIconNoText");
+    colorButton->setColorStyle(SARibbonColorToolButton::ColorFillToIcon);
+    colorButton->setToolTip(tr("Fill the icon with the selected colour"));
+    panelColor->addSmallWidget(colorButton);
+
+    colorButton = createColorButton(Qt::blue);
+    colorButton->setColorStyle(SARibbonColorToolButton::ColorFillToIcon);
+    colorButton->setObjectName("ColorFillToIcon-HaveIconHaveText");
+    colorButton->setIcon(resolveIcon(QStringLiteral("text-color")));
+    colorButton->setText(tr("Text colour"));
+    panelColor->addSmallWidget(colorButton);
+
+    colorButton = createColorButton(Qt::yellow);
+    colorButton->setObjectName("ColorUnderIcon-Highlight");
+    colorButton->setIcon(resolveIcon(QStringLiteral("highlight-color")));
+    colorButton->setText(tr("Highlight"));
+    panelColor->addSmallWidget(colorButton);
+
+    panelColor->addSeparator();
+    SAColorPaletteGridWidget* colorPaletteWidget = new SAColorPaletteGridWidget(SA::getStandardColorList(), panelColor);
+    colorPaletteWidget->setFactor({ 75, 120 });
+    colorPaletteWidget->setToolTip(tr("SAColorPaletteGridWidget: the standard palette grid"));
+    panelColor->addLargeWidget(colorPaletteWidget);
+
+    // The dock that edits the ribbon metrics live lives in mainwindow.ui; this action is the
+    // discoverable way to bring it back after closing it.
+    if (ui->dockWidget) {
+        mActionShowInspector->setChecked(!ui->dockWidget->isHidden());
+        connect(mActionShowInspector, &QAction::toggled, ui->dockWidget, &QWidget::setVisible);
     }
+}
 
-    QAction* actionTest1 = createAction(tr("test 1"), ":/icon/icon/test1.svg");
-    QVariant testData("Test");
-    actionTest1->setData(testData);
-    actionTest1->setMenu(demoMenu);
-    actionTest1->setToolTip(tr("use QToolButton::MenuButtonPopup mode"));
-    panelToolButtonStyle->addSmallAction(actionTest1, QToolButton::MenuButtonPopup);
+/**
+ * \if ENGLISH
+ * @brief Build the Insert category: button groups, the gallery, panel widgets and popup styles
+ * @details This page is the widget catalogue of the ribbon. Each panel demonstrates one family of
+ *          controls: grouped tool buttons, the gallery (whose tiles now come from the themed gallery
+ *          icon set), arbitrary widgets hosted in a panel, the parameter grid, and the four
+ *          QToolButton popup modes with checkable and disabled states.
+ * @param page Insert category
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 构建 Insert 分类：按钮组、gallery、面板内控件与弹出样式
+ * @details 这一页是 ribbon 的控件目录。每个面板演示一类控件：成组的工具按钮、gallery（图标来自
+ *          跟随主题的 gallery 图标集）、面板里承载的任意控件、参数网格，以及 QToolButton 的四种弹
+ *          出模式及其可勾选/禁用状态。
+ * @param page Insert 分类
+ * \endif
+ */
+void MainWindow::createCategoryInsert(SARibbonCategory* categoryPage)
+{
+    auto logDemo = [ this ](const QString& text) {
+        return [ this, text ]() {
+            if (ui->textBrowser) {
+                ui->textBrowser->append(text);
+            }
+        };
+    };
 
-    QAction* actionTest2 = createAction(tr("test 2"), ":/icon/icon/test2.svg");
-    actionTest2->setMenu(demoMenu);
-    actionTest2->setToolTip(tr("use QToolButton::InstantPopup mode"));
-    panelToolButtonStyle->addSmallAction(actionTest2, QToolButton::InstantPopup);
+    // -------------------------------------------------------- Button groups
+    SARibbonPanel* panelButtonGroups = new SARibbonPanel(tr("Button Group"));
+    panelButtonGroups->setObjectName("CategoryInsert-panelButtonGroup");
+    categoryPage->addPanel(panelButtonGroups);
 
-    panelToolButtonStyle->addSeparator();
+    SARibbonButtonGroupWidget* buttonGroup1 = new SARibbonButtonGroupWidget(panelButtonGroups);
+    buttonGroup1->setObjectName("SARibbonButtonGroupWidget1");
+    QAction* insetMargin = createAction(tr("Margin"), "line-spacing", "actionInsertDecreaseMargin");
+    insetMargin->setToolTip(tr("Decrease margin"));
+    buttonGroup1->addAction(insetMargin);
+    QAction* insetIndent = createAction(tr("Indent"), "indent-decrease", "actionInsertDecreaseIndent");
+    insetIndent->setToolTip(tr("Decrease indent"));
+    buttonGroup1->addAction(insetIndent);
+    QAction* insetWrapLeft = createAction(tr("Wrap L"), "align-left", "actionInsertWrapLeft");
+    insetWrapLeft->setToolTip(tr("Wrap text around the image on the left"));
+    buttonGroup1->addAction(insetWrapLeft);
+    QAction* insetWrapRight = createAction(tr("Wrap R"), "align-right", "actionInsertWrapRight");
+    insetWrapRight->setToolTip(tr("Wrap text around the image on the right"));
+    buttonGroup1->addAction(insetWrapRight);
+    panelButtonGroups->addWidget(buttonGroup1, SARibbonPanelItem::Medium);
 
-    QAction* actionDelayedPopup = createAction(tr("Delayed\nPopup"), ":/icon/icon/folder-cog.svg");
-    actionDelayedPopup->setMenu(demoMenu);
-    panelToolButtonStyle->addLargeAction(actionDelayedPopup, QToolButton::DelayedPopup);
-    connect(actionDelayedPopup, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckabletriggered);
+    SARibbonButtonGroupWidget* buttonGroup2 = new SARibbonButtonGroupWidget(panelButtonGroups);
+    buttonGroup2->setObjectName("SARibbonButtonGroupWidget2");
+    QAction* actionAlignRight = createAction(tr("Right"), "align-right", "actionInsertAlignRight");
+    actionAlignRight->setProperty("align", (int)Qt::AlignRight | Qt::AlignVCenter);
+    buttonGroup2->addAction(actionAlignRight);
+    QAction* actionAlignLeft = createAction(tr("Left"), "align-left", "actionInsertAlignLeft");
+    actionAlignLeft->setProperty("align", (int)Qt::AlignLeft | Qt::AlignVCenter);
+    buttonGroup2->addAction(actionAlignLeft);
+    QAction* actionAlignCenter = createAction(tr("Center"), "align-center", "actionInsertAlignCenter");
+    actionAlignCenter->setProperty("align", (int)Qt::AlignCenter);
+    buttonGroup2->addAction(actionAlignCenter);
+    panelButtonGroups->addWidget(buttonGroup2, SARibbonPanelItem::Medium);
+    connect(buttonGroup2, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
 
-    QAction* actionMenuButtonPopup = createAction(tr("Menu Button Popup"), ":/icon/icon/folder-star.svg");
-    actionMenuButtonPopup->setMenu(demoMenu);
-    panelToolButtonStyle->addLargeAction(actionMenuButtonPopup, QToolButton::MenuButtonPopup);
-    connect(actionMenuButtonPopup, &QAction::triggered, this, &MainWindow::onMenuButtonPopupCheckabletriggered);
+    // -------------------------------------------------------------- Gallery
+    SARibbonPanel* panelGallery = new SARibbonPanel(tr("Gallery"));
+    panelGallery->setObjectName("CategoryInsert-panelGallery");
+    categoryPage->addPanel(panelGallery);
 
-    QAction* actionInstantPopup = createAction(tr("Instant Popup"), ":/icon/icon/folder-stats.svg");
-    actionInstantPopup->setMenu(demoMenu);
-    panelToolButtonStyle->addLargeAction(actionInstantPopup, QToolButton::InstantPopup);
-    connect(actionInstantPopup, &QAction::triggered, this, &MainWindow::onInstantPopupCheckabletriggered);
+    SARibbonGallery* gallery = panelGallery->addGallery();
+    auto createGalleryAction = [ this, logDemo ](const QString& text, const QString& tile) -> QAction* {
+        QAction* galleryAction = this->createAction(text, tile);
+        this->connect(galleryAction, &QAction::triggered, this, logDemo(QStringLiteral("%1 triggered").arg(text)));
+        return galleryAction;
+    };
 
-    QAction* actionDelayedPopupCheckable = createAction(tr("Delayed Popup checkable"), ":/icon/icon/folder-table.svg");
-    actionDelayedPopupCheckable->setCheckable(true);
-    actionDelayedPopupCheckable->setMenu(demoMenu);
-    panelToolButtonStyle->addLargeAction(actionDelayedPopupCheckable, QToolButton::DelayedPopup);
-    connect(actionDelayedPopupCheckable, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckableTest);
+    QList< QAction* > galleryActions;
+    galleryActions.append(createGalleryAction(tr("Word Document"), "tile-docx"));
+    galleryActions.append(createGalleryAction(tr("Spreadsheet"), "tile-xlsx"));
+    galleryActions.append(createGalleryAction(tr("Presentation"), "tile-pptx"));
+    galleryActions.append(createGalleryAction(tr("PDF Document"), "tile-pdf"));
+    galleryActions.append(createGalleryAction(tr("Plain Text"), "tile-txt"));
+    galleryActions.append(createGalleryAction(tr("Image"), "tile-image"));
+    SARibbonGalleryGroup* galleryGroup1 = gallery->addCategoryActions(tr("Documents"), galleryActions);
+    galleryGroup1->setGalleryGroupStyle(SARibbonGalleryGroup::IconWithWordWrapText);
+    galleryGroup1->setGridMinimumWidth(86);
 
-    QAction* actionMenuButtonPopupCheckable =
-        createAction(tr("Menu Button Popup checkable"), ":/icon/icon/folder-checkmark.svg");
-    actionMenuButtonPopupCheckable->setCheckable(true);
-    actionMenuButtonPopupCheckable->setMenu(demoMenu);
-    panelToolButtonStyle->addLargeAction(actionMenuButtonPopupCheckable, QToolButton::MenuButtonPopup);
-    connect(actionMenuButtonPopupCheckable, &QAction::triggered, this, &MainWindow::onMenuButtonPopupCheckableTest);
+    galleryActions.clear();
+    galleryActions.append(createGalleryAction(tr("Audio"), "tile-audio"));
+    galleryActions.append(createGalleryAction(tr("Video"), "tile-video"));
+    galleryActions.append(createGalleryAction(tr("Archive"), "tile-zip"));
+    galleryActions.append(createGalleryAction(tr("Source Code"), "tile-code"));
+    galleryActions.append(createGalleryAction(tr("Folder"), "tile-folder"));
+    galleryActions.append(createGalleryAction(tr("Cloud"), "tile-cloud"));
+    SARibbonGalleryGroup* galleryGroup2 = gallery->addCategoryActions(tr("Media & Other"), galleryActions);
+    galleryGroup2->setGridMinimumWidth(86);
+    gallery->setCurrentViewGroup(galleryGroup1);
 
-    QAction* actionDisabled = createAction(tr("disable action"), ":/icon/icon/disable.svg");
-    actionDisabled->setCheckable(true);
-    actionDisabled->setMenu(demoMenu);
-    actionDisabled->setEnabled(false);
-    panelToolButtonStyle->addLargeAction(actionDisabled);
-
-    QAction* optionAction = new QAction(this);
-    connect(optionAction, &QAction::triggered, this, [ this ](bool triggered) {
-        Q_UNUSED(triggered);
-        QMessageBox::information(this, tr("Option Action Triggered"), tr("Option Action Triggered"));
+    QAction* galleryOptionAction = new QAction(this);
+    galleryOptionAction->setObjectName(("add gallery item"));
+    galleryOptionAction->setIcon(resolveIcon(QStringLiteral("gallery-add")));
+    galleryOptionAction->setToolTip(tr("Add a tile to the second gallery group"));
+    connect(galleryOptionAction, &QAction::triggered, this, [ galleryGroup2, this ]() {
+        QAction* newGalleryAction = new QAction(resolveIcon(QStringLiteral("tile-cloud")), tr("New item"));
+        galleryGroup2->addActionItem(newGalleryAction);
     });
-    panelToolButtonStyle->setOptionAction(optionAction);
+    panelGallery->setOptionAction(galleryOptionAction);
 
-    SARibbonPanel* panelContextTest = categoryPage->addPanel(("panel 2"));
+    QCheckBox* galleryCheckBox = new QCheckBox(tr("Check box"), panelGallery);
+    connect(galleryCheckBox, &QCheckBox::toggled, this, logDemo(tr("Gallery panel check box toggled")));
+    panelGallery->addSmallWidget(galleryCheckBox);
 
-    QAction* actionShowContext = createAction(tr("show Context"), ":/icon/icon/showContext.svg");
-    actionShowContext->setCheckable(true);
-    panelContextTest->addLargeAction(actionShowContext);
-    connect(actionShowContext, &QAction::triggered, this, &MainWindow::onShowContextCategory);
+    QComboBox* galleryComboBox = new QComboBox(panelGallery);
+    galleryComboBox->addItems({ tr("Option 1"), tr("Option 2"), tr("Option 3") });
+    connect(galleryComboBox, QOverload< int >::of(&QComboBox::currentIndexChanged), this, logDemo(tr("Gallery panel combo changed")));
+    panelGallery->addSmallWidget(galleryComboBox);
 
-    mActionDeleteContext = createAction(tr("delete Context"), ":/icon/icon/deleteContext.svg");
-    panelContextTest->addLargeAction(mActionDeleteContext);
-    connect(mActionDeleteContext, &QAction::triggered, this, &MainWindow::onDeleteContextActionTriggered);
+    QPushButton* galleryButton = new QPushButton(tr("Button"), panelGallery);
+    connect(galleryButton, &QPushButton::clicked, this, logDemo(tr("Gallery panel button clicked")));
+    panelGallery->addSmallWidget(galleryButton);
 
-    QAction* actionWordWrapDemo = createAction(tr("Word\nWrap"), ":/icon/icon/setText.svg");
-    panelContextTest->addLargeAction(actionWordWrapDemo);
-    connect(actionWordWrapDemo, &QAction::triggered, this, &MainWindow::onWordWrapDemoActionTriggered);
+    // A gallery popup viewport can host arbitrary widgets next to the tiles.
+    SARibbonGalleryViewport* galleryViewport = gallery->getPopupViewPort();
+    QWidget* viewportCustomWidget            = new QWidget(galleryViewport);
+    QVBoxLayout* viewportLay                 = new QVBoxLayout(viewportCustomWidget);
+    viewportLay->setContentsMargins(6, 6, 6, 6);
+    viewportLay->addWidget(new QCheckBox(tr("Check box in the gallery popup"), viewportCustomWidget));
+    QComboBox* viewportCombo = new QComboBox(viewportCustomWidget);
+    viewportCombo->addItems({ tr("Popup option A"), tr("Popup option B") });
+    viewportLay->addWidget(viewportCombo);
+    viewportLay->addStretch();
+    galleryViewport->addWidget(viewportCustomWidget, tr("Custom widgets"));
 
-    QAction* actionWordWrapWithMenu = createAction(tr("Word \nWrap"), ":/icon/icon/setText.svg");
-    actionWordWrapWithMenu->setMenu(demoMenu);
-    panelContextTest->addLargeAction(actionWordWrapWithMenu);
-    connect(actionWordWrapWithMenu, &QAction::triggered, this, &MainWindow::onWordWrapWithMenuActionTriggered);
-
-    QAction* actionIconOnly = createAction(QString(), ":/icon/icon/setText.svg", "ToolButtonIconOnly");
-    panelContextTest->addLargeAction(actionIconOnly);
-    if (SARibbonToolButton* toolButton = panelContextTest->lastAddActionButton()) {
-        toolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    }
-
-    QAction* actionTextOnly = createAction(tr("Text Only"), ":/icon/icon/setText.svg", "ToolButtonTextOnly");
-    panelContextTest->addLargeAction(actionTextOnly);
-    if (SARibbonToolButton* toolButton = panelContextTest->lastAddActionButton()) {
-        toolButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    }
-
-    SARibbonPanel* panelWidgetTest = categoryPage->addPanel(tr("widget test"));
-    panelWidgetTest->setObjectName(QStringLiteral(u"panelWidgetTest"));
+    // -------------------------------------------------------------- Widgets
+    SARibbonPanel* panelWidgets = new SARibbonPanel(tr("Widgets"));
+    panelWidgets->setObjectName("CategoryInsert-panelWidgets");
+    categoryPage->addPanel(panelWidgets);
 
     QComboBox* comboBoxTest = new QComboBox(this);
     comboBoxTest->setObjectName("QComboBox test");
     for (int itemIndex = 0; itemIndex < 40; ++itemIndex) {
-        comboBoxTest->addItem(QString("QComboBox test%1").arg(itemIndex + 1));
+        comboBoxTest->addItem(QString("Item %1").arg(itemIndex + 1));
     }
     comboBoxTest->setEditable(true);
-    panelWidgetTest->addSmallWidget(comboBoxTest);
-
-    QComboBox* comboBoxEditable = new QComboBox(this);
-    comboBoxEditable->setObjectName("ComboBox Editable");
-    for (int itemIndex = 0; itemIndex < 40; ++itemIndex) {
-        comboBoxEditable->addItem(QString("item %1").arg(itemIndex + 1));
-    }
-    panelWidgetTest->addSmallWidget(comboBoxEditable);
+    comboBoxTest->setMinimumWidth(140);
+    panelWidgets->addSmallWidget(comboBoxTest);
 
     QLineEdit* lineEditWidget = new QLineEdit(this);
     lineEditWidget->setObjectName("Line Edit");
-    lineEditWidget->setText("LineEdit");
-    panelWidgetTest->addSmallWidget(lineEditWidget);
+    lineEditWidget->setText(tr("Line edit"));
+    lineEditWidget->setMinimumWidth(120);
+    panelWidgets->addSmallWidget(lineEditWidget);
 
-    panelWidgetTest->addSeparator();
+    panelWidgets->addSeparator();
 
     QCalendarWidget* calendarWidget = new QCalendarWidget(this);
     calendarWidget->setObjectName(("calendarWidget"));
-    panelWidgetTest->addLargeWidget(calendarWidget);
+    panelWidgets->addLargeWidget(calendarWidget);
     QAction* calendarOptionAction = new QAction(this);
-    connect(calendarOptionAction, &QAction::triggered, this, [ this ](bool triggered) {
-        Q_UNUSED(triggered);
-        QMessageBox::information(this, tr("Option Action Triggered"), tr("Option Action Triggered"));
-    });
-    panelWidgetTest->setOptionAction(calendarOptionAction);
+    calendarOptionAction->setIcon(resolveIcon(QStringLiteral("more-horizontal")));
+    connect(calendarOptionAction, &QAction::triggered, this, logDemo(tr("Calendar option clicked")));
+    panelWidgets->setOptionAction(calendarOptionAction);
 
-    panelWidgetTest->setVisible(true);
-
-    // 参数网格（SARibbonParamGrid）：一行 = 前标签 | 控件 | 后标签，
-    // 所有行共享标签列宽，切换 3 行 / 2 行 / 1 行样式时自动横向分列而不会被压扁
-    SARibbonPanel* panelParamGrid = categoryPage->addPanel(tr("Param Grid"));
+    // ----------------------------------------------------------- Param grid
+    SARibbonPanel* panelParamGrid = categoryPage->addPanel(tr("Parameter Grid"));
     panelParamGrid->setObjectName(QStringLiteral("panelParamGrid"));
 
     SARibbonParamGrid* paramGrid = new SARibbonParamGrid(panelParamGrid);
@@ -2445,278 +2785,342 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     spinResolution->setMinimumWidth(112);
     paramGrid->addRow(tr("Resolution"), spinResolution);
 
-    // 跨列只读提示：随频率分辨率联动，验证网格里的控件确实生效
+    // A span row keeps a read-only hint aligned with the control column of the grid.
     QLabel* labelResolutionHint = new QLabel(paramGrid);
     labelResolutionHint->setObjectName(QStringLiteral("paramGridResolutionHint"));
-    labelResolutionHint->setText(tr("Δf = %1 Hz").arg(spinResolution->value(), 0, 'f', 1));
+    labelResolutionHint->setText(tr("Delta f = %1 Hz").arg(spinResolution->value(), 0, 'f', 1));
     paramGrid->addSpanRow(labelResolutionHint);
-    connect(spinResolution,
-            QOverload< double >::of(&QDoubleSpinBox::valueChanged),
-            this,
-            [ labelResolutionHint ](double hz) {
-                labelResolutionHint->setText(tr("Δf = %1 Hz").arg(hz, 0, 'f', 1));
-            });
+    connect(spinResolution, QOverload< double >::of(&QDoubleSpinBox::valueChanged), this, [ labelResolutionHint ](double hz) {
+        labelResolutionHint->setText(tr("Delta f = %1 Hz").arg(hz, 0, 'f', 1));
+    });
 
     panelParamGrid->addLargeWidget(paramGrid);
+
+    // ---------------------------------------------------------- Popup modes
+    SARibbonPanel* panelPopup = categoryPage->addPanel(tr("Popup Mode"));
+    panelPopup->setObjectName("CategoryInsert-panelPopup");
+
+    SARibbonMenu* demoMenu = new SARibbonMenu(this);
+    for (int itemIndex = 0; itemIndex < 5; ++itemIndex) {
+        QAction* menuItemAction = demoMenu->addAction(resolveIcon(QStringLiteral("test-item")), tr("Item %1").arg(itemIndex + 1));
+        menuItemAction->setObjectName(QStringLiteral("item %1").arg(itemIndex + 1));
+    }
+
+    QAction* actionTest1 = createAction(tr("Menu Button"), "menu-popup");
+    actionTest1->setData(QVariant(QStringLiteral("Test")));
+    actionTest1->setMenu(demoMenu);
+    actionTest1->setToolTip(tr("QToolButton::MenuButtonPopup - the arrow opens the menu"));
+    panelPopup->addLargeAction(actionTest1, QToolButton::MenuButtonPopup);
+
+    QAction* actionTest2 = createAction(tr("Instant"), "instant-popup");
+    actionTest2->setMenu(demoMenu);
+    actionTest2->setToolTip(tr("QToolButton::InstantPopup - any click opens the menu"));
+    panelPopup->addLargeAction(actionTest2, QToolButton::InstantPopup);
+
+    QAction* actionDelayedPopup = createAction(tr("Delayed"), "delayed-popup");
+    actionDelayedPopup->setMenu(demoMenu);
+    actionDelayedPopup->setToolTip(tr("QToolButton::DelayedPopup - press and hold opens the menu"));
+    panelPopup->addLargeAction(actionDelayedPopup, QToolButton::DelayedPopup);
+    connect(actionDelayedPopup, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckabletriggered);
+
+    QAction* actionMenuButtonPopupCheckable = createAction(tr("Checkable\nMenu"), "folder-checkmark");
+    actionMenuButtonPopupCheckable->setCheckable(true);
+    actionMenuButtonPopupCheckable->setMenu(demoMenu);
+    actionMenuButtonPopupCheckable->setToolTip(tr("Checkable action with a MenuButtonPopup"));
+    panelPopup->addLargeAction(actionMenuButtonPopupCheckable, QToolButton::MenuButtonPopup);
+    connect(actionMenuButtonPopupCheckable, &QAction::triggered, this, &MainWindow::onMenuButtonPopupCheckableTest);
+
+    QAction* actionDelayedPopupCheckable = createAction(tr("Checkable\nDelayed"), "folder-table");
+    actionDelayedPopupCheckable->setCheckable(true);
+    actionDelayedPopupCheckable->setMenu(demoMenu);
+    actionDelayedPopupCheckable->setToolTip(tr("Checkable action with a DelayedPopup"));
+    panelPopup->addLargeAction(actionDelayedPopupCheckable, QToolButton::DelayedPopup);
+    connect(actionDelayedPopupCheckable, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckableTest);
+
+    QAction* actionDisabled = createAction(tr("Disabled"), "disable");
+    actionDisabled->setCheckable(true);
+    actionDisabled->setMenu(demoMenu);
+    actionDisabled->setEnabled(false);
+    actionDisabled->setToolTip(tr("A permanently disabled action - it must look disabled in every theme"));
+    panelPopup->addLargeAction(actionDisabled);
+
+    QAction* optionAction = new QAction(this);
+    optionAction->setIcon(resolveIcon(QStringLiteral("more-horizontal")));
+    connect(optionAction, &QAction::triggered, this, logDemo(tr("Panel option action triggered")));
+    panelPopup->setOptionAction(optionAction);
 }
 
 /**
  * \if ENGLISH
- * @brief Create other category page content
- * @param categoryPage Other category page pointer
- * @details Build content for other category pages, demonstrating more Ribbon control usages.
- *          This function shows how to:
- *          - Create button groups
- *          - Use Gallery controls
- *          - Handle context categories
+ * @brief Build the Contextual category: context category triggers and action state demos
+ * @details Contextual tabs are the ribbon feature that makes a tab appear only while a document
+ *          object or mode is active. The first panel triggers the two context categories created by
+ *          createContextCategory1/2(); the other panels exercise the action states that a host
+ *          application actually toggles: enabled/disabled, checked, hidden, single line vs wrapped
+ *          text and icon-only vs text-only buttons.
+ * @param page Contextual category
  * \endif
  *
  * \if CHINESE
- * @brief 创建其他分类页面内容
- * @param categoryPage 其他分类页面指针
- * @details 构建其他分类页面的内容，展示更多Ribbon控件的用法。
- *          此函数演示如何：
- *          - 创建按钮组
- *          - 使用Gallery控件
- *          - 处理上下文分类
+ * @brief 构建 Contextual 分类：上下文分类触发与动作状态演示
+ * @details 上下文标签页是 ribbon 的一个特性：只有当文档对象或模式处于活动状态时才出现。第一个面板用于
+ *          触发 createContextCategory1/2() 创建的两个上下文分类；其余面板演示宿主程序真正会切换的动作
+ *          状态：启用/禁用、勾选、隐藏、单行与换行文本，以及纯图标与纯文本按钮。
+ * @param page Contextual 分类
  * \endif
  */
-void MainWindow::createCategoryOther(SARibbonCategory* categoryPage)
+void MainWindow::createCategoryContextual(SARibbonCategory* categoryPage)
 {
-    SARibbonPanel* panelButtonGroups = new SARibbonPanel(tr("panel one"));
-    panelButtonGroups->setObjectName("CategoryOther-panel1");
-    categoryPage->addPanel(panelButtonGroups);
-
-    SARibbonButtonGroupWidget* buttonGroup1 = new SARibbonButtonGroupWidget(panelButtonGroups);
-    buttonGroup1->setObjectName("SARibbonButtonGroupWidget1");
-
-    buttonGroup1->addAction(createAction(tr("Decrease Margin"), ":/icon/icon/Decrease-Margin.svg"));
-    buttonGroup1->addAction(createAction(tr("Decrease Indent"), ":/icon/icon/Decrease-Indent.svg"));
-    buttonGroup1->addAction(createAction(tr("Wrap Image Left"), ":/icon/icon/Wrap-Image Left.svg"));
-    buttonGroup1->addAction(createAction(tr("Wrap Image Right"), ":/icon/icon/Wrap-Image Right.svg"));
-    panelButtonGroups->addWidget(buttonGroup1, SARibbonPanelItem::Medium);
-
-    SARibbonButtonGroupWidget* buttonGroup2 = new SARibbonButtonGroupWidget(panelButtonGroups);
-    buttonGroup2->setObjectName("SARibbonButtonGroupWidget2");
-
-    QAction* actionAlignRight = createAction(tr("Align Right"), ":/icon/icon/Align-Right.svg");
-    actionAlignRight->setProperty("align", (int)Qt::AlignRight | Qt::AlignVCenter);
-    buttonGroup2->addAction(actionAlignRight);
-    QAction* actionAlignLeft = createAction(tr("Align Left"), ":/icon/icon/Align-Left.svg");
-    actionAlignLeft->setProperty("align", (int)Qt::AlignLeft | Qt::AlignVCenter);
-    buttonGroup2->addAction(actionAlignLeft);
-    QAction* actionAlignCenter = createAction(tr("Align Center"), ":/icon/icon/Align-Center.svg");
-    actionAlignCenter->setProperty("align", (int)Qt::AlignCenter);
-    buttonGroup2->addAction(actionAlignCenter);
-    panelButtonGroups->addWidget(buttonGroup2, SARibbonPanelItem::Medium);
-    connect(buttonGroup2, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
-
-    SARibbonGallery* gallery = panelButtonGroups->addGallery();
-    QList< QAction* > galleryActions;
-    auto createGalleryAction = [ this ](const QString& text, const QString& iconPath) -> QAction* {
-        QAction* galleryAction = this->createAction(text, iconPath);
-        this->connect(galleryAction, &QAction::triggered, this, [ this, text ]() {
-            if (this->ui->textBrowser) {
-                this->ui->textBrowser->append(QString("%1 triggered").arg(text));
+    auto logDemo = [ this ](const QString& text) {
+        return [ this, text ]() {
+            if (ui->textBrowser) {
+                ui->textBrowser->append(text);
             }
-        });
-        return galleryAction;
+        };
     };
-    galleryActions.append(createGalleryAction("Document File", ":/gallery-icon/icon/gallery/Document-File.svg"));
-    galleryActions.append(createGalleryAction("Download File", ":/gallery-icon/icon/gallery/Download-File.svg"));
-    galleryActions.append(createGalleryAction("Drive File Four Word", ":/gallery-icon/icon/gallery/Drive-File.svg"));
-    galleryActions.append(createGalleryAction("Dropbox File", ":/gallery-icon/icon/gallery/Dropbox-File.svg"));
-    galleryActions.append(createGalleryAction("Email File", ":/gallery-icon/icon/gallery/Email-File.svg"));
-    galleryActions.append(createGalleryAction("Encode File", ":/gallery-icon/icon/gallery/Encode-File.svg"));
-    galleryActions.append(createGalleryAction("Favorit File", ":/gallery-icon/icon/gallery/Favorit-File.svg"));
-    galleryActions.append(createGalleryAction("File Error", ":/gallery-icon/icon/gallery/File-Error.svg"));
-    galleryActions.append(createGalleryAction("File Read Only", ":/gallery-icon/icon/gallery/File-Readonly.svg"));
-    galleryActions.append(createGalleryAction("File Settings", ":/gallery-icon/icon/gallery/File-Settings.svg"));
-    galleryActions.append(createGalleryAction("Presentation File", ":/gallery-icon/icon/gallery/Presentation-File.svg"));
-    SARibbonGalleryGroup* galleryGroup1 = gallery->addCategoryActions(tr("Files"), galleryActions);
-    galleryGroup1->setGalleryGroupStyle(SARibbonGalleryGroup::IconWithWordWrapText);
-    galleryGroup1->setGridMinimumWidth(80);
-    galleryActions.clear();
-    galleryActions.append(createGalleryAction("Photoshop", ":/gallery-icon/icon/gallery/Photoshop.svg"));
-    galleryActions.append(createGalleryAction("Internet-Explorer", ":/gallery-icon/icon/gallery/Internet-Explorer.svg"));
-    galleryActions.append(createGalleryAction("Illustrator", ":/gallery-icon/icon/gallery/Illustrator.svg"));
-    galleryActions.append(createGalleryAction("Google-Maps", ":/gallery-icon/icon/gallery/Google-Maps.svg"));
-    galleryActions.append(createGalleryAction("Adobe", ":/gallery-icon/icon/gallery/Adobe.svg"));
-    galleryActions.append(createGalleryAction("Word", ":/gallery-icon/icon/gallery/Word.svg"));
-    SARibbonGalleryGroup* galleryGroup2 = gallery->addCategoryActions(tr("Apps"), galleryActions);
-    galleryGroup2->setGridMinimumWidth(80);
-    gallery->setCurrentViewGroup(galleryGroup1);
 
-    QAction* galleryOptionAction = new QAction(this);
-    galleryOptionAction->setObjectName(("add gallery item"));
-    connect(galleryOptionAction, &QAction::triggered, this, [ galleryGroup2 ]() {
-        QAction* newGalleryAction =
-            new QAction(QIcon(":/gallery-icon/icon/gallery/Document-File.svg"), QString("New Action"));
-        galleryGroup2->addActionItem(newGalleryAction);
-    });
-    panelButtonGroups->setOptionAction(galleryOptionAction);
+    SARibbonPanel* panelContext = categoryPage->addPanel(tr("Context Category"));
+    panelContext->setObjectName("CategoryContextual-panelContext");
 
-    SARibbonPanel* panelAppButton = new SARibbonPanel(tr("panel two"));
-    panelAppButton->setObjectName("CategoryOther-panel2");
-    categoryPage->addPanel(panelAppButton);
-    QAction* actionRemoveAppBtn = createAction(tr("remove application button"), ":/icon/icon/remove-app-btn.svg");
-    actionRemoveAppBtn->setCheckable(true);
-    connect(actionRemoveAppBtn, &QAction::toggled, this, &MainWindow::onActionRemoveAppBtnTriggered);
-    panelAppButton->addLargeAction(actionRemoveAppBtn);
+    QAction* actionShowContext = createAction(tr("Show Context"), "context-show", "actionShowContext");
+    actionShowContext->setCheckable(true);
+    actionShowContext->setToolTip(tr("Show or hide the context category"));
+    panelContext->addLargeAction(actionShowContext);
+    connect(actionShowContext, &QAction::triggered, this, &MainWindow::onShowContextCategory);
 
-    QAction* actionLongText =
-        createAction(tr("show very long text in a button,balabalabala etc"), ":/icon/icon/long-text.svg", "long-text");
-    panelAppButton->addLargeAction(actionLongText);
+    mActionDeleteContext = createAction(tr("Delete Context"), "context-delete", "actionDeleteContext");
+    mActionDeleteContext->setToolTip(tr("Destroy the context category and its pages"));
+    panelContext->addLargeAction(mActionDeleteContext);
+    connect(mActionDeleteContext, &QAction::triggered, this, &MainWindow::onDeleteContextActionTriggered);
 
-    // Gallery/面板中放置自定义控件（issue #78 演示）：
-    // 方式一：SARibbonPanel::addWidget 通过 QWidgetAction 把任意控件加入面板（与 Gallery 同面板展示）
-    SARibbonPanel* panelGalleryWidgets = new SARibbonPanel(tr("gallery widgets"));
-    panelGalleryWidgets->setObjectName("CategoryOther-panelGalleryWidgets");
-    categoryPage->addPanel(panelGalleryWidgets);
-    QCheckBox* galleryCheckBox = new QCheckBox(tr("checkbox in panel"), panelGalleryWidgets);
-    connect(galleryCheckBox, &QCheckBox::toggled, this, [ this ](bool on) {
-        if (this->ui->textBrowser) {
-            this->ui->textBrowser->append(QString("gallery panel checkbox toggled: %1").arg(on));
-        }
-    });
-    panelGalleryWidgets->addSmallWidget(galleryCheckBox);
-    QComboBox* galleryComboBox = new QComboBox(panelGalleryWidgets);
-    galleryComboBox->addItems({ tr("option 1"), tr("option 2"), tr("option 3") });
-    connect(galleryComboBox,
-            QOverload< int >::of(&QComboBox::currentIndexChanged),
-            this,
-            [ this ](int idx) {
-                if (this->ui->textBrowser) {
-                    this->ui->textBrowser->append(QString("gallery panel combobox changed: %1").arg(idx));
-                }
-            });
-    panelGalleryWidgets->addSmallWidget(galleryComboBox);
-    QPushButton* galleryButton = new QPushButton(tr("button in panel"), panelGalleryWidgets);
-    connect(galleryButton, &QPushButton::clicked, this, [ this ]() {
-        if (this->ui->textBrowser) {
-            this->ui->textBrowser->append("gallery panel button clicked");
-        }
-    });
-    panelGalleryWidgets->addSmallWidget(galleryButton);
-    // 方式二：把控件放进 Gallery 的弹出 viewport（点 Gallery 右下角"更多"按钮弹出可见）
-    SARibbonGalleryViewport* galleryViewport = gallery->getPopupViewPort();
-    QWidget* viewportCustomWidget = new QWidget(galleryViewport);
-    QVBoxLayout* viewportLay      = new QVBoxLayout(viewportCustomWidget);
-    viewportLay->setContentsMargins(4, 4, 4, 4);
-    QCheckBox* viewportCheck = new QCheckBox(tr("checkbox in gallery popup"), viewportCustomWidget);
-    viewportLay->addWidget(viewportCheck);
-    QComboBox* viewportCombo = new QComboBox(viewportCustomWidget);
-    viewportCombo->addItems({ tr("popup option A"), tr("popup option B") });
-    viewportLay->addWidget(viewportCombo);
-    viewportLay->addStretch();
-    galleryViewport->addWidget(viewportCustomWidget, tr("custom widgets"));
-
-    SARibbonPanel* panelStyle = new SARibbonPanel(tr("style"));
-    panelStyle->setObjectName("CategoryOther-panelStyle");
-    categoryPage->addPanel(panelStyle);
-
-    QAction* actionUseQss = createAction(tr("use qss"), ":/icon/icon/useqss.svg");
-    connect(actionUseQss, &QAction::triggered, this, &MainWindow::onActionUseQssTriggered);
-    panelStyle->addSmallAction(actionUseQss);
-
-    QAction* actionLoadCustomizeXmlFile = createAction(tr("load customize from xml file"), ":/icon/icon/useCustomize.svg");
-    connect(actionLoadCustomizeXmlFile, &QAction::triggered, this, &MainWindow::onActionLoadCustomizeXmlFileTriggered);
-    panelStyle->addSmallAction(actionLoadCustomizeXmlFile);
-
-    QAction* actionWindowFlagNormalButton = createAction(tr("window normal button"), ":/icon/icon/windowsflag-normal.svg");
-    actionWindowFlagNormalButton->setCheckable(true);
-    actionWindowFlagNormalButton->setChecked(true);
-    panelStyle->addSmallAction(actionWindowFlagNormalButton);
-    connect(actionWindowFlagNormalButton, &QAction::triggered, this, &MainWindow::onActionWindowFlagNormalButtonTriggered);
-
-    // 主窗口 1px 边框开关（issue #154 演示）：开启后窗口边缘绘制边框，与同色背景可分辨
-    QAction* actionFrameBorder = createAction(tr("window frame border"), ":/icon/icon/windowsflag-normal.svg");
-    actionFrameBorder->setCheckable(true);
-    actionFrameBorder->setChecked(false);
-    panelStyle->addSmallAction(actionFrameBorder);
-    connect(actionFrameBorder, &QAction::triggered, this, [ this ](bool on) {
-        setFrameBorderEnabled(on);
-        // 演示自定义颜色：跟随主题（无效色）也可用 setFrameBorderColor(QColor()) 切回
-        if (on) {
-            setFrameBorderColor(QColor(0x80, 0x80, 0x80));
-        }
-        if (ui->textBrowser) {
-            ui->textBrowser->append(QString("window frame border %1").arg(on ? "on" : "off"));
-        }
-    });
-
-    // DWM 系统阴影开关（issue #129 演示，仅 Windows 非 QWK 路径生效）：
-    // 开启后无边框窗口获得系统阴影（最大化时系统不绘制阴影属正常行为）
-    QAction* actionFrameShadow = createAction(tr("window frame shadow"), ":/icon/icon/windowsflag-normal.svg");
-    actionFrameShadow->setCheckable(true);
-    actionFrameShadow->setChecked(false);
-    panelStyle->addSmallAction(actionFrameShadow);
-    connect(actionFrameShadow, &QAction::triggered, this, [ this ](bool on) {
-        setFrameShadowEnabled(on);
-        if (ui->textBrowser) {
-            ui->textBrowser->append(QString("window frame shadow %1").arg(on ? "on" : "off"));
-        }
-    });
-
-    SARibbonPanel* panelUtf8 = new SARibbonPanel(QStringLiteral(u"中文显示测试"));
-    panelUtf8->setObjectName("CategoryOther-panelUtf8");
-    categoryPage->addPanel(panelUtf8);
-
-    QAction* actionChangeText =
-        createAction(QStringLiteral("改变显示为英文"), ":/icon/icon/chinese-char.svg", "actionChangeText");
-    actionChangeText->setCheckable(true);
-    actionChangeText->setChecked(false);
-    panelUtf8->addLargeAction(actionChangeText);
-    connect(actionChangeText, &QAction::triggered, this, [ panelUtf8, actionChangeText ](bool toEnglish) {
-        if (toEnglish) {
-            panelUtf8->setPanelName(QStringLiteral(u"show chinese char"));
-            actionChangeText->setText(QStringLiteral(u"show in chinese"));
-        } else {
-            panelUtf8->setPanelName(QStringLiteral(u"中文显示测试"));
-            actionChangeText->setText(QStringLiteral(u"改变显示为英文"));
-        }
-    });
-
-    SARibbonPanel* panelContextCategory = new SARibbonPanel(("Context Category"));
-    categoryPage->addPanel(panelContextCategory);
-    QAction* actionContextCategory1 = createAction("Context Category 1", ":/icon/icon/ContextCategory.svg");
+    QAction* actionContextCategory1 = createAction(tr("Context 1"), "context-banner");
     actionContextCategory1->setCheckable(true);
+    actionContextCategory1->setToolTip(tr("Show the first context category"));
+    panelContext->addLargeAction(actionContextCategory1);
     connect(actionContextCategory1, &QAction::triggered, this, &MainWindow::onContextCategory1ActionTriggered);
 
-    QAction* actionContextCategory2 = createAction("Context Category 2", ":/icon/icon/ContextCategory.svg");
+    QAction* actionContextCategory2 = createAction(tr("Context 2"), "context-banner");
     actionContextCategory2->setCheckable(true);
+    actionContextCategory2->setToolTip(tr("Show the second context category"));
+    panelContext->addLargeAction(actionContextCategory2);
     connect(actionContextCategory2, &QAction::triggered, this, &MainWindow::onContextCategory2ActionTriggered);
-    panelContextCategory->addLargeAction(actionContextCategory1);
-    panelContextCategory->addLargeAction(actionContextCategory2);
+
+    SARibbonPanel* panelStates = categoryPage->addPanel(tr("Action State"));
+    panelStates->setObjectName("CategoryContextual-panelStates");
+
+    mActionDisable = createAction(tr("Disabled"), "disable");
+    mActionDisable->setDisabled(true);
+    mActionDisable->setToolTip(tr("Unlock it with the action on the right"));
+    panelStates->addLargeAction(mActionDisable);
+    connect(mActionDisable, &QAction::triggered, this, [ this ](bool triggered) {
+        Q_UNUSED(triggered);
+        mActionDisable->setDisabled(true);
+    });
+
+    mActionUnlock = createAction(tr("Unlock"), "unlock");
+    mActionUnlock->setShortcut(QKeySequence(QLatin1String("Ctrl+E")));
+    mActionUnlock->setShortcutContext(Qt::ApplicationShortcut);
+    mActionUnlock->setToolTip(tr("Enable the disabled action (Ctrl+E)"));
+    panelStates->addLargeAction(mActionUnlock);
+    connect(mActionUnlock, &QAction::triggered, this, &MainWindow::onUnlockActionTriggered);
+
+    QAction* actionHideActions = createAction(tr("Hide Actions"), "visible-false");
+    actionHideActions->setCheckable(true);
+    actionHideActions->setChecked(true);
+    actionHideActions->setToolTip(tr("Hide/show the actions of the next panel"));
+    panelStates->addLargeAction(actionHideActions);
+    connect(actionHideActions, &QAction::triggered, this, &MainWindow::onActionHideActionTriggered);
+
+    SARibbonPanel* panelText = categoryPage->addPanel(tr("Button Content"));
+    panelText->setObjectName("CategoryContextual-panelText");
+
+    QAction* actionWordWrapDemo = createAction(tr("Word\nWrap"), "word-wrap");
+    actionWordWrapDemo->setToolTip(tr("Word wrapping in a large button"));
+    panelText->addLargeAction(actionWordWrapDemo);
+    connect(actionWordWrapDemo, &QAction::triggered, this, &MainWindow::onWordWrapDemoActionTriggered);
+
+    QAction* actionWordWrapWithMenu = createAction(tr("Wrap\n+ Menu"), "word-wrap");
+    actionWordWrapWithMenu->setMenu(new SARibbonMenu(this));
+    actionWordWrapWithMenu->menu()->addAction(tr("Menu entry"));
+    actionWordWrapWithMenu->setToolTip(tr("Word wrapping together with a popup menu"));
+    panelText->addLargeAction(actionWordWrapWithMenu);
+    connect(actionWordWrapWithMenu, &QAction::triggered, this, &MainWindow::onWordWrapWithMenuActionTriggered);
+
+    QAction* actionIconOnly = createAction(QString(), "icon-only", "ToolButtonIconOnly");
+    actionIconOnly->setToolTip(tr("Icon only button"));
+    panelText->addLargeAction(actionIconOnly);
+    if (SARibbonToolButton* toolButton = panelText->lastAddActionButton()) {
+        toolButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    }
+
+    QAction* actionTextOnly = createAction(tr("Text Only"), "text-only", "ToolButtonTextOnly");
+    actionTextOnly->setToolTip(tr("Text only button"));
+    panelText->addLargeAction(actionTextOnly);
+    if (SARibbonToolButton* toolButton = panelText->lastAddActionButton()) {
+        toolButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    }
+
+    QAction* actionLongText = createAction(tr("Very long button text, with a menu and wrapping"),
+                                           "long-text",
+                                           "long-text");
+    actionLongText->setToolTip(tr("Long text, wrapped, with an option menu"));
+    panelText->addLargeAction(actionLongText);
+
+    SARibbonPanel* panelShowHide = categoryPage->addPanel(tr("Panel Visibility"));
+    panelShowHide->setObjectName("CategoryContextual-panelVisibility");
+
+    mActionSetTextTest = createAction(tr("Set Text"), "set-text");
+    mActionSetTextTest->setCheckable(true);
+    mActionSetTextTest->setShortcut(QKeySequence(QLatin1String("Ctrl+D")));
+    mActionSetTextTest->setShortcutContext(Qt::ApplicationShortcut);
+    mActionSetTextTest->setToolTip(tr("Toggle the text of the action (Ctrl+D)"));
+    panelShowHide->addLargeAction(mActionSetTextTest);
+    connect(mActionSetTextTest, &QAction::toggled, this, &MainWindow::onSetTextActionToggled);
+
+    mActionShowTest = createAction(tr("Show Panel"), "visible-true");
+    mActionShowTest->setCheckable(true);
+    mActionShowTest->setToolTip(tr("Show or hide the panel on the right"));
+    panelShowHide->addLargeAction(mActionShowTest);
+
+    mPanelVisbileExample = categoryPage->addPanel(tr("Toggleable Panel"));
+    mPanelVisbileExample->setObjectName("CategoryContextual-panelToggleable");
+    mPanelVisbileExample->addLargeAction(createAction(tr("Sample A"), "test-item", "actionToggleableA"));
+    mPanelVisbileExample->addLargeAction(createAction(tr("Sample B"), "long-text", "actionToggleableB"));
+
+    connect(mActionShowTest, &QAction::toggled, this, [ this ](bool visible) {
+        mPanelVisbileExample->setVisible(!visible);
+        mActionShowTest->setText(visible ? tr("Show Panel") : tr("Hide Panel"));
+        ribbonBar()->repaint();
+    });
+
+    SARibbonPanel* panelHideAction = categoryPage->addPanel(tr("Hide Action"));
+    panelHideAction->setObjectName("CategoryContextual-panelHideAction");
+
+    mActionHideAction2 = createAction(tr("Toggle 1"), "test-item");
+    mActionHideAction4 = createAction(tr("Toggle 2"), "test-item");
+    mActionHideAction2->setCheckable(true);
+    mActionHideAction2->setChecked(true);
+    mActionHideAction4->setCheckable(true);
+    mActionHideAction4->setChecked(true);
+    mActionHideShowTextAct2 = createAction(tr("Small 1"), "menu-popup");
+    mActionHideShowTextAct3 = createAction(tr("Small 2"), "delayed-popup");
+    mActionHideShowTextAct4 = createAction(tr("Small 3"), "instant-popup");
+    panelHideAction->addLargeAction(mActionHideAction2);
+    panelHideAction->addLargeAction(mActionHideAction4);
+    panelHideAction->addSmallAction(mActionHideShowTextAct2);
+    panelHideAction->addSmallAction(mActionHideShowTextAct3);
+    panelHideAction->addSmallAction(mActionHideShowTextAct4);
+    connect(mActionHideAction2, &QAction::triggered, this, &MainWindow::onHideAction2Triggered);
+    connect(mActionHideAction4, &QAction::triggered, this, &MainWindow::onHideAction4Triggered);
 }
 
 /**
  * \if ENGLISH
- * @brief Create delete category page content
- * @param categoryPage Delete category page pointer
- * @details Demonstrate how to dynamically create and delete Ribbon category pages.
- *          This function shows how to:
- *          - Remove panels from categories
- *          - Remove categories from the ribbon bar
- *          - Insert panels at specific positions
+ * @brief Build the Typography category: font widgets and the runtime font size demo
+ * @details QFontComboBox and the font tool buttons have to look right inside a ribbon panel, and
+ *          they have to keep working while the ribbon changes style. This page therefore keeps the
+ *          original demo but presents it as a typography group: family, style buttons, a larger /
+ *          smaller pair and a panel with an intentionally big font applied to it.
+ * @param page Typography category
  * \endif
  *
  * \if CHINESE
- * @brief 创建删除分类页面内容
- * @param categoryPage 删除分类页面指针
- * @details 演示如何动态创建和删除Ribbon分类页面。
- *          此函数演示如何：
- *          - 从分类中移除面板
- *          - 从Ribbon栏中移除分类
- *          - 在特定位置插入面板
+ * @brief 构建 Typography 分类：字体控件与运行时字号演示
+ * @details QFontComboBox 与字体工具按钮必须能在 ribbon 面板里正常显示，并且在 ribbon 切换样式后继续
+ *          工作。因此这一页保留原有演示，但按排版组的方式呈现：字族、样式按钮、放大/缩小，以及一个刻意
+ *          放大字体的面板。
+ * @param page Typography 分类
  * \endif
  */
-void MainWindow::createCategoryDelete(SARibbonCategory* categoryPage)
+void MainWindow::createCategoryTypography(SARibbonCategory* categoryPage)
 {
-    SARibbonPanel* panelRemoveTest   = new SARibbonPanel(("panel 1"));
-    SARibbonPanel* panelCategoryTest = new SARibbonPanel(("panel 2"));
+    SARibbonPanel* panelFont = categoryPage->addPanel(tr("Font"));
+    panelFont->setObjectName("CategoryTypography-panelFont");
 
-    QAction* actionRemovePanel = createAction(tr("remove panel"), ":/icon/icon/remove.svg");
+    SARibbonButtonGroupWidget* groupFontFamily = new SARibbonButtonGroupWidget(panelFont);
+    groupFontFamily->setObjectName(QStringLiteral(u"group1"));
+    QLabel* labelFontSize = new QLabel(groupFontFamily);
+    labelFontSize->setText(tr("Family"));
+    labelFontSize->setObjectName(QStringLiteral(u"labelFontSize"));
+    groupFontFamily->addWidget(labelFontSize);
+    QFontComboBox* fontComboBox = new QFontComboBox(groupFontFamily);
+    fontComboBox->setObjectName(QStringLiteral(u"fontComboBox"));
+    connect(fontComboBox, &QFontComboBox::currentFontChanged, this, &MainWindow::onFontComWidgetCurrentFontChanged);
+    groupFontFamily->setWindowTitle(tr("Font family"));
+    groupFontFamily->addWidget(fontComboBox);
+    QAction* actionWidgetFontFamily = panelFont->addWidget(groupFontFamily, SARibbonPanelItem::Medium);
+    actionWidgetFontFamily->setObjectName(QStringLiteral("Typography.Font.FontFamily"));
+
+    SARibbonButtonGroupWidget* groupFontTools = new SARibbonButtonGroupWidget(panelFont);
+    groupFontTools->setObjectName(QStringLiteral(u"group2"));
+    groupFontTools->addAction(createAction(tr("Bold"), "bold"));
+    groupFontTools->addAction(createAction(tr("Italic"), "italic"));
+    groupFontTools->addAction(createAction(tr("Underline"), "underline"));
+    groupFontTools->addSeparator();
+    groupFontTools->addAction(createAction(tr("Align Left"), "align-left"));
+    groupFontTools->addAction(createAction(tr("Align Center"), "align-center"));
+    groupFontTools->addAction(createAction(tr("Align Right"), "align-right"));
+    groupFontTools->addAction(createAction(tr("Justify"), "align-justify"));
+    groupFontTools->setWindowTitle(tr("Font tools"));
+    QAction* actionWidgetFontTools = panelFont->addWidget(groupFontTools, SARibbonPanelItem::Medium);
+    actionWidgetFontTools->setObjectName(QStringLiteral("Typography.Font.FontTools"));
+
+    panelFont->addSeparator();
+
+    QAction* actionLargerFontSize = createAction(tr("Larger"), "font-grow", "actLargerFontSize");
+    panelFont->addLargeAction(actionLargerFontSize);
+
+    QAction* actionSmallFontSize = createAction(tr("Smaller"), "font-shrink", "actSmallFontSize");
+    panelFont->addLargeAction(actionSmallFontSize);
+
+    connect(actionLargerFontSize, &QAction::triggered, this, &MainWindow::onActionFontLargerTriggered);
+    connect(actionSmallFontSize, &QAction::triggered, this, &MainWindow::onActionFontSmallerTriggered);
+
+    SARibbonPanel* panelFontSize = categoryPage->addPanel(tr("Large Font"));
+    panelFontSize->setObjectName("CategoryTypography-panelLargeFont");
+    QFont panelFontSetting       = font();
+    panelFontSetting.setPointSize(14);
+    panelFontSize->setFont(panelFontSetting);
+    QAction* actionLargeFontText = createAction(tr("Larger Font Text"), "long-text", "actLargeFontText");
+    actionLargeFontText->setToolTip(tr("A panel with a 14pt font applied to it"));
+    panelFontSize->addLargeAction(actionLargeFontText);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Build the More category: dynamic structure demos and window level switches
+ * @details The remaining demos that do not belong to a document command: removing a panel, removing
+ *          or inserting a category page at a position, detaching the ribbon from the window
+ *          (application button removal), loading a QSS file or a customization XML, the 1px frame
+ *          border and the DWM shadow switches, and the language switch that proves the whole UI is
+ *          translatable at runtime.
+ * @param page More category
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 构建 More 分类：动态结构演示与窗口级开关
+ * @details 其余不属于文档命令的演示：移除面板、移除/在指定位置插入分类页、解绑 ribbon 与窗口的关系
+ *          （移除应用按钮）、加载 QSS 文件或自定义 XML、1px 窗口边框与 DWM 阴影开关，以及证明整个
+ *          界面可以在运行时切换语言的语言切换演示。
+ * @param page More 分类
+ * \endif
+ */
+void MainWindow::createCategoryMore(SARibbonCategory* categoryPage)
+{
+    auto logDemo = [ this ](const QString& text) {
+        return [ this, text ]() {
+            if (ui->textBrowser) {
+                ui->textBrowser->append(text);
+            }
+        };
+    };
+
+    SARibbonPanel* panelRemoveTest   = categoryPage->addPanel(tr("Remove"));
+    panelRemoveTest->setObjectName("CategoryMore-panelRemove");
+    SARibbonPanel* panelCategoryTest = categoryPage->addPanel(tr("Dynamic Category"));
+    panelCategoryTest->setObjectName("CategoryMore-panelDynamic");
+
+    QAction* actionRemovePanel = createAction(tr("Remove Panel"), "remove");
     QPointer< SARibbonPanel > panelCategoryTestPtr = panelCategoryTest;
     connect(actionRemovePanel, &QAction::triggered, this, [ this, categoryPage, panelCategoryTestPtr, actionRemovePanel ]() {
         if (panelCategoryTestPtr) {
@@ -2726,21 +3130,16 @@ void MainWindow::createCategoryDelete(SARibbonCategory* categoryPage)
     });
     panelRemoveTest->addLargeAction(actionRemovePanel);
 
-    QAction* actionRemoveCategory = createAction(tr("remove this category"), ":/icon/icon/removePage.svg");
+    QAction* actionRemoveCategory = createAction(tr("Remove Category"), "remove-page");
     connect(actionRemoveCategory, &QAction::triggered, this, [ this, categoryPage, actionRemoveCategory ]() {
         onRemoveCategoryActionTriggered(categoryPage);
         actionRemoveCategory->setDisabled(true);
     });
     panelCategoryTest->addLargeAction(actionRemoveCategory);
 
-    categoryPage->addPanel(panelRemoveTest);
-    categoryPage->addPanel(panelCategoryTest);
-
-    SARibbonPanel* panelInsertTest  = categoryPage->addPanel(("insert panel test"));
-    QAction* actionInsertPanelAt0   = createAction(tr("insert at 0"), ":/icon/icon/test1.svg");
-    QAction* actionInsertPanelAtEnd = createAction(tr("insert at end"), ":/icon/icon/test2.svg");
-    QAction* actionInsertPanelAtNeg = createAction(tr("insert at -1"), ":/icon/icon/item.svg");
-
+    QAction* actionInsertPanelAt0   = createAction(tr("Insert At 0"), "insert-panel");
+    QAction* actionInsertPanelAtEnd = createAction(tr("Insert At End"), "insert-panel");
+    QAction* actionInsertPanelAtNeg = createAction(tr("Insert At -1"), "insert-panel");
     connect(actionInsertPanelAt0, &QAction::triggered, this, [ this, categoryPage ]() {
         onInsertPanelAtStartActionTriggered(categoryPage);
     });
@@ -2750,172 +3149,113 @@ void MainWindow::createCategoryDelete(SARibbonCategory* categoryPage)
     connect(actionInsertPanelAtNeg, &QAction::triggered, this, [ this, categoryPage ]() {
         onInsertPanelAtNegativeOneActionTriggered(categoryPage);
     });
+    panelCategoryTest->addLargeAction(actionInsertPanelAt0);
+    panelCategoryTest->addLargeAction(actionInsertPanelAtEnd);
+    panelCategoryTest->addLargeAction(actionInsertPanelAtNeg);
 
-    panelInsertTest->addLargeAction(actionInsertPanelAt0);
-    panelInsertTest->addLargeAction(actionInsertPanelAtEnd);
-    panelInsertTest->addLargeAction(actionInsertPanelAtNeg);
+    SARibbonPanel* panelWindow = categoryPage->addPanel(tr("Window"));
+    panelWindow->setObjectName("CategoryMore-panelWindow");
+
+    QAction* actionRemoveAppBtn = createAction(tr("Remove App Button"), "remove");
+    actionRemoveAppBtn->setCheckable(true);
+    actionRemoveAppBtn->setToolTip(tr("Detach the application button from the ribbon"));
+    connect(actionRemoveAppBtn, &QAction::toggled, this, &MainWindow::onActionRemoveAppBtnTriggered);
+    panelWindow->addLargeAction(actionRemoveAppBtn);
+
+    QAction* actionNormalButton = createAction(tr("Normal Buttons"), "window-frame");
+    actionNormalButton->setCheckable(true);
+    actionNormalButton->setChecked(true);
+    actionNormalButton->setToolTip(tr("Show the normal window buttons next to the caption buttons"));
+    connect(actionNormalButton, &QAction::triggered, this, &MainWindow::onActionWindowFlagNormalButtonTriggered);
+    panelWindow->addLargeAction(actionNormalButton);
+
+    QAction* actionFrameBorder = createAction(tr("Frame Border"), "window-frame");
+    actionFrameBorder->setCheckable(true);
+    actionFrameBorder->setChecked(false);
+    actionFrameBorder->setToolTip(tr("Draw a 1px border around the frameless window"));
+    connect(actionFrameBorder, &QAction::triggered, this, [ this ](bool on) {
+        setFrameBorderEnabled(on);
+        if (on) {
+            setFrameBorderColor(QColor(0x80, 0x80, 0x80));
+        }
+        if (ui->textBrowser) {
+            ui->textBrowser->append(QString("window frame border %1").arg(on ? "on" : "off"));
+        }
+    });
+    panelWindow->addSmallAction(actionFrameBorder);
+
+    QAction* actionFrameShadow = createAction(tr("Frame Shadow"), "window-frame");
+    actionFrameShadow->setCheckable(true);
+    actionFrameShadow->setChecked(false);
+    actionFrameShadow->setToolTip(tr("Ask DWM for a system shadow (Windows, non QWindowKit path)"));
+    connect(actionFrameShadow, &QAction::triggered, this, [ this ](bool on) {
+        setFrameShadowEnabled(on);
+        if (ui->textBrowser) {
+            ui->textBrowser->append(QString("window frame shadow %1").arg(on ? "on" : "off"));
+        }
+    });
+    panelWindow->addSmallAction(actionFrameShadow);
+
+    SARibbonPanel* panelCustomize = categoryPage->addPanel(tr("Customization"));
+    panelCustomize->setObjectName("CategoryMore-panelCustomize");
+
+    QAction* actionCustomize = createAction(tr("Customize"), "customize", "actionMoreCustomize");
+    actionCustomize->setToolTip(tr("Open the ribbon customization dialog"));
+    connect(actionCustomize, &QAction::triggered, this, &MainWindow::onActionCustomizeTriggered);
+    panelCustomize->addLargeAction(actionCustomize);
+
+    QAction* actionCustomizeSave = createAction(tr("Customize\nand Save"), "save-xml");
+    connect(actionCustomizeSave, &QAction::triggered, this, &MainWindow::onActionCustomizeAndSaveTriggered);
+    panelCustomize->addLargeAction(actionCustomizeSave);
+
+    QAction* actionCustomizeApply = createAction(tr("Customize\nApply"), "customize-reset");
+    connect(actionCustomizeApply, &QAction::triggered, this, &MainWindow::onActionCustomizeAndSaveWithApplyTriggered);
+    panelCustomize->addLargeAction(actionCustomizeApply);
+
+    QAction* actionUseQss = createAction(tr("Load QSS"), "use-qss");
+    actionUseQss->setToolTip(tr("Load an application stylesheet from a file"));
+    connect(actionUseQss, &QAction::triggered, this, &MainWindow::onActionUseQssTriggered);
+    panelCustomize->addSmallAction(actionUseQss);
+
+    QAction* actionLoadCustomizeXmlFile = createAction(tr("Load XML"), "load-xml");
+    actionLoadCustomizeXmlFile->setToolTip(tr("Load a ribbon layout from a customization XML file"));
+    connect(actionLoadCustomizeXmlFile, &QAction::triggered, this, &MainWindow::onActionLoadCustomizeXmlFileTriggered);
+    panelCustomize->addSmallAction(actionLoadCustomizeXmlFile);
+
+    SARibbonPanel* panelLanguage = categoryPage->addPanel(tr("Language"));
+    panelLanguage->setObjectName("CategoryMore-panelLanguage");
+
+    QAction* actionChangeText = createAction(tr("Show In Chinese"), "language", "actionChangeText");
+    actionChangeText->setCheckable(true);
+    actionChangeText->setChecked(false);
+    connect(actionChangeText, &QAction::triggered, this, &MainWindow::onChangeLanguageActionTriggered);
+    panelLanguage->addLargeAction(actionChangeText);
 }
 
 /**
  * \if ENGLISH
- * @brief Create size category page content
- * @param categoryPage Size category page pointer
- * @details Build size adjustment page, demonstrating the use of font and size related controls.
- *          This function shows how to:
- *          - Use font comboboxes in ribbon panels
- *          - Create button groups for font tools
- *          - Adjust font sizes dynamically
+ * @brief Create the central workspace: the start page and the MDI workspace
+ * @details The window has two workspaces instead of one log view:
+ *          - "Start" hosts the HomePage: hero card, quick actions, a feature grid that navigates the
+ *            ribbon, and the demo log console docked at the bottom (the log is where every demo
+ *            command reports itself, so it is useful, not decoration).
+ *          - "MDI workspace" hosts the QMdiArea, which is the same demonstration the standalone
+ *            MdiAreaWindowExample used to provide: sub windows, cascade/tile, tabbed view, and the
+ *            framed maximize controls that move into the ribbon corner.
+ *          The log view (QTextBrowser) is declared in mainwindow.ui as the central widget; it is
+ *          reparented into the start page, and setCentralWidget() then deletes the now empty .ui
+ *          central widget.
  * \endif
  *
  * \if CHINESE
- * @brief 创建尺寸分类页面内容
- * @param categoryPage 尺寸分类页面指针
- * @details 构建尺寸调整页面，展示字体和尺寸相关控件的使用。
- *          此函数演示如何：
- *          - 在Ribbon面板中使用字体组合框
- *          - 创建字体工具的按钮组
- *          - 动态调整字体大小
- * \endif
- */
-void MainWindow::createCategorySize(SARibbonCategory* categoryPage)
-{
-    SARibbonPanel* panelFont                   = categoryPage->addPanel(tr("Font"));
-    SARibbonButtonGroupWidget* groupFontFamily = new SARibbonButtonGroupWidget(panelFont);
-    groupFontFamily->setObjectName(QStringLiteral(u"group1"));
-    QLabel* labelFontSize = new QLabel(groupFontFamily);
-    labelFontSize->setText(tr("select font"));
-    labelFontSize->setObjectName(QStringLiteral(u"labelFontSize"));
-    groupFontFamily->addWidget(labelFontSize);
-    QFontComboBox* fontComboBox = new QFontComboBox(groupFontFamily);
-    fontComboBox->setObjectName(QStringLiteral(u"fontComboBox"));
-    connect(fontComboBox, &QFontComboBox::currentFontChanged, this, &MainWindow::onFontComWidgetCurrentFontChanged);
-    groupFontFamily->setWindowTitle(tr("Font ComboBox"));
-    groupFontFamily->addWidget(fontComboBox);
-    QAction* actionWidgetFontFamily = panelFont->addWidget(groupFontFamily, SARibbonPanelItem::Medium);
-    actionWidgetFontFamily->setObjectName(QStringLiteral("Size.Font.FontFamile"));
-
-    SARibbonButtonGroupWidget* groupFontTools = new SARibbonButtonGroupWidget(panelFont);
-    groupFontTools->setObjectName(QStringLiteral(u"group2"));
-    groupFontTools->addAction(createAction("Bold", ":/icon/icon/bold.svg"));
-    groupFontTools->addAction(createAction("Italic", ":/icon/icon/Italic.svg"));
-    groupFontTools->addSeparator();
-    groupFontTools->addAction(createAction("left alignment", ":/icon/icon/al-left.svg"));
-    groupFontTools->addAction(createAction("center alignment", ":/icon/icon/al-center.svg"));
-    groupFontTools->addAction(createAction("right alignment", ":/icon/icon/al-right.svg"));
-    groupFontTools->addAction(createAction("line up on both sides", ":/icon/icon/al-bothside.svg"));
-    groupFontTools->setWindowTitle(tr("Font Tools"));
-    QAction* actionWidgetFontTools = panelFont->addWidget(groupFontTools, SARibbonPanelItem::Medium);
-    actionWidgetFontTools->setObjectName(QStringLiteral("Size.Font.FontTools"));
-
-    panelFont->addSeparator();
-
-    QAction* actionLargerFontSize = createAction(tr("Larger"), ":/icon/icon/largerFont.svg", "actLargerFontSize");
-    panelFont->addLargeAction(actionLargerFontSize);
-
-    QAction* actionSmallFontSize = createAction(tr("Smaller"), ":/icon/icon/smallFont.svg", "actSmallFontSize");
-    panelFont->addLargeAction(actionSmallFontSize);
-
-    connect(actionLargerFontSize, &QAction::triggered, this, &MainWindow::onActionFontLargerTriggered);
-    connect(actionSmallFontSize, &QAction::triggered, this, &MainWindow::onActionFontSmallerTriggered);
-
-    SARibbonPanel* panelFontSize = new SARibbonPanel(tr("Font Size"));
-    QFont panelFontSetting       = font();
-    panelFontSetting.setPointSize(14);
-    panelFontSize->setFont(panelFontSetting);
-    QAction* actionLargeFontText = createAction(tr("Larger Font Text"), ":/icon/icon/file.svg", "actLargeFontText");
-    panelFontSize->addLargeAction(actionLargeFontText);
-    categoryPage->addPanel(panelFontSize);
-}
-
-/**
- * \if ENGLISH
- * @brief Create color category page content
- * @param categoryPage Color category page pointer
- * @details Build color-related page, demonstrating the use of color selection controls.
- *          This function shows how to:
- *          - Use SARibbonColorToolButton for color selection
- *          - Configure different color button styles
- *          - Use SAColorPaletteGridWidget for color palettes
- * \endif
- *
- * \if CHINESE
- * @brief 创建颜色分类页面内容
- * @param categoryPage 颜色分类页面指针
- * @details 构建颜色相关页面，展示颜色选择控件的使用。
- *          此函数演示如何：
- *          - 使用SARibbonColorToolButton进行颜色选择
- *          - 配置不同的颜色按钮样式
- *          - 使用SAColorPaletteGridWidget显示颜色面板
- * \endif
- */
-void MainWindow::createCategoryColor(SARibbonCategory* categoryPage)
-{
-    SARibbonPanel* panelColor = categoryPage->addPanel(tr("color"));
-
-    auto createColorButton = [ this, panelColor ](const QColor& defaultColor = Qt::red) -> SARibbonColorToolButton* {
-        SARibbonColorToolButton* colorButton = new SARibbonColorToolButton(panelColor);
-        colorButton->setColor(defaultColor);
-        colorButton->setupStandardColorMenu();
-        this->connect(colorButton, &SARibbonColorToolButton::colorClicked, this, &MainWindow::onColorButtonColorClicked);
-        return colorButton;
-    };
-    SARibbonColorToolButton* colorButton = createColorButton();
-    colorButton->setObjectName("ColorFillToIcon-NoIconNoText");
-    colorButton->setColorStyle(SARibbonColorToolButton::ColorFillToIcon);
-    panelColor->addSmallWidget(colorButton);
-
-    colorButton = createColorButton(Qt::blue);
-    colorButton->setColorStyle(SARibbonColorToolButton::ColorFillToIcon);
-    colorButton->setObjectName("ColorFillToIcon-NoIconHaveText");
-    colorButton->setText("No Icon have text");
-    panelColor->addSmallWidget(colorButton);
-
-    colorButton = createColorButton(QColor());
-    colorButton->setIcon(QIcon(":/icon/icon/long-text.svg"));
-    panelColor->addSmallWidget(colorButton);
-
-    colorButton = createColorButton(Qt::red);
-    colorButton->setIcon(QIcon(":/icon/icon/long-text.svg"));
-    colorButton->setText("have Icon have text");
-    panelColor->addSmallWidget(colorButton);
-
-    colorButton = createColorButton(QColor());
-    colorButton->setButtonType(SARibbonToolButton::LargeButton);
-    colorButton->setObjectName("ColorFillToIcon-LargeColorButton");
-    colorButton->setColorStyle(SARibbonColorToolButton::ColorFillToIcon);
-    colorButton->setText("Large Color Button");
-    panelColor->addLargeWidget(colorButton);
-
-    colorButton = createColorButton(QColor());
-    colorButton->setButtonType(SARibbonToolButton::LargeButton);
-    colorButton->setIcon(QIcon(":/icon/icon/long-text.svg"));
-    colorButton->setObjectName("ColorUnderIcon-LargeColorButton");
-    colorButton->setText("Large Color Button");
-    panelColor->addLargeWidget(colorButton);
-
-    panelColor->addSeparator();
-    SAColorPaletteGridWidget* colorPaletteWidget = new SAColorPaletteGridWidget(SA::getStandardColorList(), panelColor);
-    colorPaletteWidget->setFactor({ 75, 120 });
-    panelColor->addLargeWidget(colorPaletteWidget);
-}
-
-/**
- * \if ENGLISH
- * @brief Create the central workspace: the log view from the .ui form and the MDI workspace
- * @details The log view (QTextBrowser) is declared in mainwindow.ui as the central widget.
- *          It is moved into the first tab of a QTabWidget and an QMdiArea becomes the second
- *          tab, so one example demonstrates both the ordinary and the MDI usage.
- *          The QMdiArea keeps the standard sub window behaviour; when a sub window is
- *          maximized Qt moves its self-drawn minimize/restore/close controls into the menu
- *          bar corner, and this window's ribbon bar is that menu bar.
- * \endif
- *
- * \if CHINESE
- * @brief 创建中央工作区：.ui 表单里的日志视图 + MDI 工作区
- * @details 日志视图（QTextBrowser）在 mainwindow.ui 中声明为中央窗口部件。这里把它移入
- *          QTabWidget 的第一页，第二页放 QMdiArea，从而让一个例子同时演示普通用法和 MDI 用法。
- *          QMdiArea 保持标准的子窗口行为；子窗口最大化时，Qt 会把其自绘的最小化/还原/关闭
- *          控件移动到菜单栏角落，而本窗口的 ribbon bar 就是那个菜单栏。
+ * @brief 创建中央工作区：起始页 + MDI 工作区
+ * @details 窗口用两个工作区取代原来的单一日志视图：
+ *          - "Start" 承载 HomePage：Hero 卡片、快捷操作、可跳转 ribbon 的功能网格，以及停靠在底部
+ *            的演示日志控制台（所有演示命令都会在这里报告自己，所以它是有用信息而不是装饰）。
+ *          - "MDI workspace" 承载 QMdiArea，提供原先独立 MdiAreaWindowExample 的演示：子窗口、
+ *            层叠/平铺、页签视图，以及最大化后移动到 ribbon 角落的自绘窗口控件。
+ *          日志视图（QTextBrowser）在 mainwindow.ui 中声明为中央窗口部件，这里把它重新挂到起始页，
+ *          随后 setCentralWidget() 会删除已经变空的 .ui 中央窗口部件。
  * \endif
  */
 void MainWindow::createWorkspace()
@@ -2923,18 +3263,124 @@ void MainWindow::createWorkspace()
     mWorkspaceTabs = new QTabWidget(this);
     mWorkspaceTabs->setObjectName(QStringLiteral("workspaceTabs"));
     mWorkspaceTabs->setDocumentMode(true);
-    // Reparenting the log view into the tab widget takes it out of the .ui central widget
-    // layout; setCentralWidget() then deletes the now empty .ui central widget.
-    mWorkspaceTabs->addTab(ui->textBrowser, tr("Ribbon demo"));
+    mWorkspaceTabs->setTabPosition(QTabWidget::North);
+
+    mHomePage = new HomePage(mWorkspaceTabs);
+    mHomePage->setObjectName(QStringLiteral("homePage"));
+    mHomePage->setDocumentName(tr("Untitled document"));
+    if (ui->textBrowser) {
+        mHomePage->setConsoleWidget(ui->textBrowser);
+    }
+    mWorkspaceTabs->addTab(mHomePage, tr("Start"));
+    connect(mHomePage, &HomePage::commandTriggered, this, &MainWindow::onHomeCommandTriggered);
 
     mMdiArea = new QMdiArea(mWorkspaceTabs);
     mMdiArea->setObjectName(QStringLiteral("mdiArea"));
     mMdiArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     mMdiArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    mWorkspaceTabs->addTab(mMdiArea, tr("MDI workspace"));
+    mWorkspaceTabs->addTab(mMdiArea, tr("Workspace"));
 
     setCentralWidget(mWorkspaceTabs);
     connect(mMdiArea, &QMdiArea::subWindowActivated, this, &MainWindow::onMdiSubWindowActivated);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Handle a command emitted by the start page
+ * @details The start page never touches the ribbon directly: it reports a command id and this slot
+ *          routes it to the ribbon or to the workspace. Keeping the routing here means the page
+ *          stays a pure presentation widget and the ids are the only coupling.
+ * @param command Command id, see HomePage.h
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 处理起始页发出的命令
+ * @details 起始页从不直接操作 ribbon：它发出命令 id，由本槽转发给 ribbon 或工作区。把转发集中在这里
+ *          可以让起始页保持为纯展示控件，唯一的耦合就是这些 id。
+ * @param command 命令 id，见 HomePage.h
+ * \endif
+ */
+void MainWindow::onHomeCommandTriggered(const QString& command)
+{
+    SARibbonBar* bar = ribbonBar();
+    auto logCommand   = [ this, command ]() {
+        if (ui->textBrowser) {
+            ui->textBrowser->append(tr("Start page: %1").arg(command));
+        }
+    };
+
+    if (command == QLatin1String("backstage")) {
+        if (bar && bar->applicationButton()) {
+            bar->applicationButton()->click();
+        }
+        return;
+    }
+    if (command == QLatin1String("customize")) {
+        onActionCustomizeTriggered();
+        return;
+    }
+    if (command == QLatin1String("help")) {
+        onActionHelpTriggered();
+        return;
+    }
+    if (command == QLatin1String("new")) {
+        if (mWorkspaceTabs && mMdiArea) {
+            mWorkspaceTabs->setCurrentWidget(mMdiArea);
+            onMdiNewWindowTriggered();
+        }
+        return;
+    }
+    if (command == QLatin1String("mdi")) {
+        if (mWorkspaceTabs && mMdiArea) {
+            mWorkspaceTabs->setCurrentWidget(mMdiArea);
+        }
+        if (bar) {
+            const int index = bar->categoryIndex(bar->categoryByObjectName(QStringLiteral("categoryMdi")));
+            if (index >= 0) {
+                bar->setCurrentIndex(index);
+            }
+        }
+        return;
+    }
+    if (command == QLatin1String("theme-light") || command == QLatin1String("theme-dark")) {
+        if (mActionThemeLight && mActionThemeDark) {
+            if (command == QLatin1String("theme-dark")) {
+                mActionThemeDark->trigger();
+            } else {
+                mActionThemeLight->trigger();
+            }
+        }
+        return;
+    }
+    if (command == QLatin1String("toggle-mode")) {
+        if (mActionThemeDark) {
+            if (SA::SARibbonThemeData::isDarkTheme(ribbonTheme())) {
+                if (mActionThemeLight) {
+                    mActionThemeLight->trigger();
+                }
+            } else {
+                mActionThemeDark->trigger();
+            }
+        }
+        return;
+    }
+    if (command.startsWith(QLatin1String("tab:"))) {
+        const int index = command.mid(4).toInt();
+        if (bar && bar->categoryByIndex(index)) {
+            bar->setCurrentIndex(index);
+        }
+        return;
+    }
+    if (command == QLatin1String("layout")) {
+        if (bar) {
+            const int index = bar->categoryIndex(bar->categoryByObjectName(QStringLiteral("categoryDesign")));
+            if (index >= 0) {
+                bar->setCurrentIndex(index);
+            }
+        }
+        return;
+    }
+    logCommand();
 }
 
 /**
@@ -2951,22 +3397,22 @@ void MainWindow::createCategoryMdi(SARibbonCategory* page)
     SARibbonPanel* panelWindows = page->addPanel(tr("Windows"));
     panelWindows->setObjectName(QStringLiteral("panelMdiWindows"));
 
-    QAction* actNewWindow = createAction(tr("New Window"), ":/icon/icon/window-new.svg", "actionMdiNewWindow");
+    QAction* actNewWindow = createAction(tr("New Window"), "window-new", "actionMdiNewWindow");
     actNewWindow->setToolTip(tr("Add a document sub window to the MDI workspace"));
     connect(actNewWindow, &QAction::triggered, this, &MainWindow::onMdiNewWindowTriggered);
     panelWindows->addLargeAction(actNewWindow);
 
-    QAction* actCloseAll = createAction(tr("Close All"), ":/icon/icon/window-close-all.svg", "actionMdiCloseAll");
+    QAction* actCloseAll = createAction(tr("Close All"), "window-close-all", "actionMdiCloseAll");
     connect(actCloseAll, &QAction::triggered, this, &MainWindow::onMdiCloseAllTriggered);
     panelWindows->addLargeAction(actCloseAll);
 
     SARibbonPanel* panelLayout = page->addPanel(tr("Layout"));
     panelLayout->setObjectName(QStringLiteral("panelMdiLayout"));
-    QAction* actCascade = createAction(tr("Cascade"), ":/icon/icon/window-cascade.svg", "actionMdiCascade");
+    QAction* actCascade = createAction(tr("Cascade"), "window-cascade", "actionMdiCascade");
     connect(actCascade, &QAction::triggered, this, &MainWindow::onMdiCascadeTriggered);
     panelLayout->addLargeAction(actCascade);
 
-    QAction* actTile = createAction(tr("Tile"), ":/icon/icon/window-tile.svg", "actionMdiTile");
+    QAction* actTile = createAction(tr("Tile"), "window-tile", "actionMdiTile");
     connect(actTile, &QAction::triggered, this, &MainWindow::onMdiTileTriggered);
     panelLayout->addLargeAction(actTile);
 
@@ -2999,22 +3445,37 @@ void MainWindow::createCategoryMdi(SARibbonCategory* page)
  */
 void MainWindow::createCategoryCompression(SARibbonCategory* page)
 {
-    auto addDemoPanel = [ this, page ](const QString& title, const QString& iconPath, const QString& objectName) {
+    // Every demo panel carries two named commands so the collapsed button and its popup read like
+    // a real tool panel instead of "Panel A / Panel B".
+    auto addDemoPanel = [ this, page ](const QString& title,
+                                     const QString& panelIcon,
+                                     const QString& objectName,
+                                     const QString& firstText,
+                                     const QString& firstIcon,
+                                     const QString& secondText,
+                                     const QString& secondIcon) {
         SARibbonPanel* panel = page->addPanel(title);
         panel->setObjectName(objectName);
-        // 压缩图标：未设置时会回退到面板内第一个 action 的图标
-        panel->setPanelIcon(QIcon(iconPath));
-        QAction* first = createAction(title + QStringLiteral(" A"), iconPath, objectName + QStringLiteral("ActionA"));
+        // The compression icon falls back to the icon of the first action when it is not set.
+        panel->setPanelIcon(resolveIcon(panelIcon));
+        QAction* first = createAction(firstText, firstIcon, objectName + QStringLiteral("ActionA"));
+        first->setToolTip(firstText);
         panel->addLargeAction(first);
-        QAction* second = createAction(title + QStringLiteral(" B"), QStringLiteral(":/icon/icon/item.svg"),
-                                       objectName + QStringLiteral("ActionB"));
+        QAction* second = createAction(secondText, secondIcon, objectName + QStringLiteral("ActionB"));
+        second->setToolTip(secondText);
         panel->addLargeAction(second);
         return panel;
     };
 
-    SARibbonPanel* clipboard = addDemoPanel(tr("Clipboard"), QStringLiteral(":/icon/icon/save.svg"),
-                                            QStringLiteral("panelCompressClipboard"));
-    QAction* toggleCompression = createAction(tr("Panel compression"), QStringLiteral(":/icon/icon/customize.svg"),
+    SARibbonPanel* clipboard = addDemoPanel(tr("Clipboard"),
+                                            QStringLiteral("paste"),
+                                            QStringLiteral("panelCompressClipboard"),
+                                            tr("Paste"),
+                                            QStringLiteral("paste"),
+                                            tr("Copy"),
+                                            QStringLiteral("copy"));
+    QAction* toggleCompression = createAction(tr("Panel Compression"),
+                                              QStringLiteral("compression"),
                                               QStringLiteral("actionTogglePanelCompression"));
     toggleCompression->setCheckable(true);
     toggleCompression->setChecked(ribbonBar()->isPanelCompressionEnabled());
@@ -3026,19 +3487,41 @@ void MainWindow::createCategoryCompression(SARibbonCategory* page)
     });
     clipboard->addLargeAction(toggleCompression);
 
-    addDemoPanel(tr("Font"), QStringLiteral(":/icon/icon/folder-star.svg"), QStringLiteral("panelCompressFont"));
-    addDemoPanel(tr("Paragraph"), QStringLiteral(":/icon/icon/folder-table.svg"),
-                 QStringLiteral("panelCompressParagraph"));
+    addDemoPanel(tr("Font"),
+                 QStringLiteral("bold"),
+                 QStringLiteral("panelCompressFont"),
+                 tr("Bold"),
+                 QStringLiteral("bold"),
+                 tr("Italic"),
+                 QStringLiteral("italic"));
+    addDemoPanel(tr("Paragraph"),
+                 QStringLiteral("align-left"),
+                 QStringLiteral("panelCompressParagraph"),
+                 tr("Align Left"),
+                 QStringLiteral("align-left"),
+                 tr("Align Right"),
+                 QStringLiteral("align-right"));
 
-    // 带自定义控件的面板：弹出面板里显示的是原面板，控件保持原样
-    SARibbonPanel* editing = addDemoPanel(tr("Editing"), QStringLiteral(":/icon/icon/folder-checkmark.svg"),
-                                          QStringLiteral("panelCompressEditing"));
+    // A panel with a custom widget: the popup shows the original panel, widget included.
+    SARibbonPanel* editing = addDemoPanel(tr("Editing"),
+                                          QStringLiteral("undo"),
+                                          QStringLiteral("panelCompressEditing"),
+                                          tr("Undo"),
+                                          QStringLiteral("undo"),
+                                          tr("Redo"),
+                                          QStringLiteral("redo"));
     QComboBox* combo = new QComboBox();
     combo->addItems({ tr("Option 1"), tr("Option 2"), tr("Option 3") });
+    combo->setToolTip(tr("A plain widget stays interactive inside the compressed panel popup"));
     editing->addWidget(combo, SARibbonPanelItem::Large);
 
-    addDemoPanel(tr("View"), QStringLiteral(":/icon/icon/test1.svg"), QStringLiteral("panelCompressView"));
-}
+    addDemoPanel(tr("View"),
+                 QStringLiteral("visible-true"),
+                 QStringLiteral("panelCompressView"),
+                 tr("Zoom In"),
+                 QStringLiteral("search"),
+                 tr("Zoom Out"),
+                 QStringLiteral("find"));}
 
 /**
  * \if ENGLISH
@@ -3197,12 +3680,12 @@ void MainWindow::onMdiSubWindowStateChanged(Qt::WindowStates oldState, Qt::Windo
 void MainWindow::createContextCategory1()
 {
     SARibbonBar* currentRibbonBar = ribbonBar();
-    mContextCategory              = currentRibbonBar->addContextCategory(tr("context"), QColor(), 1);
+    mContextCategory              = currentRibbonBar->addContextCategory(tr("Table Tools"), QColor(), 1);
 
-    SARibbonCategory* contextCategoryPage1 = mContextCategory->addCategoryPage(tr("Page1"));
+    SARibbonCategory* contextCategoryPage1 = mContextCategory->addCategoryPage(tr("Design"));
     createContextCategoryPage1(contextCategoryPage1);
 
-    SARibbonCategory* contextCategoryPage2 = mContextCategory->addCategoryPage(tr("Page2"));
+    SARibbonCategory* contextCategoryPage2 = mContextCategory->addCategoryPage(tr("Layout"));
     createContextCategoryPage2(contextCategoryPage2);
 }
 
@@ -3220,9 +3703,9 @@ void MainWindow::createContextCategory1()
 void MainWindow::createContextCategory2()
 {
     SARibbonBar* currentRibbonBar = ribbonBar();
-    mContextCategory2             = currentRibbonBar->addContextCategory(("context2"), QColor(), 2);
-    mContextCategory2->addCategoryPage(("context2 Page1"));
-    mContextCategory2->addCategoryPage(("context2 Page2"));
+    mContextCategory2             = currentRibbonBar->addContextCategory(tr("Image Tools"), QColor(), 2);
+    mContextCategory2->addCategoryPage(tr("Format"));
+    mContextCategory2->addCategoryPage(tr("Size"));
 }
 
 /**
@@ -3250,13 +3733,13 @@ void MainWindow::createContextCategoryPage1(SARibbonCategory* categoryPage)
 {
     SARibbonPanel* panelShowHide = categoryPage->addPanel(tr("show and hide test"));
 
-    QAction* actionHideActions = createAction("hide action", ":/icon/icon/hidePanel.svg");
+    QAction* actionHideActions = createAction("hide action", "visible-false");
     actionHideActions->setCheckable(true);
     actionHideActions->setChecked(true);
     panelShowHide->addLargeAction(actionHideActions);
     connect(actionHideActions, &QAction::triggered, this, &MainWindow::onActionHideActionTriggered);
 
-    mActionDisable = createAction(tr("Disable"), ":/icon/icon/enableTest.svg");
+    mActionDisable = createAction(tr("Disable"), "enable");
     mActionDisable->setDisabled(true);
     panelShowHide->addLargeAction(mActionDisable);
     connect(mActionDisable, &QAction::triggered, this, [ this ](bool triggered) {
@@ -3264,24 +3747,24 @@ void MainWindow::createContextCategoryPage1(SARibbonCategory* categoryPage)
         mActionDisable->setDisabled(true);
     });
 
-    mActionUnlock = createAction(tr("unlock"), ":/icon/icon/unlock.svg");
+    mActionUnlock = createAction(tr("unlock"), "unlock");
     mActionUnlock->setShortcut(QKeySequence(QLatin1String("Ctrl+E")));
     mActionUnlock->setShortcutContext(Qt::ApplicationShortcut);
     panelShowHide->addLargeAction(mActionUnlock);
     connect(mActionUnlock, &QAction::triggered, this, &MainWindow::onUnlockActionTriggered);
 
-    QAction* actionShortText = createAction(tr("1"), ":/icon/icon/unlock.svg");
+    QAction* actionShortText = createAction(tr("1"), "unlock");
     actionShortText->setToolTip(tr("very short string"));
     panelShowHide->addLargeAction(actionShortText);
 
-    mActionSetTextTest = createAction("set text", ":/icon/icon/setText.svg");
+    mActionSetTextTest = createAction("set text", "set-text");
     mActionSetTextTest->setCheckable(true);
     mActionSetTextTest->setShortcut(QKeySequence(QLatin1String("Ctrl+D")));
     mActionSetTextTest->setShortcutContext(Qt::ApplicationShortcut);
     panelShowHide->addLargeAction(mActionSetTextTest);
     connect(mActionSetTextTest, &QAction::toggled, this, &MainWindow::onSetTextActionToggled);
 
-    mActionShowTest = createAction("show beside panel", ":/icon/icon/show.svg");
+    mActionShowTest = createAction("show beside panel", "visible-true");
 
     mActionShowTest->setCheckable(true);
     panelShowHide->addLargeAction(mActionShowTest);
@@ -3301,15 +3784,15 @@ void MainWindow::createContextCategoryPage1(SARibbonCategory* categoryPage)
 
     SARibbonPanel* panelShowHideAction = categoryPage->addPanel(("show/hide action test"));
 
-    mActionHideAction2 = createAction("hide action 2", ":/icon/icon/action.svg");
-    mActionHideAction4 = createAction("hide action 4", ":/icon/icon/action.svg");
+    mActionHideAction2 = createAction("hide action 2", "test-item");
+    mActionHideAction4 = createAction("hide action 4", "test-item");
     mActionHideAction2->setCheckable(true);
     mActionHideAction2->setChecked(true);
     mActionHideAction4->setCheckable(true);
     mActionHideAction4->setChecked(true);
-    mActionHideShowTextAct2 = createAction("action2", ":/icon/icon/action2.svg");
-    mActionHideShowTextAct3 = createAction("action3", ":/icon/icon/action3.svg");
-    mActionHideShowTextAct4 = createAction("action4", ":/icon/icon/action4.svg");
+    mActionHideShowTextAct2 = createAction("action2", "menu-popup");
+    mActionHideShowTextAct3 = createAction("action3", "delayed-popup");
+    mActionHideShowTextAct4 = createAction("action4", "instant-popup");
     panelShowHideAction->addLargeAction(mActionHideAction2);
     panelShowHideAction->addLargeAction(mActionHideAction4);
     panelShowHideAction->addSmallAction(mActionHideShowTextAct2);
@@ -3359,78 +3842,78 @@ void MainWindow::createContextCategoryPage1(SARibbonCategory* categoryPage)
  */
 void MainWindow::createContextCategoryPage2(SARibbonCategory* categoryPage)
 {
-    SARibbonPanel* panelDeleteTest = categoryPage->addPanel(("删除CategoryPage测试"));
+    SARibbonPanel* panelDeleteTest = categoryPage->addPanel(tr("Delete Page"));
 
-    QAction* actionDeleteThisCategory = createAction("delete this category", ":/icon/icon/delete.svg");
+    QAction* actionDeleteThisCategory = createAction("delete this category", "remove-page");
     panelDeleteTest->addLargeAction(actionDeleteThisCategory);
     connect(actionDeleteThisCategory, &QAction::triggered, this, [ this, categoryPage ]() {
         onDeleteThisCategoryActionTriggered(categoryPage);
     });
 
-    SARibbonPanel* panelLayout = categoryPage->addPanel(("特殊布局"));
+    SARibbonPanel* panelLayout = categoryPage->addPanel(tr("Mixed Row Layout"));
 
     panelLayout->addAction(
-        createAction("Large", ":/icon/icon/layout.svg", "@Large1"), QToolButton::InstantPopup, SARibbonPanelItem::Large
+        createAction("Large", "layout", "@Large1"), QToolButton::InstantPopup, SARibbonPanelItem::Large
     );
     panelLayout->addAction(
-        createAction("Small", ":/icon/icon/layout.svg", "@Small1"), QToolButton::InstantPopup, SARibbonPanelItem::Small
+        createAction("Small", "layout", "@Small1"), QToolButton::InstantPopup, SARibbonPanelItem::Small
     );
     panelLayout->addAction(
-        createAction("Small", ":/icon/icon/layout.svg", "@Small2"), QToolButton::InstantPopup, SARibbonPanelItem::Small
-    );
-    panelLayout->addSeparator();
-    panelLayout->addAction(
-        createAction("Small", ":/icon/icon/layout.svg", "@Small3"), QToolButton::InstantPopup, SARibbonPanelItem::Small
-    );
-    panelLayout->addAction(
-        createAction("Small", ":/icon/icon/layout.svg", "@Small4"), QToolButton::InstantPopup, SARibbonPanelItem::Small
-    );
-    panelLayout->addAction(
-        createAction("Small", ":/icon/icon/layout.svg", "@Small5"), QToolButton::InstantPopup, SARibbonPanelItem::Small
-    );
-    panelLayout->addAction(
-        createAction("Small", ":/icon/icon/layout.svg", "@Small6"), QToolButton::InstantPopup, SARibbonPanelItem::Small
+        createAction("Small", "layout", "@Small2"), QToolButton::InstantPopup, SARibbonPanelItem::Small
     );
     panelLayout->addSeparator();
     panelLayout->addAction(
-        createAction("Large", ":/icon/icon/layout.svg", "@Large2"), QToolButton::InstantPopup, SARibbonPanelItem::Large
+        createAction("Small", "layout", "@Small3"), QToolButton::InstantPopup, SARibbonPanelItem::Small
     );
     panelLayout->addAction(
-        createAction("Medium", ":/icon/icon/layout.svg", "@Medium1"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+        createAction("Small", "layout", "@Small4"), QToolButton::InstantPopup, SARibbonPanelItem::Small
     );
     panelLayout->addAction(
-        createAction("Medium", ":/icon/icon/layout.svg", "@Medium2"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+        createAction("Small", "layout", "@Small5"), QToolButton::InstantPopup, SARibbonPanelItem::Small
     );
     panelLayout->addAction(
-        createAction("Small", ":/icon/icon/layout.svg", "@Small7"), QToolButton::InstantPopup, SARibbonPanelItem::Small
-    );
-    panelLayout->addAction(
-        createAction("Medium", ":/icon/icon/layout.svg", "@Medium3"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
-    );
-    panelLayout->addAction(
-        createAction("Large", ":/icon/icon/layout.svg", "@Large3"), QToolButton::InstantPopup, SARibbonPanelItem::Large
-    );
-    panelLayout->addAction(
-        createAction("Medium", ":/icon/icon/layout.svg", "@Medium4"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
-    );
-    panelLayout->addAction(
-        createAction("Medium", ":/icon/icon/layout.svg", "@Medium5"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
-    );
-    panelLayout->addAction(
-        createAction("Large", ":/icon/icon/layout.svg", "@Large4"), QToolButton::InstantPopup, SARibbonPanelItem::Large
+        createAction("Small", "layout", "@Small6"), QToolButton::InstantPopup, SARibbonPanelItem::Small
     );
     panelLayout->addSeparator();
     panelLayout->addAction(
-        createAction("Medium", ":/icon/icon/layout.svg", "@Medium6"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+        createAction("Large", "layout", "@Large2"), QToolButton::InstantPopup, SARibbonPanelItem::Large
     );
     panelLayout->addAction(
-        createAction("Large", ":/icon/icon/layout.svg", "@Large5"), QToolButton::InstantPopup, SARibbonPanelItem::Large
+        createAction("Medium", "layout", "@Medium1"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
     );
     panelLayout->addAction(
-        createAction("Medium", ":/icon/icon/layout.svg", "@Medium7"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+        createAction("Medium", "layout", "@Medium2"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
     );
     panelLayout->addAction(
-        createAction("Small", ":/icon/icon/layout.svg", "@Small8"), QToolButton::InstantPopup, SARibbonPanelItem::Small
+        createAction("Small", "layout", "@Small7"), QToolButton::InstantPopup, SARibbonPanelItem::Small
+    );
+    panelLayout->addAction(
+        createAction("Medium", "layout", "@Medium3"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+    );
+    panelLayout->addAction(
+        createAction("Large", "layout", "@Large3"), QToolButton::InstantPopup, SARibbonPanelItem::Large
+    );
+    panelLayout->addAction(
+        createAction("Medium", "layout", "@Medium4"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+    );
+    panelLayout->addAction(
+        createAction("Medium", "layout", "@Medium5"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+    );
+    panelLayout->addAction(
+        createAction("Large", "layout", "@Large4"), QToolButton::InstantPopup, SARibbonPanelItem::Large
+    );
+    panelLayout->addSeparator();
+    panelLayout->addAction(
+        createAction("Medium", "layout", "@Medium6"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+    );
+    panelLayout->addAction(
+        createAction("Large", "layout", "@Large5"), QToolButton::InstantPopup, SARibbonPanelItem::Large
+    );
+    panelLayout->addAction(
+        createAction("Medium", "layout", "@Medium7"), QToolButton::InstantPopup, SARibbonPanelItem::Medium
+    );
+    panelLayout->addAction(
+        createAction("Small", "layout", "@Small8"), QToolButton::InstantPopup, SARibbonPanelItem::Small
     );
 }
 
@@ -3452,16 +3935,33 @@ void MainWindow::createQuickAccessBar()
 {
     SARibbonQuickAccessBar* quickAccessBar = ribbonBar()->quickAccessBar();
 
-    QAction* actionSave = createAction("save", ":/icon/icon/save.svg", "save-quickbar");
+    // A one-click light/dark switch in the quick access bar: the most visible proof that the demo
+    // follows its theme, and the entry point most reviewers look for first.
+    QAction* actionAppearance = createAction(tr("Dark mode"), "theme-dark", "actionQuickAppearance");
+    actionAppearance->setCheckable(true);
+    actionAppearance->setToolTip(tr("Switch the whole application between the light and dark face of the theme"));
+    connect(actionAppearance, &QAction::triggered, this, [ this ](bool wantDark) {
+        QAction* target = wantDark ? mActionThemeDark : mActionThemeLight;
+        if (target) {
+            target->trigger();
+        }
+    });
+    connect(this, &SARibbonMainWindow::ribbonThemeChanged, actionAppearance, [ actionAppearance ](SARibbonTheme theme) {
+        actionAppearance->setChecked(SA::SARibbonThemeData::isDarkTheme(theme));
+    });
+    actionAppearance->setChecked(SA::SARibbonThemeData::isDarkTheme(ribbonTheme()));
+    quickAccessBar->addAction(actionAppearance);
+
+    QAction* actionSave = createAction("save", "file-save", "save-quickbar");
     quickAccessBar->addAction(actionSave);
     quickAccessBar->addSeparator();
 
-    QAction* actionUndo = createAction("undo", ":/icon/icon/undo.svg");
+    QAction* actionUndo = createAction("undo", "undo");
     actionUndo->setShortcut(QKeySequence("Ctrl+Shift+z"));
     actionUndo->setShortcutContext(Qt::ApplicationShortcut);
     quickAccessBar->addAction(actionUndo);
 
-    QAction* actionRedo = createAction("redo", ":/icon/icon/redo.svg");
+    QAction* actionRedo = createAction("redo", "redo");
     actionRedo->setShortcut(QKeySequence("Ctrl+z"));
     actionRedo->setShortcutContext(Qt::ApplicationShortcut);
     quickAccessBar->addAction(actionRedo);
@@ -3472,28 +3972,28 @@ void MainWindow::createQuickAccessBar()
     quickAccessBar->addSeparator();
 
     QMenu* menuPresentationFile1 = new QMenu("Presentation File 1", this);
-    menuPresentationFile1->setIcon(QIcon(":/icon/icon/presentationFile.svg"));
+    menuPresentationFile1->setIcon(resolveIcon(QStringLiteral("presentation-file")));
     for (int fileIndex = 0; fileIndex < 10; ++fileIndex) {
-        menuPresentationFile1->addAction(createAction(QString("file%1 - 1").arg(fileIndex + 1), ":/icon/icon/file.svg"));
+        menuPresentationFile1->addAction(createAction(QString("file%1 - 1").arg(fileIndex + 1), "file-new"));
     }
     quickAccessBar->addMenuAction(menuPresentationFile1->menuAction());
 
     QMenu* menuPresentationFile2 = new QMenu("Presentation File 2", this);
-    menuPresentationFile2->setIcon(QIcon(":/icon/icon/presentationFile.svg"));
+    menuPresentationFile2->setIcon(resolveIcon(QStringLiteral("presentation-file")));
     for (int fileIndex = 0; fileIndex < 10; ++fileIndex) {
-        menuPresentationFile2->addAction(createAction(QString("file%1 - 2").arg(fileIndex + 1), ":/icon/icon/file.svg"));
+        menuPresentationFile2->addAction(createAction(QString("file%1 - 2").arg(fileIndex + 1), "file-new"));
     }
     quickAccessBar->addMenuAction(menuPresentationFile2, QToolButton::MenuButtonPopup);
 
-    QAction* actionCustomize = createAction("customize", ":/icon/icon/customize0.svg", "customize2");
+    QAction* actionCustomize = createAction("customize", "customize-reset", "customize2");
     quickAccessBar->addAction(actionCustomize);
     connect(actionCustomize, &QAction::triggered, this, &MainWindow::onActionCustomizeTriggered);
 
-    QAction* actionCustomizeAndSave = createAction("customize and save", ":/icon/icon/customize.svg");
+    QAction* actionCustomizeAndSave = createAction("customize and save", "customize");
     quickAccessBar->addAction(actionCustomizeAndSave);
     connect(actionCustomizeAndSave, &QAction::triggered, this, &MainWindow::onActionCustomizeAndSaveTriggered);
 
-    QAction* actionCustomizeAndSaveWithApply = createAction("customize and save with apply", ":/icon/icon/customize.svg");
+    QAction* actionCustomizeAndSaveWithApply = createAction("customize and save with apply", "customize");
     quickAccessBar->addAction(actionCustomizeAndSaveWithApply);
     connect(actionCustomizeAndSaveWithApply, &QAction::triggered, this, &MainWindow::onActionCustomizeAndSaveWithApplyTriggered);
 
@@ -3526,8 +4026,8 @@ void MainWindow::createRightButtonGroup()
     SARibbonButtonGroupWidget* rightBar = currentRibbonBar->rightButtonGroup();
     // 右侧栏和系统按钮栏各有一个 help 命令，objectName 必须唯一，
     // 否则动作管理器按 key 注册时会报重复 key
-    QAction* actionHelp                 = createAction(tr("help"), ":/icon/icon/help.svg", "actionHelpRightButtonGroup");
-    mActionVisibleAll                   = createAction(tr("Visible"), ":/icon/icon/visible-true.svg");
+    QAction* actionHelp                 = createAction(tr("help"), "help", "actionHelpRightButtonGroup");
+    mActionVisibleAll                   = createAction(tr("Visible"), "visible-true");
     mActionVisibleAll->setCheckable(true);
     mActionVisibleAll->setChecked(true);
     connect(actionHelp, &QAction::triggered, this, &MainWindow::onActionHelpTriggered);
@@ -3555,8 +4055,8 @@ void MainWindow::createWindowButtonGroupBar()
     if (!windowButtonBar) {
         return;
     }
-    QAction* actionLogin = new QAction(QIcon(), tr("Login"), this);
-    QAction* actionHelp  = createAction(tr("help"), ":/icon/icon/help.svg", "actionHelpWindowButtonBar");
+    QAction* actionLogin = new QAction(resolveIcon(QStringLiteral("login")), tr("Login"), this);
+    QAction* actionHelp  = createAction(tr("help"), "help", "actionHelpWindowButtonBar");
     connect(actionLogin, &QAction::triggered, this, &MainWindow::onLoginActionTriggered);
     connect(actionHelp, &QAction::triggered, this, &MainWindow::onActionHelpTriggered);
     windowButtonBar->addAction(actionLogin);
@@ -3646,8 +4146,9 @@ QAction* MainWindow::createAction(const QString& text, const QString& iconPath, 
 {
     QAction* newAction = new QAction(this);
     newAction->setText(text);
-    newAction->setIcon(QIcon(iconPath));
+    newAction->setIcon(MainWindow::resolveIcon(iconPath));
     newAction->setObjectName(objName);
+    newAction->setProperty("_sa_icon_name", iconPath);
     return newAction;
 }
 
@@ -3672,9 +4173,47 @@ QAction* MainWindow::createAction(const QString& text, const QString& iconPath)
 {
     QAction* newAction = new QAction(this);
     newAction->setText(text);
-    newAction->setIcon(QIcon(iconPath));
+    newAction->setIcon(MainWindow::resolveIcon(iconPath));
     newAction->setObjectName(text);
+    newAction->setProperty("_sa_icon_name", iconPath);
     return newAction;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Resolve an icon reference into a theme-aware QIcon
+ * @details The example names its icons instead of storing resource paths: "file-save" resolves to
+ *          `:/icons/light/file-save.svg` or `:/icons/dark/file-save.svg` depending on the active
+ *          mode, and "tile-docx" resolves through the gallery set. Keeping the lookup in one place
+ *          means the whole ribbon follows a theme switch without a second icon set in the sources.
+ *          A reference that still looks like a resource path is passed through unchanged, so
+ *          callers may mix names and plain files.
+ * @param reference Icon name or resource path
+ * @return The themed icon, or a null icon when the name does not exist
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把图标引用解析成跟随主题的 QIcon
+ * @details 示例使用图标名而不是资源路径："file-save" 会按当前模式解析成
+ *          `:/icons/light/file-save.svg` 或 `:/icons/dark/file-save.svg`，"tile-docx" 走 gallery
+ *          图标集。把解析集中在一处，切换主题时整个 ribbon 都会跟随，而不需要在源码里维护第二套图标。
+ *          仍然形如资源路径的引用会原样透传，因此调用方可以混用图标名和普通文件。
+ * @param reference 图标名或资源路径
+ * @return 跟随主题的图标；名字不存在时返回空图标
+ * \endif
+ */
+QIcon MainWindow::resolveIcon(const QString& reference)
+{
+    if (reference.isEmpty()) {
+        return QIcon();
+    }
+    if (reference.startsWith(QLatin1String(":/")) || reference.contains(QLatin1Char('/'))) {
+        return QIcon(reference);
+    }
+    if (reference.startsWith(QLatin1String("tile-"))) {
+        return AppIcons::galleryIcon(reference);
+    }
+    return AppIcons::icon(reference);
 }
 
 /**

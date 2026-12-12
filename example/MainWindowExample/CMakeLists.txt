@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.15)
 SET(VERSION_SHORT 0.1)
 project(MainWindowExample VERSION ${VERSION_SHORT})
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
@@ -11,6 +11,12 @@ add_executable(MainWindowExample
     mainwindow.h
     mainwindow.cpp
     mainwindow.ui
+    AppTheme.h
+    AppTheme.cpp
+    AppIcons.h
+    AppIcons.cpp
+    HomePage.h
+    HomePage.cpp
     themegallery.h
     themegallery.cpp
     ApplicationWidget.h

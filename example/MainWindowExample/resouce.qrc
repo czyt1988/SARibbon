@@ -1,102 +1,290 @@
 <RCC>
-    <qresource prefix="/icon">
-        <file>icon/largerFont.svg</file>
-        <file>icon/smallFont.svg</file>
-        <file>icon/save.svg</file>
-        <file>icon/hideRibbon.svg</file>
-        <file>icon/showHideButton.svg</file>
-        <file>icon/item.svg</file>
-        <file>icon/test1.svg</file>
-        <file>icon/test2.svg</file>
-        <file>icon/folder-cog.svg</file>
-        <file>icon/folder-star.svg</file>
-        <file>icon/folder-stats.svg</file>
-        <file>icon/folder-table.svg</file>
-        <file>icon/folder-checkmark.svg</file>
-        <file>icon/showContext.svg</file>
-        <file>icon/deleteContext.svg</file>
-        <file>icon/disable.svg</file>
-        <file>icon/customize.svg</file>
-        <file>icon/customize0.svg</file>
-        <file>icon/undo.svg</file>
-        <file>icon/redo.svg</file>
-        <file>icon/presentationFile.svg</file>
-        <file>icon/file.svg</file>
-        <file>icon/SA.svg</file>
-        <file>icon/help.svg</file>
-        <file>icon/Decrease-Margin.svg</file>
-        <file>icon/Decrease-Indent.svg</file>
-        <file>icon/Align-Right.svg</file>
-        <file>icon/Align-Left.svg</file>
-        <file>icon/Align-Center.svg</file>
-        <file>icon/Wrap-Image Left.svg</file>
-        <file>icon/Wrap-Image Right.svg</file>
-        <file>icon/remove-app-btn.svg</file>
-        <file>icon/long-text.svg</file>
-        <file>icon/useqss.svg</file>
-        <file>icon/useCustomize.svg</file>
-        <file>icon/windowsflag-normal.svg</file>
-        <file>icon/chinese-char.svg</file>
-        <file>icon/ContextCategory.svg</file>
-        <file>icon/remove.svg</file>
-        <file>icon/removePage.svg</file>
-        <file>icon/hidePanel.svg</file>
-        <file>icon/unlock.svg</file>
-        <file>icon/setText.svg</file>
-        <file>icon/show.svg</file>
-        <file>icon/action.svg</file>
-        <file>icon/action4.svg</file>
-        <file>icon/action3.svg</file>
-        <file>icon/action2.svg</file>
-        <file>icon/enableTest.svg</file>
-        <file>icon/delete.svg</file>
-        <file>icon/layout.svg</file>
-        <file>icon/wordwrap.svg</file>
-        <file>icon/al-bothside.svg</file>
-        <file>icon/al-left.svg</file>
-        <file>icon/al-center.svg</file>
-        <file>icon/al-right.svg</file>
-        <file>icon/Underline.svg</file>
-        <file>icon/Italic.svg</file>
-        <file>icon/bold.svg</file>
-        <file>icon/visible-false.svg</file>
-        <file>icon/visible-true.svg</file>
-        <file>icon/file-home.svg</file>
-        <file>icon/file-new.svg</file>
-        <file>icon/file-open.svg</file>
-        <file>icon/file-print.svg</file>
-        <file>icon/file-account.svg</file>
-        <file>icon/file-close.svg</file>
-        <file>icon/file-protect.svg</file>
-        <file>icon/file-inspect.svg</file>
-        <file>icon/file-share.svg</file>
-        <file>icon/file-export.svg</file>
-        <file>icon/template-blank.svg</file>
-        <file>icon/template-report.svg</file>
-        <file>icon/template-letter.svg</file>
-        <file>icon/template-invoice.svg</file>
-        <file>icon/window-new.svg</file>
-        <file>icon/window-cascade.svg</file>
-        <file>icon/window-tile.svg</file>
-        <file>icon/window-close-all.svg</file>
+    <qresource prefix="/icons/light">
+        <file alias="accent-color.svg">icon/light/accent-color.svg</file>
+        <file alias="align-center.svg">icon/light/align-center.svg</file>
+        <file alias="align-justify.svg">icon/light/align-justify.svg</file>
+        <file alias="align-left.svg">icon/light/align-left.svg</file>
+        <file alias="align-right.svg">icon/light/align-right.svg</file>
+        <file alias="app-btn-expand.svg">icon/light/app-btn-expand.svg</file>
+        <file alias="app-logo.svg">icon/light/app-logo.svg</file>
+        <file alias="bold.svg">icon/light/bold.svg</file>
+        <file alias="bullet-list.svg">icon/light/bullet-list.svg</file>
+        <file alias="button-group.svg">icon/light/button-group.svg</file>
+        <file alias="check.svg">icon/light/check.svg</file>
+        <file alias="chevron-down.svg">icon/light/chevron-down.svg</file>
+        <file alias="chevron-right.svg">icon/light/chevron-right.svg</file>
+        <file alias="close.svg">icon/light/close.svg</file>
+        <file alias="compression.svg">icon/light/compression.svg</file>
+        <file alias="context-banner.svg">icon/light/context-banner.svg</file>
+        <file alias="context-delete.svg">icon/light/context-delete.svg</file>
+        <file alias="context-show.svg">icon/light/context-show.svg</file>
+        <file alias="copy.svg">icon/light/copy.svg</file>
+        <file alias="customize-reset.svg">icon/light/customize-reset.svg</file>
+        <file alias="customize.svg">icon/light/customize.svg</file>
+        <file alias="cut.svg">icon/light/cut.svg</file>
+        <file alias="delayed-popup.svg">icon/light/delayed-popup.svg</file>
+        <file alias="delete-panel.svg">icon/light/delete-panel.svg</file>
+        <file alias="disable.svg">icon/light/disable.svg</file>
+        <file alias="enable.svg">icon/light/enable.svg</file>
+        <file alias="file-account.svg">icon/light/file-account.svg</file>
+        <file alias="file-close.svg">icon/light/file-close.svg</file>
+        <file alias="file-export.svg">icon/light/file-export.svg</file>
+        <file alias="file-home.svg">icon/light/file-home.svg</file>
+        <file alias="file-inspect.svg">icon/light/file-inspect.svg</file>
+        <file alias="file-new.svg">icon/light/file-new.svg</file>
+        <file alias="file-open.svg">icon/light/file-open.svg</file>
+        <file alias="file-print.svg">icon/light/file-print.svg</file>
+        <file alias="file-protect.svg">icon/light/file-protect.svg</file>
+        <file alias="file-save-as.svg">icon/light/file-save-as.svg</file>
+        <file alias="file-save.svg">icon/light/file-save.svg</file>
+        <file alias="file-share.svg">icon/light/file-share.svg</file>
+        <file alias="find.svg">icon/light/find.svg</file>
+        <file alias="folder-checkmark.svg">icon/light/folder-checkmark.svg</file>
+        <file alias="folder-cog.svg">icon/light/folder-cog.svg</file>
+        <file alias="folder-star.svg">icon/light/folder-star.svg</file>
+        <file alias="folder-stats.svg">icon/light/folder-stats.svg</file>
+        <file alias="folder-table.svg">icon/light/folder-table.svg</file>
+        <file alias="font-grow.svg">icon/light/font-grow.svg</file>
+        <file alias="font-shrink.svg">icon/light/font-shrink.svg</file>
+        <file alias="format-painter.svg">icon/light/format-painter.svg</file>
+        <file alias="gallery-add.svg">icon/light/gallery-add.svg</file>
+        <file alias="gallery.svg">icon/light/gallery.svg</file>
+        <file alias="help.svg">icon/light/help.svg</file>
+        <file alias="hide-ribbon.svg">icon/light/hide-ribbon.svg</file>
+        <file alias="highlight-color.svg">icon/light/highlight-color.svg</file>
+        <file alias="icon-only.svg">icon/light/icon-only.svg</file>
+        <file alias="icon-size.svg">icon/light/icon-size.svg</file>
+        <file alias="indent-decrease.svg">icon/light/indent-decrease.svg</file>
+        <file alias="indent-increase.svg">icon/light/indent-increase.svg</file>
+        <file alias="info.svg">icon/light/info.svg</file>
+        <file alias="insert-panel.svg">icon/light/insert-panel.svg</file>
+        <file alias="instant-popup.svg">icon/light/instant-popup.svg</file>
+        <file alias="italic.svg">icon/light/italic.svg</file>
+        <file alias="language.svg">icon/light/language.svg</file>
+        <file alias="layout-align-center.svg">icon/light/layout-align-center.svg</file>
+        <file alias="layout-align-right.svg">icon/light/layout-align-right.svg</file>
+        <file alias="layout.svg">icon/light/layout.svg</file>
+        <file alias="line-spacing.svg">icon/light/line-spacing.svg</file>
+        <file alias="load-xml.svg">icon/light/load-xml.svg</file>
+        <file alias="login.svg">icon/light/login.svg</file>
+        <file alias="long-text.svg">icon/light/long-text.svg</file>
+        <file alias="menu-popup.svg">icon/light/menu-popup.svg</file>
+        <file alias="metrics.svg">icon/light/metrics.svg</file>
+        <file alias="min-mode-button.svg">icon/light/min-mode-button.svg</file>
+        <file alias="more-horizontal.svg">icon/light/more-horizontal.svg</file>
+        <file alias="numbered-list.svg">icon/light/numbered-list.svg</file>
+        <file alias="palette.svg">icon/light/palette.svg</file>
+        <file alias="panel-spacing.svg">icon/light/panel-spacing.svg</file>
+        <file alias="panel-title.svg">icon/light/panel-title.svg</file>
+        <file alias="paste.svg">icon/light/paste.svg</file>
+        <file alias="presentation-file.svg">icon/light/presentation-file.svg</file>
+        <file alias="redo.svg">icon/light/redo.svg</file>
+        <file alias="remove-page.svg">icon/light/remove-page.svg</file>
+        <file alias="remove.svg">icon/light/remove.svg</file>
+        <file alias="replace.svg">icon/light/replace.svg</file>
+        <file alias="ribbon-compact-1row.svg">icon/light/ribbon-compact-1row.svg</file>
+        <file alias="ribbon-compact-2row.svg">icon/light/ribbon-compact-2row.svg</file>
+        <file alias="ribbon-compact-3row.svg">icon/light/ribbon-compact-3row.svg</file>
+        <file alias="ribbon-loose-1row.svg">icon/light/ribbon-loose-1row.svg</file>
+        <file alias="ribbon-loose-2row.svg">icon/light/ribbon-loose-2row.svg</file>
+        <file alias="ribbon-loose-3row.svg">icon/light/ribbon-loose-3row.svg</file>
+        <file alias="rtl.svg">icon/light/rtl.svg</file>
+        <file alias="save-xml.svg">icon/light/save-xml.svg</file>
+        <file alias="search.svg">icon/light/search.svg</file>
+        <file alias="set-text.svg">icon/light/set-text.svg</file>
+        <file alias="settings.svg">icon/light/settings.svg</file>
+        <file alias="show-hide-button.svg">icon/light/show-hide-button.svg</file>
+        <file alias="state-checked.svg">icon/light/state-checked.svg</file>
+        <file alias="state-disabled.svg">icon/light/state-disabled.svg</file>
+        <file alias="state-enabled.svg">icon/light/state-enabled.svg</file>
+        <file alias="strikethrough.svg">icon/light/strikethrough.svg</file>
+        <file alias="template-blank.svg">icon/light/template-blank.svg</file>
+        <file alias="template-invoice.svg">icon/light/template-invoice.svg</file>
+        <file alias="template-letter.svg">icon/light/template-letter.svg</file>
+        <file alias="template-report.svg">icon/light/template-report.svg</file>
+        <file alias="test-item.svg">icon/light/test-item.svg</file>
+        <file alias="text-color.svg">icon/light/text-color.svg</file>
+        <file alias="text-only.svg">icon/light/text-only.svg</file>
+        <file alias="theme-auto.svg">icon/light/theme-auto.svg</file>
+        <file alias="theme-dark.svg">icon/light/theme-dark.svg</file>
+        <file alias="theme-light.svg">icon/light/theme-light.svg</file>
+        <file alias="title-icon.svg">icon/light/title-icon.svg</file>
+        <file alias="underline.svg">icon/light/underline.svg</file>
+        <file alias="undo.svg">icon/light/undo.svg</file>
+        <file alias="unlock.svg">icon/light/unlock.svg</file>
+        <file alias="use-qss.svg">icon/light/use-qss.svg</file>
+        <file alias="visible-false.svg">icon/light/visible-false.svg</file>
+        <file alias="visible-true.svg">icon/light/visible-true.svg</file>
+        <file alias="widget-calendar.svg">icon/light/widget-calendar.svg</file>
+        <file alias="widget-check.svg">icon/light/widget-check.svg</file>
+        <file alias="widget-combo.svg">icon/light/widget-combo.svg</file>
+        <file alias="widget-grid.svg">icon/light/widget-grid.svg</file>
+        <file alias="widget-slider.svg">icon/light/widget-slider.svg</file>
+        <file alias="widget-text.svg">icon/light/widget-text.svg</file>
+        <file alias="window-cascade.svg">icon/light/window-cascade.svg</file>
+        <file alias="window-close-all.svg">icon/light/window-close-all.svg</file>
+        <file alias="window-frame.svg">icon/light/window-frame.svg</file>
+        <file alias="window-new.svg">icon/light/window-new.svg</file>
+        <file alias="window-tabbed.svg">icon/light/window-tabbed.svg</file>
+        <file alias="window-tile.svg">icon/light/window-tile.svg</file>
+        <file alias="word-wrap.svg">icon/light/word-wrap.svg</file>
     </qresource>
-    <qresource prefix="/gallery-icon">
-        <file>icon/gallery/Document-File.svg</file>
-        <file>icon/gallery/Download-File.svg</file>
-        <file>icon/gallery/Drive-File.svg</file>
-        <file>icon/gallery/Dropbox-File.svg</file>
-        <file>icon/gallery/Email-File.svg</file>
-        <file>icon/gallery/Encode-File.svg</file>
-        <file>icon/gallery/Favorit-File.svg</file>
-        <file>icon/gallery/File-Error.svg</file>
-        <file>icon/gallery/File-Readonly.svg</file>
-        <file>icon/gallery/File-Settings.svg</file>
-        <file>icon/gallery/Presentation-File.svg</file>
-        <file>icon/gallery/Photoshop.svg</file>
-        <file>icon/gallery/Internet-Explorer.svg</file>
-        <file>icon/gallery/Illustrator.svg</file>
-        <file>icon/gallery/Google-Maps.svg</file>
-        <file>icon/gallery/Adobe.svg</file>
-        <file>icon/gallery/Word.svg</file>
+    <qresource prefix="/icons/dark">
+        <file alias="accent-color.svg">icon/dark/accent-color.svg</file>
+        <file alias="align-center.svg">icon/dark/align-center.svg</file>
+        <file alias="align-justify.svg">icon/dark/align-justify.svg</file>
+        <file alias="align-left.svg">icon/dark/align-left.svg</file>
+        <file alias="align-right.svg">icon/dark/align-right.svg</file>
+        <file alias="app-btn-expand.svg">icon/dark/app-btn-expand.svg</file>
+        <file alias="app-logo.svg">icon/dark/app-logo.svg</file>
+        <file alias="bold.svg">icon/dark/bold.svg</file>
+        <file alias="bullet-list.svg">icon/dark/bullet-list.svg</file>
+        <file alias="button-group.svg">icon/dark/button-group.svg</file>
+        <file alias="check.svg">icon/dark/check.svg</file>
+        <file alias="chevron-down.svg">icon/dark/chevron-down.svg</file>
+        <file alias="chevron-right.svg">icon/dark/chevron-right.svg</file>
+        <file alias="close.svg">icon/dark/close.svg</file>
+        <file alias="compression.svg">icon/dark/compression.svg</file>
+        <file alias="context-banner.svg">icon/dark/context-banner.svg</file>
+        <file alias="context-delete.svg">icon/dark/context-delete.svg</file>
+        <file alias="context-show.svg">icon/dark/context-show.svg</file>
+        <file alias="copy.svg">icon/dark/copy.svg</file>
+        <file alias="customize-reset.svg">icon/dark/customize-reset.svg</file>
+        <file alias="customize.svg">icon/dark/customize.svg</file>
+        <file alias="cut.svg">icon/dark/cut.svg</file>
+        <file alias="delayed-popup.svg">icon/dark/delayed-popup.svg</file>
+        <file alias="delete-panel.svg">icon/dark/delete-panel.svg</file>
+        <file alias="disable.svg">icon/dark/disable.svg</file>
+        <file alias="enable.svg">icon/dark/enable.svg</file>
+        <file alias="file-account.svg">icon/dark/file-account.svg</file>
+        <file alias="file-close.svg">icon/dark/file-close.svg</file>
+        <file alias="file-export.svg">icon/dark/file-export.svg</file>
+        <file alias="file-home.svg">icon/dark/file-home.svg</file>
+        <file alias="file-inspect.svg">icon/dark/file-inspect.svg</file>
+        <file alias="file-new.svg">icon/dark/file-new.svg</file>
+        <file alias="file-open.svg">icon/dark/file-open.svg</file>
+        <file alias="file-print.svg">icon/dark/file-print.svg</file>
+        <file alias="file-protect.svg">icon/dark/file-protect.svg</file>
+        <file alias="file-save-as.svg">icon/dark/file-save-as.svg</file>
+        <file alias="file-save.svg">icon/dark/file-save.svg</file>
+        <file alias="file-share.svg">icon/dark/file-share.svg</file>
+        <file alias="find.svg">icon/dark/find.svg</file>
+        <file alias="folder-checkmark.svg">icon/dark/folder-checkmark.svg</file>
+        <file alias="folder-cog.svg">icon/dark/folder-cog.svg</file>
+        <file alias="folder-star.svg">icon/dark/folder-star.svg</file>
+        <file alias="folder-stats.svg">icon/dark/folder-stats.svg</file>
+        <file alias="folder-table.svg">icon/dark/folder-table.svg</file>
+        <file alias="font-grow.svg">icon/dark/font-grow.svg</file>
+        <file alias="font-shrink.svg">icon/dark/font-shrink.svg</file>
+        <file alias="format-painter.svg">icon/dark/format-painter.svg</file>
+        <file alias="gallery-add.svg">icon/dark/gallery-add.svg</file>
+        <file alias="gallery.svg">icon/dark/gallery.svg</file>
+        <file alias="help.svg">icon/dark/help.svg</file>
+        <file alias="hide-ribbon.svg">icon/dark/hide-ribbon.svg</file>
+        <file alias="highlight-color.svg">icon/dark/highlight-color.svg</file>
+        <file alias="icon-only.svg">icon/dark/icon-only.svg</file>
+        <file alias="icon-size.svg">icon/dark/icon-size.svg</file>
+        <file alias="indent-decrease.svg">icon/dark/indent-decrease.svg</file>
+        <file alias="indent-increase.svg">icon/dark/indent-increase.svg</file>
+        <file alias="info.svg">icon/dark/info.svg</file>
+        <file alias="insert-panel.svg">icon/dark/insert-panel.svg</file>
+        <file alias="instant-popup.svg">icon/dark/instant-popup.svg</file>
+        <file alias="italic.svg">icon/dark/italic.svg</file>
+        <file alias="language.svg">icon/dark/language.svg</file>
+        <file alias="layout-align-center.svg">icon/dark/layout-align-center.svg</file>
+        <file alias="layout-align-right.svg">icon/dark/layout-align-right.svg</file>
+        <file alias="layout.svg">icon/dark/layout.svg</file>
+        <file alias="line-spacing.svg">icon/dark/line-spacing.svg</file>
+        <file alias="load-xml.svg">icon/dark/load-xml.svg</file>
+        <file alias="login.svg">icon/dark/login.svg</file>
+        <file alias="long-text.svg">icon/dark/long-text.svg</file>
+        <file alias="menu-popup.svg">icon/dark/menu-popup.svg</file>
+        <file alias="metrics.svg">icon/dark/metrics.svg</file>
+        <file alias="min-mode-button.svg">icon/dark/min-mode-button.svg</file>
+        <file alias="more-horizontal.svg">icon/dark/more-horizontal.svg</file>
+        <file alias="numbered-list.svg">icon/dark/numbered-list.svg</file>
+        <file alias="palette.svg">icon/dark/palette.svg</file>
+        <file alias="panel-spacing.svg">icon/dark/panel-spacing.svg</file>
+        <file alias="panel-title.svg">icon/dark/panel-title.svg</file>
+        <file alias="paste.svg">icon/dark/paste.svg</file>
+        <file alias="presentation-file.svg">icon/dark/presentation-file.svg</file>
+        <file alias="redo.svg">icon/dark/redo.svg</file>
+        <file alias="remove-page.svg">icon/dark/remove-page.svg</file>
+        <file alias="remove.svg">icon/dark/remove.svg</file>
+        <file alias="replace.svg">icon/dark/replace.svg</file>
+        <file alias="ribbon-compact-1row.svg">icon/dark/ribbon-compact-1row.svg</file>
+        <file alias="ribbon-compact-2row.svg">icon/dark/ribbon-compact-2row.svg</file>
+        <file alias="ribbon-compact-3row.svg">icon/dark/ribbon-compact-3row.svg</file>
+        <file alias="ribbon-loose-1row.svg">icon/dark/ribbon-loose-1row.svg</file>
+        <file alias="ribbon-loose-2row.svg">icon/dark/ribbon-loose-2row.svg</file>
+        <file alias="ribbon-loose-3row.svg">icon/dark/ribbon-loose-3row.svg</file>
+        <file alias="rtl.svg">icon/dark/rtl.svg</file>
+        <file alias="save-xml.svg">icon/dark/save-xml.svg</file>
+        <file alias="search.svg">icon/dark/search.svg</file>
+        <file alias="set-text.svg">icon/dark/set-text.svg</file>
+        <file alias="settings.svg">icon/dark/settings.svg</file>
+        <file alias="show-hide-button.svg">icon/dark/show-hide-button.svg</file>
+        <file alias="state-checked.svg">icon/dark/state-checked.svg</file>
+        <file alias="state-disabled.svg">icon/dark/state-disabled.svg</file>
+        <file alias="state-enabled.svg">icon/dark/state-enabled.svg</file>
+        <file alias="strikethrough.svg">icon/dark/strikethrough.svg</file>
+        <file alias="template-blank.svg">icon/dark/template-blank.svg</file>
+        <file alias="template-invoice.svg">icon/dark/template-invoice.svg</file>
+        <file alias="template-letter.svg">icon/dark/template-letter.svg</file>
+        <file alias="template-report.svg">icon/dark/template-report.svg</file>
+        <file alias="test-item.svg">icon/dark/test-item.svg</file>
+        <file alias="text-color.svg">icon/dark/text-color.svg</file>
+        <file alias="text-only.svg">icon/dark/text-only.svg</file>
+        <file alias="theme-auto.svg">icon/dark/theme-auto.svg</file>
+        <file alias="theme-dark.svg">icon/dark/theme-dark.svg</file>
+        <file alias="theme-light.svg">icon/dark/theme-light.svg</file>
+        <file alias="title-icon.svg">icon/dark/title-icon.svg</file>
+        <file alias="underline.svg">icon/dark/underline.svg</file>
+        <file alias="undo.svg">icon/dark/undo.svg</file>
+        <file alias="unlock.svg">icon/dark/unlock.svg</file>
+        <file alias="use-qss.svg">icon/dark/use-qss.svg</file>
+        <file alias="visible-false.svg">icon/dark/visible-false.svg</file>
+        <file alias="visible-true.svg">icon/dark/visible-true.svg</file>
+        <file alias="widget-calendar.svg">icon/dark/widget-calendar.svg</file>
+        <file alias="widget-check.svg">icon/dark/widget-check.svg</file>
+        <file alias="widget-combo.svg">icon/dark/widget-combo.svg</file>
+        <file alias="widget-grid.svg">icon/dark/widget-grid.svg</file>
+        <file alias="widget-slider.svg">icon/dark/widget-slider.svg</file>
+        <file alias="widget-text.svg">icon/dark/widget-text.svg</file>
+        <file alias="window-cascade.svg">icon/dark/window-cascade.svg</file>
+        <file alias="window-close-all.svg">icon/dark/window-close-all.svg</file>
+        <file alias="window-frame.svg">icon/dark/window-frame.svg</file>
+        <file alias="window-new.svg">icon/dark/window-new.svg</file>
+        <file alias="window-tabbed.svg">icon/dark/window-tabbed.svg</file>
+        <file alias="window-tile.svg">icon/dark/window-tile.svg</file>
+        <file alias="word-wrap.svg">icon/dark/word-wrap.svg</file>
+    </qresource>
+    <qresource prefix="/gallery-icons/light">
+        <file alias="tile-audio.svg">icon/gallery/light/tile-audio.svg</file>
+        <file alias="tile-cloud.svg">icon/gallery/light/tile-cloud.svg</file>
+        <file alias="tile-code.svg">icon/gallery/light/tile-code.svg</file>
+        <file alias="tile-docx.svg">icon/gallery/light/tile-docx.svg</file>
+        <file alias="tile-folder.svg">icon/gallery/light/tile-folder.svg</file>
+        <file alias="tile-image.svg">icon/gallery/light/tile-image.svg</file>
+        <file alias="tile-pdf.svg">icon/gallery/light/tile-pdf.svg</file>
+        <file alias="tile-pptx.svg">icon/gallery/light/tile-pptx.svg</file>
+        <file alias="tile-txt.svg">icon/gallery/light/tile-txt.svg</file>
+        <file alias="tile-video.svg">icon/gallery/light/tile-video.svg</file>
+        <file alias="tile-xlsx.svg">icon/gallery/light/tile-xlsx.svg</file>
+        <file alias="tile-zip.svg">icon/gallery/light/tile-zip.svg</file>
+    </qresource>
+    <qresource prefix="/gallery-icons/dark">
+        <file alias="tile-audio.svg">icon/gallery/dark/tile-audio.svg</file>
+        <file alias="tile-cloud.svg">icon/gallery/dark/tile-cloud.svg</file>
+        <file alias="tile-code.svg">icon/gallery/dark/tile-code.svg</file>
+        <file alias="tile-docx.svg">icon/gallery/dark/tile-docx.svg</file>
+        <file alias="tile-folder.svg">icon/gallery/dark/tile-folder.svg</file>
+        <file alias="tile-image.svg">icon/gallery/dark/tile-image.svg</file>
+        <file alias="tile-pdf.svg">icon/gallery/dark/tile-pdf.svg</file>
+        <file alias="tile-pptx.svg">icon/gallery/dark/tile-pptx.svg</file>
+        <file alias="tile-txt.svg">icon/gallery/dark/tile-txt.svg</file>
+        <file alias="tile-video.svg">icon/gallery/dark/tile-video.svg</file>
+        <file alias="tile-xlsx.svg">icon/gallery/dark/tile-xlsx.svg</file>
+        <file alias="tile-zip.svg">icon/gallery/dark/tile-zip.svg</file>
     </qresource>
 </RCC>

@@ -1,4 +1,4 @@
-﻿bin_*
+bin_*
 build*
 # 针对文档添加否定规则
 !docs/zh/build-guide
@@ -27,6 +27,7 @@ build*
 .cache
 tmp
 tmp-file
+.shots
 .$*
 .qtcreator
 .vs

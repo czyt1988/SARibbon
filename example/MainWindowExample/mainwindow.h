@@ -15,6 +15,9 @@ class SARibbonPanel;
 class SARibbonApplicationWidget;
 class SARibbonGalleryGroup;
 class ApplicationWidget;
+class HomePage;
+class QActionGroup;
+class QLabel;
 class QTextEdit;
 class QComboBox;
 class QCloseEvent;
@@ -79,7 +82,8 @@ class MainWindow : public SARibbonMainWindow
     Q_OBJECT
 public:
     // Constructor that initializes the main window with optional parent widget
-    explicit MainWindow(QWidget* par = nullptr);
+    // showOnStartup: false keeps the window unshown, used by the offscreen capture modes
+    explicit MainWindow(QWidget* par = nullptr, bool showOnStartup = true);
 
     // Destructor that cleans up resources
     ~MainWindow();
@@ -88,25 +92,29 @@ private:
     // Creates the application button (top-left corner button) with dropdown menu
     void createRibbonApplicationButton();
 
-    // Creates the main category with essential ribbon controls and panels
-    void createCategoryMain(SARibbonCategory* page);
+    // Creates the "Home" category: the document commands (file, clipboard, font, paragraph, editing)
+    void createCategoryHome(SARibbonCategory* page);
 
-    // Creates the "Other" category demonstrating additional ribbon features
-    void createCategoryOther(SARibbonCategory* page);
+    // Creates the "Design" category: ribbon layout styles, themes, behaviour switches and colours
+    void createCategoryDesign(SARibbonCategory* page);
 
-    // Creates the "Delete" category demonstrating dynamic panel/category removal
-    void createCategoryDelete(SARibbonCategory* page);
+    // Creates the "Insert" category: button groups, galleries, panel widgets and popup styles
+    void createCategoryInsert(SARibbonCategory* page);
 
-    // Creates the "Size" category for testing ribbon element sizing
-    void createCategorySize(SARibbonCategory* page);
+    // Creates the "Contextual" category: context category triggers and action state demos
+    void createCategoryContextual(SARibbonCategory* page);
 
-    // Creates the "Color" category for theme and color customization
-    void createCategoryColor(SARibbonCategory* page);
+    // Creates the "Typography" category: font widgets and size demos
+    void createCategoryTypography(SARibbonCategory* page);
 
     // Creates the "MDI" category demonstrating multi document sub windows
     void createCategoryMdi(SARibbonCategory* page);
+
     // Create the panel compression demo page
     void createCategoryCompression(SARibbonCategory* page);
+
+    // Creates the "More" category: dynamic panel/category removal and insertion demos
+    void createCategoryMore(SARibbonCategory* page);
 
     // Replaces the central widget with a tab widget hosting the log view and the MDI workspace
     void createWorkspace();
@@ -135,11 +143,14 @@ private:
     // Creates the actions manager for ribbon customization support
     void createActionsManager();
 
-    // Creates an action with text, icon, and object name (for action manager registration)
+    // Creates an action with text, icon name and object name (for action manager registration)
     QAction* createAction(const QString& text, const QString& iconurl, const QString& objName);
 
-    // Creates an action with text and icon (auto-generates object name)
+    // Creates an action with text and icon name (auto-generates object name)
     QAction* createAction(const QString& text, const QString& iconurl);
+
+    // Resolves an icon name (e.g. "file-save") or resource path into a themed QIcon
+    static QIcon resolveIcon(const QString& reference);
 
     // Creates additional actions not directly placed on ribbon
     void createOtherActions();
@@ -147,11 +158,14 @@ private:
     // Initializes the complete user interface
     void initUI();
 
-    // Tints action icons for dark themes (and restores them for light themes)
-    void applyThemeIconTint(SARibbonTheme theme);
+    // Applies the theme-driven chrome: icon set mode, tokens, stylesheet and status bar
+    void applyThemeChrome(SARibbonTheme theme);
 
-    // Applies the theme palette and the non-ribbon QSS layer so docks/dialogs/MDI follow the ribbon
-    void applyApplicationTheme(SARibbonTheme theme);
+    // Builds the status bar readouts (hint, theme, layout style)
+    void createStatusBarItems();
+
+    // Rebuilds the status bar labels when the ribbon theme or the style changes
+    void updateStatusBarItems();
 
 private Q_SLOTS:
     // Test the checkable function in menu button popup mode
@@ -175,8 +189,6 @@ private Q_SLOTS:
     // Show or hide the context category
     void onShowContextCategory(bool visible);
 
-    // Handle ribbon style button click
-    void onStyleClicked(int styleId);
 
     // Open the ribbon customization dialog
     void onActionCustomizeTriggered();
@@ -370,6 +382,9 @@ private Q_SLOTS:
     // Toggle RTL layout direction
     void onTriggeredLayoutDirection();
 
+    // Routes a command emitted by the start page to the ribbon or the workspace
+    void onHomeCommandTriggered(const QString& command);
+
     // Set ribbon alignment to left
     void onSetAlignmentLeft();
 
@@ -444,8 +459,29 @@ private:
     QAction* mActionStyleCompactTwoRow { nullptr };        ///< Action for setting style to Compact Two Row
     QAction* mActionStyleLooseSingleRow { nullptr };       ///< Action for setting style to Loose Single Row
     QAction* mActionStyleCompactSingleRow { nullptr };     ///< Action for setting style to Compact Single Row
-    QHash<QWidget*, QIcon> mOriginalButtonIcons;           ///< Original (pre-tint) view icons, keyed by button
-    QHash<QAction*, QIcon> mOriginalActionIcons;           ///< Original (pre-tint) command icons, keyed by action
+    QActionGroup* mActionStyleGroup { nullptr };           ///< Exclusive group for the six layout styles
+    QAction* mActionThemeLight { nullptr };                ///< Light appearance shortcut action
+    QAction* mActionThemeDark { nullptr };                 ///< Dark appearance shortcut action
+    QAction* mActionShowInspector { nullptr };             ///< Show/hide the layout inspector dock
+    HomePage* mHomePage { nullptr };                       ///< Start page hosted in the workspace
+    QLabel* mStatusThemeLabel { nullptr };                 ///< Status bar label showing the active theme
+    QLabel* mStatusStyleLabel { nullptr };                 ///< Status bar label showing the active ribbon style
+    QLabel* mStatusHintLabel { nullptr };                  ///< Status bar left hint text
+    // Snapshot of the ribbon metrics, so the layout inspector can restore the defaults
+    struct RibbonMetrics
+    {
+        int titleHeight { 0 };
+        int tabHeight { 0 };
+        int categoryHeight { 0 };
+        int panelTitleHeight { 0 };
+        int panelSpacing { 0 };
+        int smallIcon { 0 };
+        int largeIcon { 0 };
+        qreal aspectRatio { 1.4 };
+        qreal minWidthRatio { 0.75 };
+    };
+    RibbonMetrics mDefaultMetrics;                         ///< Defaults captured at startup for the inspector reset
+    bool mShowOnStartup { true };                          ///< False in capture mode: the constructor must not show the window
     Ui::MainWindow* ui;                                   ///< UI form pointer (Qt Designer generated)
 };
 

@@ -1,5 +1,6 @@
 #include "themegallery.h"
 #include "mainwindow.h"
+#include "SARibbonContextCategory.h"
 #include "SARibbonThemeData.h"
 #include "SARibbonBar.h"
 #include <QApplication>
@@ -78,21 +79,14 @@ bool captureAll(const QString& outputPath, int width)
         width = 900;
     }
 
-    MainWindow window;
-    // MainWindow::initUI() maximizes the demo window during construction; the
-    // gallery needs an exact, repeatable row width, so undo the maximized state
-    // and pin the client size before the first paint.
+    MainWindow window(nullptr, false);
+    // WA_DontShowOnScreen lays the window out and renders it without creating a visible
+    // native window: no window flash, no hover/pressed state from the physical pointer, and
+    // the real platform font database is still used (unlike the offscreen QPA).
+    window.setAttribute(Qt::WA_DontShowOnScreen, true);
     window.setWindowState(Qt::WindowNoState);
     window.setFixedSize(width, 760);
     window.show();
-    settle();
-    // Move after show: Windows may reposition the window on the first show, which
-    // would leave the pointer sitting on the close button (baked red hover fill).
-    window.move(-width - 200, -200);
-    settle();
-    // Capturing a hidden window is deterministic: no hover/pressed state from the
-    // physical pointer can leak into the rows. QWidget::grab() renders offscreen.
-    window.hide();
     settle();
     if (window.width() != width) {
         window.resize(width, 760);
@@ -176,6 +170,81 @@ bool captureAll(const QString& outputPath, int width)
     const bool ok = image.save(outputPath, "PNG");
     if (!ok) {
         qWarning() << "ThemeGallery: failed to save" << outputPath;
+    }
+    return ok;
+}
+
+bool captureWindow(const ShotOptions& options)
+{
+    if (options.outputPath.isEmpty()) {
+        return false;
+    }
+    const int width  = qMax(640, options.width);
+    const int height = qMax(480, options.height);
+
+    MainWindow window(nullptr, false);
+    // WA_DontShowOnScreen gets the window laid out and renderable without a visible native
+    // window, so a capture never flashes on the desktop and no live hover state can leak in.
+    window.setAttribute(Qt::WA_DontShowOnScreen, true);
+    window.setWindowState(Qt::WindowNoState);
+    window.setFixedSize(width, height);
+    window.show();
+    settle();
+
+    if (options.theme >= 0) {
+        window.setRibbonTheme(static_cast< SARibbonTheme >(options.theme));
+        settle();
+    }
+    SARibbonBar* bar = window.ribbonBar();
+    if (bar) {
+        if (options.contextCategory) {
+            const QList< SARibbonContextCategory* > contexts = bar->contextCategoryList();
+            for (SARibbonContextCategory* context : contexts) {
+                bar->showContextCategory(context);
+            }
+            settle();
+        }
+        if (options.tabIndex >= 0 && bar->categoryByIndex(options.tabIndex)) {
+            bar->setCurrentIndex(options.tabIndex);
+            settle();
+        }
+        // The demo's title-color timer writes transient title colors; a capture must not bake
+        // whichever tick happened to be current.
+        bar->setWindowTitleBackgroundBrush(Qt::NoBrush);
+        bar->setWindowTitleTextColor(QColor());
+        if (options.backstage && bar->applicationButton()) {
+            bar->applicationButton()->click();
+            // The backstage slides in with a property animation; give it real time to finish
+            // before the window is grabbed, otherwise the capture shows a half-slid panel.
+            for (int step = 0; step < 16; ++step) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 40);
+                QThread::msleep(40);
+            }
+            settle();
+        }
+    }
+    settle();
+
+    // Grabbing the laid-out (not shown) window is deterministic and does not depend on the
+    // compositor: QWidget::grab() renders the widget tree offscreen.
+    clearHoverState(&window);
+    QPixmap shot;
+    if (options.ribbonOnly) {
+        // The ribbon strip only: what a documentation page usually needs, and it keeps the image
+        // small because the ribbon height is the interesting part.
+        SARibbonBar* ribbon = window.ribbonBar();
+        const int stripHeight = ribbon ? ribbon->height() + 2 : window.height();
+        shot = window.grab(QRect(0, 0, window.width(), stripHeight));
+    } else {
+        shot = window.grab();
+    }
+    if (shot.isNull()) {
+        return false;
+    }
+    QDir().mkpath(QFileInfo(options.outputPath).absolutePath());
+    const bool ok = shot.save(options.outputPath, "PNG");
+    if (!ok) {
+        qWarning() << "ThemeGallery: failed to save" << options.outputPath;
     }
     return ok;
 }
