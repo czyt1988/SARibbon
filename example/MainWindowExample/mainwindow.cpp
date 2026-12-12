@@ -3264,6 +3264,10 @@ void MainWindow::createWorkspace()
     mWorkspaceTabs->setObjectName(QStringLiteral("workspaceTabs"));
     mWorkspaceTabs->setDocumentMode(true);
     mWorkspaceTabs->setTabPosition(QTabWidget::North);
+    // The tab bar draws Qt's "base" line on its first row; it stops at the last tab and is then
+    // partly covered by the inspector dock, so the workspace boundary looked interrupted. The
+    // example owns that boundary instead (see the workspace rule in AppTheme::sheetTemplate()).
+    mWorkspaceTabs->tabBar()->setDrawBase(false);
 
     mHomePage = new HomePage(mWorkspaceTabs);
     mHomePage->setObjectName(QStringLiteral("homePage"));

@@ -536,6 +536,24 @@ QWidget[appRole="hairline"] {
     max-height: 1px;
 }
 
+/* -- Workspace boundary ---------------------------------------------------
+   The line under the ribbon must run the full width of the window. Qt draws
+   a partial one (the tab bar's "base" line) that stops at the last tab, and
+   the inspector dock sits on that same row, so the boundary looked
+   interrupted. MainWindow turns the base line off and every surface on that
+   row draws its own top line here: dock title, tab bar and each tab. */
+QDockWidget::title {
+    border-top: 1px solid {{divider}};
+}
+
+QTabWidget#workspaceTabs > QTabBar {
+    border-top: 1px solid {{divider}};
+}
+
+QTabWidget#workspaceTabs > QTabBar::tab {
+    border-top: 1px solid {{divider}};
+}
+
 QStatusBar {
     background-color: {{window}};
     border-top: 1px solid {{divider}};
