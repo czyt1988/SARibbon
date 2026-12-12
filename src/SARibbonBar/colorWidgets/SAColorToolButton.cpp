@@ -7,6 +7,7 @@
 #include <QResizeEvent>
 #include <QDebug>
 #include "SAColorMenu.h"
+#include "SARibbonUtil.h"
 
 /**
  * \if ENGLISH
@@ -387,8 +388,8 @@ QPixmap SAColorToolButton::PrivateData::createIconPixmap(const QStyleOptionToolB
     } else {
         mode = QIcon::Normal;
     }
-    // return (opt.icon.pixmap(this->window()->windowHandle(), opt.rect.size().boundedTo(realConSize), mode, state));
-    return (opt.icon.pixmap(iconRect.size(), mode, state));
+    // 按控件的实时 dpr 生成位图，矢量图标在高 DPI 屏上才不会先按逻辑尺寸栅格化再放大（那样会发虚、带锯齿）
+    return SA::iconToPixmap(opt.icon, iconRect.size(), SA::widgetDevicePixelRatio(q_ptr), mode, state);
 }
 
 /**

@@ -1,50 +1,53 @@
-# MainWindowExample 图标设计规范（v2）
+# MainWindowExample 图标设计规范（v3）
 
 > 本文是 `example/MainWindowExample` 图标集的**设计依据与评审标准**。所有图标源文件在 `icon/src`
-> （24×24）、`icon/gallery/src`（64×64 卡片）、`template-*.svg`（48×64 模板），由
+> （24×24，模板缩略图 48×64）、`icon/gallery/src`（64×64 卡片），由
 > `tools/gen_example_icons.py` 解析成浅色/深色两套；`light/`、`dark/`、`gallery/light|dark/` 和
 > `resouce.qrc` 都是生成物，不要手改。
 >
-> This document defines the icon language of the demo: grid, weight, colour roles, shared
-> silhouettes, the semantic rule for every icon, and the checklist a new icon has to pass.
+> This document defines the icon language of the demo: grid, colour roles, shared silhouettes, the
+> semantic rule for every icon, and the checklist a new icon has to pass.
 
 ---
 
-## 1. 为什么要重画（v1 → v2）
+## 1. 为什么要重画（v2 → v3）
 
-v1 是"细线稿 + 一个蓝色色块"的画法，问题集中在三处：
+v2 是"2.2px 描边骨架 + 一处蓝色实底"的线稿画法。线稿在 Ribbon 的实际尺寸下有三个硬伤：
 
-| v1 的问题 | 具体表现 | v2 的处理 |
+| v2 的问题 | 具体表现 | v3 的处理 |
 |-----------|----------|-----------|
-| 视觉重量太轻 | 1.75px 描边，20px 显示时发灰、像未完成的草图 | 主描边提到 **2.2px**，并引入实底块面 |
-| 强调色只是装饰 | 蓝色小圆点/小方块与语义无关 | 强调色**只画"动作"**：箭头、加号、对勾、涂条、状态 |
-| 隐喻过于抽象 | `show-hide-button` 画成了地图定位针，`theme-auto` 是半圆加散乱弧线，`min-mode-button`/`hide-ribbon`/`show-hide-button` 三个图标互相不可区分 | 逐个重定语义（见 §7 索引），同一家族用同一套骨架 + 明确的差别规则 |
+| 线条在 20px 下发虚、发毛 | 2.2 单位描边在 20px 只有 1.8px，圆角半径 1.7px 的转角只能落 2~3 个像素，屏幕上就是阶梯状"锯齿"——**这不是渲染 bug，是造型太细** | 改用**实底块面**：轮廓由填充形状的边缘决定，抗锯齿只发生在一条长边上；细节用色块而不是细线 |
+| 留白太多，图标"瘦" | 可视区 3…21，纸宽只有 10.9 单位，`file-new` 在 32px 按钮里只占 14px | 可视区扩到 **1.5…22.5**，主体 18~21 单位见方；徽标可以顶到 23.5 |
+| 只有两个颜色，看不出语义 | 墨色 + 蓝，文件夹和纸长得一样，全靠轮廓区分 | 引入 **11 个令牌**：纸是浅蓝、文件夹是琥珀、软盘是蓝、勾是绿、删是红，对象和动作各有颜色 |
+| 隐喻不直观 | `file-open` 是"线框文件夹 + 蓝色实心纸"，第一眼读不出"打开" | 每个家族用该领域最通用的造型（见 §5 骨架与 §7 索引） |
 
-v2 的判断标准不是"好不好看"，而是下面三条，任何图标不达标就重画：
+v3 的判断标准不是"好不好看"，而是下面三条，任何图标不达标就重画：
 
-1. **20px 可读**：Ribbon 小按钮的图标尺寸是 20px（大按钮 32px），20px 下必须能分辨家族与动作。
+1. **20px 可读**：Ribbon 小按钮的图标尺寸是 20px（大按钮 32px，菜单/快速访问栏 16px），20px 下必须能分辨对象与动作。
 2. **一眼知意**：不看文字标签，也能说出"这个按钮大概做什么"；做不到就换通用隐喻，不要自创。
-3. **家族一致**：同类图标共享同一骨架与同一强调位置规则，换一个图标不会破坏整排的节奏。
+3. **家族一致**：同类图标共享同一骨架与同一徽标位置规则，换一个图标不会破坏整排的节奏。
 
 ---
 
-## 2. 视觉语言：实底强调 + 描边骨架
+## 2. 视觉语言：实底块面 + 语义色
 
-每个图标最多三层，从上到下：
+每个图标最多四层，从下到上：
 
 | 层 | 作用 | 画法 |
 |----|------|------|
-| **骨架 Chassis** | 说"这是什么对象"：纸、文件夹、窗口、面板、按钮、控件 | 2.2px 圆头描边；容器圆角统一；必要时实底（窗口标题条、面板块、开关轨道） |
-| **细节 Detail** | 让骨架可识别：折角、标题条、表格线、刻度 | 1.8–2.2px 描边，或用实底小块 |
-| **强调 Accent** | 说"这个按钮做什么" | **唯一一处** `#2F6FEB`，实底块或 2.2–2.6px 的动势线 |
+| **主体 Body** | 说"这是什么对象"：纸、文件夹、软盘、窗口、打印机 | 实底填充，圆角 2~3；双色调（主色 + 同色系暗部）表达体积 |
+| **细节 Detail** | 让主体可识别：折角、标签、标题条、文本行 | 实底小块；线宽 ≥ 2 的圆头线（文本行、箭头） |
+| **徽标 Badge** | 说"这个按钮做什么" | 右下角圆形徽标（圆心 17,17，半径 6.5）填动词色 + PAPER 挖空图形 |
+| **动作 Action** | 没有徽标时，直接把动作画成彩色块 | 箭头、加号、对勾、涂条 |
 
-一句话：**对象用墨色，动作用蓝色**。
+一句话：**对象用对象的颜色（纸=SKY/BLUE，文件夹=AMBER，窗口=SLATE），动作用动词色（增=绿，删=红，中性=蓝）**。
 
 反例（不要这样画）：
 
-- 蓝色圆点当装饰（v1 的 `search`、`settings`、`folder-*` 都这么干过）；
-- 一个图标里出现两处以上蓝色（视线没有落点）；
-- 把"动作"画成"对象"（`show-hide-button` 画成定位针）。
+- 用细描边勾轮廓（v2 的全部问题来源）；
+- 一个图标里出现两个互不相关的强调色（视线没有落点）；
+- 把"动作"画成"对象"（`show-hide-button` 画成定位针）；
+- 为了"填满"把图形撑到画布边（≤ 0.5 的留白会显得比别的图标大一圈）。
 
 ---
 
@@ -52,310 +55,359 @@ v2 的判断标准不是"好不好看"，而是下面三条，任何图标不达
 
 | 项目 | 值 |
 |------|-----|
-| 画布 | `viewBox="0 0 24 24"`，根元素 `fill="none"` |
-| 可视区 | `3 … 21`（18×18），描边外沿落在 `2 … 22` |
-| 主描边 | `2.2`（骨架与细节） |
-| 字形描边 | `2.4`（B / I / U / S / A、折角箭头、对勾） |
-| 强调实底最小尺寸 | 24 画布上 ≥ 3.5px，保证 20px 显示时仍有 3px |
-| 圆角 | 容器 `2.0–2.6`，小块 `0.8–1.2`，胶囊 `3.4–3.6` |
+| 画布 | `viewBox="0 0 24 24"`，根元素 `fill="none"`，**不写** `width`/`height` |
+| 可视区 | `1.5 … 22.5`；带徽标的图标主体收到 `2 … 18`，徽标可到 `23.5` |
+| 最小特征 | 实底块 ≥ 2 单位见方；线宽 ≥ 2.0（20px 下约 1.7px）；孔径 ≥ 2 |
+| 圆角 | 主体 2~3，细节块 0.8~1.4，徽标圆 6.5 |
 | 线端/线接 | 全部 `round` |
-| 网格 | 0.5 网格；平行线间距 ≥ 3 |
-| 细节预算 | 单个图标 ≤ 6 个图元；20px 下消失的细节必须删掉 |
-| 非 24 画布 | 画廊卡片 `0 0 64 64`（描边 2.6–3.2）；模板 `0 0 48 64`（描边 2.4） |
+| 网格 | 0.5 网格；平行线间距 ≥ 1.5（线之间），线心距 ≥ 3.5 |
+| 细节预算 | 单个图标 ≤ 9 个图元；20px 下消失的细节必须删掉 |
+| 缩放 | 禁止用 `transform="scale(…)"` 缩小细节；要小就重新画坐标 |
+| 非 24 画布 | 画廊卡片 `0 0 64 64`（最小特征 5）；模板 `0 0 48 64`（最小特征 4） |
+| 禁用 | `style` / `filter` / `mask` / `clip-path` / `opacity` / 渐变 / `<text>` / `<use>` / 外部引用 |
 
-描边为什么是 2.2 而不是 1.75：在 20px 下 2.2 渲染约 1.83px，仍是满像素，但比 1.75 明显更"实"；
-再粗（2.6+）会让 24px 下的双线细节（表格、折角）糊在一起。
+**锯齿从哪来**：Ribbon 通过 `SA::iconToPixmap()` 把 SVG 交给 `QSvgRenderer` 光栅化（见
+`SARibbonToolButton::createIconPixmap`），抗锯齿一直是开着的。20px 下 1 单位 = 0.83px，1.5~2 单位的细线和
+1.5 单位的小圆角无论怎么抗锯齿都只能是 1~2 个像素的阶梯；再叠上 v2 的 2.2 单位描边骨架，屏幕上就是一层毛边。
+**所以"圆润"必须在设计里用块面和大圆角保证，而不是指望渲染。**
+
+渲染链路上还有两个坑，改图标之前先确认它们没退回去：
+
+1. **Qt5 不认 dpr**。`QIcon::pixmap(QSize)` 在 Qt5 下按**逻辑尺寸**光栅化（20px 图标永远只有 20×20），
+   控件再把它按 2 倍 dpr 放大绘制 —— 150%/200% 缩放下图标必糊。`SA::iconToPixmap()` 在 Qt5 分支里改为
+   「在带 dpr 的 pixmap 上 `QIcon::paint()`」，`QSvgIconEngine::paint()` 会读 painter device 的
+   `devicePixelRatioF()` 按真实像素重新光栅化。Qt6 有带 dpr 的 `QIcon::pixmap()`，不受影响。
+   验证：`build` 里任一二进制 + 一个 20px 的 SVG，对比 `icon.pixmap(QSize(20,20))`（20×20）与
+   `SA::iconToPixmap(icon, QSize(20,20), 1.5)`（30×30, dpr 1.5）。
+2. **`drawItemPixmap()` 不缩放矢量**。若把 `QIcon` 直接交给 `QStyle::drawItemPixmap`，Qt 会先取一张固定
+   尺寸的位图再拉伸。图标必须走 `SA::iconToPixmap()`，不要回退成 `opt.icon.pixmap(size)`。
 
 ---
 
 ## 4. 颜色令牌与用法
 
-生成器只替换这四种颜色，这就是主题机制的全部（见 `tools/gen_example_icons.py`）：
+生成器只替换这 11 个颜色，这就是主题机制的全部（见 `tools/gen_example_icons.py`）。源文件里**只能**出现这些十六进制值（大写）：
 
 | 令牌 | 语义 | 浅色 | 深色 | 什么时候用 |
 |------|------|------|------|-----------|
-| `#26313D` | INK 墨色 | `#26313D` | `#E4EAF2` | 骨架、细节、字形、实底块 |
-| `#2F6FEB` | ACC 强调 | `#2F6FEB` | `#6AA6FF` | **唯一**的"动作/状态"标记 |
-| `#F59E0B` | ACC2 次强调 | `#D97706` | `#FBBF24` | 只留给"收藏/星标"这类情感语义 |
-| `#FFFFFF` | ONACC | `#FFFFFF` | `#10161F` | 仅当图形**必须**压在实底上时使用（本集已全部改用挖空，见下） |
+| `#1F2A37` | INK 墨色 | `#1F2A37` | `#E7EDF6` | 字形、轮廓线、箭头、×、小面积深色细节 |
+| `#36414F` | SLATE 石板 | `#36414F` | `#8EA0BA` | **大面积**中性体块：打印机机身、窗口边框、托盘、剪刀刃 |
+| `#FFFFFF` | PAPER 纸白 | `#FFFFFF` | `#E9EEF6` | 压在彩色实底上的挖空图形（徽标里的勾/加号/星）、小白条 |
+| `#B9C6D8` | MIST 雾灰 | `#B9C6D8` | `#8FA3C2` | 纸上的文本行、次要中性块（后层纸、轨道、网格单元） |
+| `#D6E4FF` | SKY 天蓝 | `#D6E4FF` | `#3F5B8C` | 纸张/卡片主体、输入框、玻璃 |
+| `#2F6FED` | BLUE 蓝 | `#2F6FED` | `#4C8DF6` | 主强调：折角、徽标、箭头、软盘、开关"开" |
+| `#1B4BC4` | NAVY 深蓝 | `#1B4BC4` | `#2B58C9` | 蓝色体的暗部（软盘快门、蓝色后层） |
+| `#F7A928` | AMBER 琥珀 | `#F7A928` | `#FBBF24` | 文件夹、星标、高亮涂条、灯泡 |
+| `#DC7F0A` | AMBERD 深琥珀 | `#DC7F0A` | `#C77D12` | 文件夹后层/标签页、琥珀色暗部 |
+| `#1FA75A` | GREEN 绿 | `#1FA75A` | `#1FA75A` | 新建/添加（加号）、完成/通过（对勾）、开关"开" |
+| `#E5484D` | RED 红 | `#E5484D` | `#EF4444` | 删除/移除/关闭（×、减号）、禁止 |
 
-两条硬规则：
+深色为什么这样取：深色主题的 ribbon 内容区大约 `#2B2B2B`，SKY 若沿用更暗的值会和背景糊在一起，
+所以提亮到 `#3F5B8C`；BLUE/GREEN/RED 要保证"彩色实底 + PAPER 挖空"里的 PAPER 仍然可辨，
+所以取中亮度的饱和色，别用刺眼的高亮色（PAPER 在深色下是 `#E9EEF6`，只用中亮底就够了）。
 
-1. **禁止用白色当挖空**。需要"镂空"时用 `fill-rule="evenodd"` 把形状挖掉，让底色透出来——
-   这样图标在白色卡片、浅灰 Ribbon、深色标题栏上都成立。例：`state-checked` 的对勾、
-   `info` 的 "i"、`folder-cog` 的齿轮内圈、`show-hide-button` 的瞳仁底色。
-2. **"关闭/禁用"状态不画强调色**。`close`、`state-enabled`、`state-disabled` 是纯墨色，
-   因为"没有动作"本身就是语义；`state-disabled` 额外用 `opacity="0.45"` 表达不可用。
+用法硬规则：
+
+1. **一个图标最多 4 个颜色**（不含 PAPER 挖空）。对象色 + 暗部 + 动词色 + 一个中性色，够了。
+   唯一例外是 `palette`（配色图标本身就在表达"多色"，用 SLATE 主体 + 蓝/绿/琥珀/红四个颜料孔）。
+2. **徽标颜色 = 动词**：加号/对勾用 GREEN，×/减号用 RED，其它（齿轮、星、箭头、眼睛、表格…）用 BLUE。
+3. **PAPER 只做挖空和小标签**（软盘标签、剪贴板纸、徽标图形、蓝底上的文本行），不要拿它画大块白色——深色主题下会刺眼。
+4. **大块中性色用 SLATE，不用 INK**：INK 在深色主题下会变成近白色，机身这种大面积会发亮。
+5. **"没有动作"的状态不画动词色**：`state-enabled`（空复选框）、`close`（纯 ×）保持中性。
+6. **两个浅色相近的令牌不要在深色下互相比邻**：`MIST` 与 `SLATE` 在深色下非常接近，`copy` 的后层纸因此用 SKY 而不用 MIST。
 
 ---
 
-## 5. 造型基元（可直接复用）
+## 5. 共享骨架（坐标直接复用，不要另画"差不多"的）
 
-下列坐标是整套图标的公共骨架，新图标优先复用，不要临时另画一个"差不多"的形状。
+所有骨架都按 24 画布、可视区 1.5…22.5 给出。徽标类图标的主体可整体左移/上移 1~2 单位给徽标让位。
 
 ```xml
-<!-- 纸张（file-* / template-*）: 6.6..17.5 x 3.5..20.5，折角 4.4 -->
-<path d="M8.3 3.5h4.8L17.5 7.9v10.4a1.7 1.7 0 01-1.7 1.7H8.3a1.7 1.7 0 01-1.7-1.7V5.2a1.7 1.7 0 011.7-1.7z"
-      stroke="#26313D" stroke-width="2.2"/>
-<path d="M13.1 3.5v2.7a1.7 1.7 0 001.7 1.7h2.7" stroke="#26313D" stroke-width="2.0"/>
+<!-- 纸张 P：主体 3..17 × 1.5..22.5，右上折角 5 -->
+<path d="M5.5 1.5h6.5L17 6.5v13.5a2.5 2.5 0 01-2.5 2.5h-9A2.5 2.5 0 013 20V4a2.5 2.5 0 012.5-2.5z" fill="#D6E4FF"/>
+<path d="M12 1.5V5a1.5 1.5 0 001.5 1.5H17z" fill="#2F6FED"/>
+<!-- 纸上的文本行：线宽 2，y = 10.5 / 14 / 17.5 -->
+<path d="M6.5 10.5h6M6.5 14h6M6.5 17.5h3.5" stroke="#B9C6D8" stroke-width="2" stroke-linecap="round"/>
 
-<!-- 文件夹（folder-*） -->
-<path d="M3.6 8.2A2.6 2.6 0 016.2 5.6h2.6l2 2.2h7A2.6 2.6 0 0120.4 10.4v6.4a2.6 2.6 0 01-2.6 2.6H6.2a2.6 2.6 0 01-2.6-2.6z"/>
+<!-- 文件夹 F：2..22 × 3.5..20，后层带标签页，前层盖住后层 -->
+<path d="M2 6a2.5 2.5 0 012.5-2.5h4.3l2 2.5h8.7A2.5 2.5 0 0122 8.5V17a3 3 0 01-3 3H5a3 3 0 01-3-3z" fill="#DC7F0A"/>
+<path d="M2 10.5A2.5 2.5 0 014.5 8h15a2.5 2.5 0 012.5 2.5V17a3 3 0 01-3 3H5a3 3 0 01-3-3z" fill="#F7A928"/>
 
-<!-- 窗口（window-*）: 3.4..20.6 x 4.6..19.4，标题条在 y=9.4 -->
-<rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.4" stroke="#26313D" stroke-width="2.2"/>
-<path d="M3.8 9.4h16.4" stroke="#26313D" stroke-width="1.9"/>
+<!-- 软盘 S：2.5..21.5 × 2..22 -->
+<path d="M2.5 5a3 3 0 013-3h11L21.5 7v12a3 3 0 01-3 3h-13a3 3 0 01-3-3z" fill="#2F6FED"/>
+<path d="M7 2h8.5v5.5A1.5 1.5 0 0114 9H8.5A1.5 1.5 0 017 7.5z" fill="#1B4BC4"/>
+<rect x="11" y="3" width="2.6" height="3.8" rx="0.8" fill="#D6E4FF"/>
+<rect x="6" y="12.5" width="12" height="9.5" rx="1.6" fill="#FFFFFF"/>
+<rect x="8" y="15.2" width="8" height="1.9" rx="0.95" fill="#2F6FED"/>
+<rect x="8" y="18.5" width="5" height="1.9" rx="0.95" fill="#B9C6D8"/>
 
-<!-- 功能区示意图（layout / ribbon-*）: 外框 + 标签条 + 面板块 -->
-<rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.4" stroke="#26313D" stroke-width="2.0"/>
-<path d="M3.8 8.9h16.4" stroke="#26313D" stroke-width="1.9"/>
+<!-- 徽标 B：圆心 17,17 半径 6.5；图形用 PAPER，线宽 2.2~2.4 -->
+<circle cx="17" cy="17" r="6.5" fill="#1FA75A"/>
+<path d="M14.2 17.2l2 2 3.6-4" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 
-<!-- 按钮条（toolbutton / popup 演示） -->
-<rect x="3.5" y="5.6" width="17" height="12.8" rx="2.6" stroke="#26313D" stroke-width="2.2"/>
+<!-- 窗口 W：2..22 × 3..21，标题条高 4.5 -->
+<rect x="2" y="3" width="20" height="18" rx="2.6" fill="#36414F"/>
+<rect x="3.5" y="7.5" width="17" height="12" rx="1.2" fill="#D6E4FF"/>
 
-<!-- 托盘（导入/导出） -->
-<path d="M4.6 13.4v4.8a1.8 1.8 0 001.8 1.8h11.2a1.8 1.8 0 001.8-1.8v-4.8" stroke="#26313D" stroke-width="2.2"/>
+<!-- 托盘 T：线宽 2.6 -->
+<path d="M2.5 12.5v5.5a3 3 0 003 3h13a3 3 0 003-3v-5.5" stroke="#36414F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+<!-- 按钮条 BB：2..22 × 5.5..18.5 -->
+<rect x="2" y="5.5" width="20" height="13" rx="3" fill="#D6E4FF"/>
 ```
 
-**折角（fold）**：纸张剪掉右上角后，用"斜边 + 折痕折线"表达，折角区域填 ACC；
-画廊卡片与模板都用同一手法（`M32 5 48 21H37a5 5 0 01-5-5z`，48 画布对应 `M31 3.5 42 14.5H34.5a3.5 3.5 0 01-3.5-3.5z`）。
+**齿轮**：独立图标用 8 齿、外径 10.5、齿根半径 8、孔径 3.3；作徽标时用 **6 齿**、外径 6.6、齿根半径 4.5、孔径 2.2
+（8 齿在 20px 下每齿只有 1.4px，会糊成星形）。一律用 `fill-rule="evenodd"` 挖孔，不要用白圆盖。
+
+**箭头**：线宽 2.6~3 的圆头线 + 实心三角箭头；箭头头部长 ≥ 4、宽 ≥ 4。
 
 ---
 
 ## 6. 语义规则
 
-### 6.1 强调色 = 动词
+### 6.1 动词色
 
-| 动作类型 | 强调画在哪 |
-|----------|-----------|
-| 新建 / 添加 | 加号 |
-| 删除 / 关闭 | ×（或用减号表示"移除"） |
-| 方向 | 箭头本体（含实心箭头头部） |
-| 状态 | 开=蓝色轨道/蓝色实底；关=墨色 + 斜杠；禁用=降透明度 |
-| 属性 | 属性条本身（对齐导引线、行距双箭头、涂条） |
+| 动作 | 颜色 | 画在哪 |
+|------|------|--------|
+| 新建 / 添加 / 插入 | GREEN | 徽标加号 |
+| 完成 / 通过 / 勾选 | GREEN | 徽标对勾、复选框勾 |
+| 删除 / 移除 / 关闭 | RED | 徽标 × 或减号 |
+| 打开 / 导出 / 方向 | BLUE | 箭头本体 |
+| 其它属性 | BLUE | 徽标、涂条、导引线 |
 
-### 6.2 近义图标的差别规则（评审重点）
+### 6.2 徽标语言
+
+对象 + 动作的图标一律是"主体 + 右下角徽标"：圆心 (17,17)、半径 6.5，颜色按 §6.1，图形用 PAPER。
+例外：齿轮、星这类本身就很"实"的图形可以直接当徽标（不套圆），但**必须压在主体右下角**，并保证与主体颜色不同。
+
+### 6.3 近义图标的差别规则（评审重点）
 
 | 图标组 | 差别方式 |
 |--------|----------|
-| `show-hide-button` / `min-mode-button` / `hide-ribbon` | 按钮条+眼睛（"那个按钮"）/ 标签条+下折角（收成标签）/ 功能区横条+上折角（整条升起） |
-| `layout-align-center` / `layout-align-right` / `layout` | 标签组居中 / 靠右 / 混合面板，均由同一"标签+面板"骨架拼装 |
-| `ribbon-loose-*` / `ribbon-compact-*` | 面板列**有缝**（松散）vs **无缝+挖空分隔**（紧凑）；行数由实底条带数直接读出 |
-| `text-color` / `highlight-color` | "A"+细底线（2.8）/ "A"+粗涂条（4.2） |
-| `bullet-list` / `numbered-list` | 圆点（项目符号）/ 方块（编号列） |
-| `text-only` / `icon-only` | 按钮内只有文本行 / 按钮内只有图标块 |
-| `state-checked` / `state-enabled` / `state-disabled` | 蓝色实底+挖空勾 / 空框 / 45% 透明框+减号 |
-| `enable` / `disable` | 开关轨道填蓝、滑块靠右 / 空轨道+斜杠 |
-| `visible-true` / `visible-false` | 眼睛+蓝瞳 / 眼睛+蓝斜杠 |
-| `undo` / `redo` / `customize-reset` | 弧线方向 + 箭头；`customize-reset` 额外带滑杆，避免与"刷新"混淆 |
-| `load-xml` / `save-xml` | 同一"`<>` + 托盘"骨架，箭头向下（导入）/ 向上（保存） |
-| `file-save` / `file-save-as` | 软盘（保存）/ 纸页+铅笔（另存为） |
-| `search` / `find` / `file-inspect` | 放大镜+蓝手柄 / 放大镜+文本行 / 放大镜+文档行 |
+| `file-open` / `folder-*` | 打开 = 琥珀文件夹**前挡板斜开 + 浅蓝纸露出**；folder-* = 合上的文件夹 + 徽标 |
+| `file-save` / `file-save-as` | 软盘 / 软盘 + 斜置铅笔 |
+| `file-export` / `load-xml` / `save-xml` | 托盘 + 蓝上箭头 / 托盘 + 蓝下箭头 + `<>` / 托盘 + 蓝上箭头 + `<>` |
+| `copy` / `paste` | 两页叠放（后页 MIST）/ 琥珀剪贴板 + 白纸 |
+| `undo` / `redo` / `customize-reset` | 同一支蓝色回旋箭头，方向相反；`customize-reset` 额外带滑杆 |
+| `show-hide-button` / `min-mode-button` / `hide-ribbon` | 按钮条 + 眼睛 / 标签条 + 向下折角 / 功能区横条 + 向上折角 |
+| `ribbon-loose-*` / `ribbon-compact-*` | 面板列**有缝**（松散）vs **无缝**（紧凑）；行数 = 每列的块数 |
+| `text-color` / `highlight-color` | "A" + 蓝色细底线 / "A" + 琥珀粗涂条 |
+| `bullet-list` / `numbered-list` | 圆点 / 方块（编号占位） |
+| `text-only` / `icon-only` | 按钮内只有文本行 / 按钮内只有一个图标块 |
+| `enable` / `disable` | 绿色开关、滑块靠右 / 灰色空轨道 + 红色斜杠 |
+| `visible-true` / `visible-false` | 眼睛 + 蓝瞳 / 眼睛 + 红斜杠 |
+| `state-checked` / `state-enabled` / `state-disabled` | 蓝底白勾 / 空框 / 灰框 + 减号 |
+| `search` / `find` / `file-inspect` | 放大镜 / 放大镜 + 文本行 / 纸 + 放大镜徽标 |
 
-### 6.3 什么时候才允许用字母
+### 6.4 什么时候才允许用字母
 
-只有**真正的字形命令**才用字母：`bold`(B)、`italic`(I)、`underline`(U+"_")、`strikethrough`(S)、
-`text-color`/`highlight-color`(A)、`font-grow`/`font-shrink`(A+箭头)。其余一律用图形隐喻——
-这正是 v1 里 `theme-auto`、`metrics`、`app-btn-expand` 之类"看着像字母又不认识"的教训。
+只有**真正的字形命令**才用字母：`bold`(B)、`italic`(I)、`underline`(U)、`strikethrough`(S)、
+`text-color`/`highlight-color`(A)、`font-grow`/`font-shrink`(A + 箭头)、`use-qss`({})、`load-xml`/`save-xml`(<>)。
+字形一律用**实底路径**（不是细线字体），笔画粗细 ≥ 3 单位。其余一律用图形隐喻。
 
 ---
 
 ## 7. 全部图标语义索引
 
-> 列含义：文件 = `icon/src/<name>.svg`；含义 = 该按钮在示例里的作用；造型 = 骨架 + 强调。
+> 列含义：文件 = `icon/src/<name>.svg`；含义 = 该按钮在示例里的作用；造型 = 主体 + 动作。
 > 所有名字与 `AppIcons::icon("<name>")` 的调用一致，**改名会直接让图标消失**。
 
 ### 7.1 通用工具
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `search` | 搜索 | 放大镜骨架 + 蓝色手柄 |
-| `settings` | 设置 | 实底齿轮（挖空内圈）+ 蓝色轴心 |
-| `help` | 帮助 | 圆环 + 墨色 "?" + 蓝点 |
-| `info` | 信息 | 蓝色实心圆盘 + 挖空 "i" |
-| `check` | 对勾 | 蓝色粗对勾 |
-| `close` | 关闭 | 墨色 ×（无强调色） |
-| `chevron-down` / `chevron-right` | 展开 / 进入 | 墨色圆头折角（无强调色） |
-| `more-horizontal` | 更多 | 三个墨色圆点（无强调色） |
+| `search` | 搜索 | 蓝环放大镜 + 墨色手柄 |
+| `settings` | 设置 | 墨色大齿轮 + 蓝色轴心 |
+| `help` | 帮助 | 蓝色圆盘 + 白色 "?" |
+| `info` | 信息 | 蓝色圆盘 + 白色 "i" |
+| `check` | 对勾 | 绿色粗对勾 |
+| `close` | 关闭 | 墨色 × |
+| `chevron-down` / `chevron-right` | 展开 / 进入 | 墨色粗折角 |
+| `more-horizontal` | 更多 | 三个墨色圆点 |
 | `language` | 语言 / 中文 | 地球 + 蓝色子午线 |
-| `palette` | 配色 / 30 套主题 | 蓝色调色板剪影 + 挖空颜料孔 |
-| `accent-color` | 强调色 | 实心蓝色颜料滴 |
+| `palette` | 配色 / 30 套主题 | 调色板剪影 + 多色颜料孔 |
+| `accent-color` | 强调色 | 蓝色颜料滴 |
 | `login` | 登录 | 门框 + 蓝色进入箭头 |
-| `app-logo` | 应用标志 | 蓝色圆角方块 + 三条墨色缎带线 |
-| `app-btn-expand` | 展开应用按钮 | 按钮方块 + 蓝色右箭头 |
+| `app-logo` | 应用标志 | 蓝色圆角方块 + 白色缎带 |
+| `app-btn-expand` | 展开应用按钮 | 应用按钮块 + 蓝色右箭头 |
 | `test-item` | 普通按钮（弹出模式样例） | 按钮条 + 两行文本 |
-| `menu-popup` | 菜单按钮（QToolButton MenuButtonPopup） | 按钮条 + 分隔线 + 蓝色下三角 |
-| `delayed-popup` | 延迟弹出（DelayedPopup） | 时钟 + 蓝色指针 |
-| `instant-popup` | 立即弹出（InstantPopup） | 蓝色闪电 |
+| `menu-popup` | 菜单按钮（MenuButtonPopup） | 按钮条 + 分隔线 + 蓝色下三角 |
+| `delayed-popup` | 延迟弹出（DelayedPopup） | 琥珀时钟 + 墨色指针 |
+| `instant-popup` | 立即弹出（InstantPopup） | 琥珀闪电 |
 
 ### 7.2 文件与后台
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `file-new` | 新建 | 纸张 + 蓝色加号 |
-| `file-open` | 打开 | 文件夹骨架 + 蓝色文档 + 墨色前挡板 |
-| `file-save` | 保存 | 软盘 + 蓝色标签区 |
-| `file-save-as` | 另存为 | 纸张 + 蓝色铅笔 |
-| `file-print` | 打印 | 打印机 + 蓝色出纸 |
+| `file-new` | 新建 | 浅蓝纸 + 绿色加号徽标 |
+| `file-open` | 打开 | 斜开的琥珀文件夹 + 露出的浅蓝纸 |
+| `file-save` | 保存 | 蓝色软盘 |
+| `file-save-as` | 另存为 | 蓝色软盘 + 琥珀铅笔 |
+| `file-print` | 打印 | 石板色打印机 + 白纸 |
 | `file-export` | 导出 | 托盘 + 蓝色向上箭头 |
-| `file-close` | 关闭文件 | 纸张 + 蓝色 × |
+| `file-close` | 关闭文件 | 浅蓝纸 + 红色 × 徽标 |
 | `file-home` | 主页 | 房子 + 蓝色门 |
-| `file-account` | 关于 / 账户 | 人像 + 蓝色头像点 |
-| `file-inspect` | 检查文档 | 放大镜 + 蓝色文本行 |
-| `file-protect` | 保护 | 盾牌 + 蓝色对勾 |
-| `file-share` | 共享 | 三节点网络 + 蓝色节点 |
+| `file-account` | 关于 / 账户 | 人像剪影 |
+| `file-inspect` | 检查文档 | 浅蓝纸 + 放大镜徽标 |
+| `file-protect` | 保护 | 蓝色盾牌 + 白色对勾 |
+| `file-share` | 共享 | 三节点网络 |
 | `load-xml` | 载入 XML | `<>` + 托盘 + 蓝色向下箭头 |
 | `save-xml` | 保存 XML | `<>` + 托盘 + 蓝色向上箭头 |
-| `use-qss` | 载入样式表 | 花括号 + 蓝色圆点 |
-| `presentation-file` | 演示文稿 | 纸张 + 蓝色播放三角 |
-| `template-blank` | 空白文档模板 | 48×64 纸张 + 蓝色折角 |
-| `template-letter` | 信函模板 | 纸张 + 蓝色折角 + 信头/正文 + 蓝色签名线 |
-| `template-invoice` | 发票模板 | 纸张 + 蓝色折角 + 蓝色表头 + 表格线 + 蓝色合计 |
-| `template-report` | 报告模板 | 纸张 + 蓝色折角 + 蓝色柱状图 |
+| `use-qss` | 载入样式表 | 蓝色花括号块 |
+| `presentation-file` | 演示文稿 | 浅蓝纸 + 琥珀播放三角 |
+| `template-blank` | 空白文档模板 | 48×64 浅蓝纸 + 蓝色折角 |
+| `template-letter` | 信函模板 | 纸张 + 信头/正文 + 蓝色签名线 |
+| `template-invoice` | 发票模板 | 纸张 + 蓝色表头 + 表格 + 琥珀合计 |
+| `template-report` | 报告模板 | 纸张 + 多色柱状图 |
 
 ### 7.3 文件夹与窗口
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `folder-checkmark` | 可勾选文件夹 | 文件夹 + 蓝色勾 |
-| `folder-cog` | 文件夹设置 | 文件夹 + 蓝色齿轮（缩放自 `settings` 同一路径） |
-| `folder-star` | 收藏文件夹 | 文件夹 + 蓝色星 |
-| `folder-stats` | 统计文件夹 | 文件夹 + 蓝色柱状图 |
-| `folder-table` | 表格文件夹 | 文件夹 + 蓝色表格 |
-| `window-new` | 新建窗口 | 窗口 + 蓝色加号 |
+| `folder-checkmark` | 可勾选文件夹 | 琥珀文件夹 + 绿色对勾徽标 |
+| `folder-cog` | 文件夹设置 | 琥珀文件夹 + 蓝色齿轮 |
+| `folder-star` | 收藏文件夹 | 琥珀文件夹 + 蓝色圆形白星徽标 |
+| `folder-stats` | 统计文件夹 | 琥珀文件夹 + 柱状图徽标 |
+| `folder-table` | 表格文件夹 | 琥珀文件夹 + 表格徽标 |
+| `window-new` | 新建窗口 | 窗口 + 绿色加号徽标 |
 | `window-tabbed` | 标签页视图 | 窗口 + 蓝色标签页 |
-| `window-cascade` | 层叠窗口 | 两个错位窗口 + 蓝色标题条 |
-| `window-tile` | 平铺窗口 | 窗口四格 + 蓝色格 |
-| `window-close-all` | 关闭全部 | 两个窗口 + 蓝色 × |
-| `window-frame` | 普通按钮（带系统标题栏） | 窗口 + 标题栏三按钮（蓝/墨） |
+| `window-cascade` | 层叠窗口 | 两个错位窗口 |
+| `window-tile` | 平铺窗口 | 窗口四格 |
+| `window-close-all` | 关闭全部 | 两个窗口 + 红色 × 徽标 |
+| `window-frame` | 普通按钮（带系统标题栏） | 窗口 + 标题栏三按钮 |
 
 ### 7.4 Ribbon 结构
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `layout` | 功能区布局总览 | 三标签 + 一大两小面板，其中一块蓝 |
-| `ribbon-loose-1row` / `ribbon-loose-2row` / `ribbon-loose-3row` | 松散 1/2/3 行 | 外框+标签条 + **分离**面板列（行数=条带数），左列蓝 |
-| `ribbon-compact-1row` / `ribbon-compact-2row` / `ribbon-compact-3row` | 紧凑 1/2/3 行 | 同上，但面板**连续**、用挖空缝分隔，左列蓝 |
+| `layout` | 功能区布局总览 | 三标签 + 一大两小面板 |
+| `ribbon-loose-1row` / `-2row` / `-3row` | 松散 1/2/3 行 | 外框 + 标签条 + **分离**面板列（每列 1/2/3 块） |
+| `ribbon-compact-1row` / `-2row` / `-3row` | 紧凑 1/2/3 行 | 同上，面板列**无缝** |
 | `layout-align-center` | 标签居中 | 标签组居中 + 蓝色活动标签 |
 | `layout-align-right` | 标签靠右 | 标签组靠右 + 蓝色活动标签 |
-| `show-hide-button` | 最小化模式按钮（显示/隐藏功能区） | 按钮条 + 蓝色眼睛 |
+| `show-hide-button` | 最小化模式按钮 | 按钮条 + 眼睛 |
 | `min-mode-button` | 最小化模式 | 标签条 + 蓝色下折角 |
 | `hide-ribbon` | 隐藏功能区 | 功能区横条 + 蓝色上折角 |
 | `title-icon` | 标题栏图标 | 标题栏 + 蓝色图标块 |
-| `panel-title` | 面板标题栏 | 面板 + 蓝色底栏（示例的面板标题在底部） |
+| `panel-title` | 面板标题栏 | 面板 + 蓝色底栏 |
 | `panel-spacing` | 面板间距 | 两面板 + 蓝色双向箭头 |
-| `button-group` | 按钮组 | 三连按钮 + 中间蓝 |
-| `insert-panel` | 在 0 号位插入面板 | 面板 + 蓝色加号 |
-| `delete-panel` | 删除面板 | 面板 + 蓝色 × |
-| `remove` | 移除面板 | 面板 + 蓝色减号 |
-| `remove-page` | 移除类别页 | 标签页骨架 + 蓝色 × |
+| `button-group` | 按钮组 | 三连按钮 |
+| `insert-panel` | 在 0 号位插入面板 | 面板 + 绿色加号徽标 |
+| `delete-panel` | 删除面板 | 面板 + 红色 × 徽标 |
+| `remove` | 移除面板 | 面板 + 红色减号徽标 |
+| `remove-page` | 移除类别页 | 标签页 + 红色 × 徽标 |
 | `metrics` | 布局检查器 | 标尺 + 蓝色量测箭头 |
-| `compression` | 面板压缩 | 三个按钮块 → 箭头 → 蓝色单按钮 |
+| `compression` | 面板压缩 | 三个按钮块 → 箭头 → 单按钮 |
 | `customize` | 自定义功能区（对话框） | 三条滑杆 + 蓝色滑块 |
-| `customize-reset` | 应用自定义（Customize and Apply） | 滑杆 + 蓝色循环箭头 |
+| `customize-reset` | 应用自定义 | 滑杆 + 蓝色循环箭头 |
 | `rtl` | 从右到左布局 | 右对齐文本行 + 蓝色左向箭头 |
 
 ### 7.5 主题
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `theme-light` | 浅色 | 太阳（八芒）+ 蓝色核心 |
-| `theme-dark` | 深色 | 新月实底 + 蓝色星 |
-| `theme-auto` | 跟随系统 | 圆盘左半填蓝（明/暗各半） |
+| `theme-light` | 浅色 | 琥珀太阳（八芒） |
+| `theme-dark` | 深色 | 琥珀新月 + 星 |
+| `theme-auto` | 跟随系统 | 半明半暗圆盘 |
 
 ### 7.6 排版与段落
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `bold` / `italic` / `underline` / `strikethrough` | 粗体/斜体/下划线/删除线 | 字形（U、S 的线用蓝色） |
-| `text-color` | 文字颜色 | A + 蓝色细底线 |
-| `highlight-color` | 高亮颜色 | A + 蓝色粗涂条 |
-| `font-grow` / `font-shrink` | 增大/减小字号 | A + 蓝色上/下箭头 |
-| `align-left` / `align-center` / `align-right` / `align-justify` | 左/中/右/两端对齐 | 蓝色对齐导引条 + 墨色文本行（长度差异表达对齐方式） |
+| `bold` / `italic` / `underline` / `strikethrough` | 粗体/斜体/下划线/删除线 | 实底字形（U 的下划线、S 的删除线用蓝色） |
+| `text-color` | 文字颜色 | "A" + 蓝色底线 |
+| `highlight-color` | 高亮颜色 | "A" + 琥珀粗涂条 |
+| `font-grow` / `font-shrink` | 增大/减小字号 | "A" + 蓝上/下箭头 |
+| `align-left` / `-center` / `-right` / `-justify` | 左/中/右/两端对齐 | 蓝色导引条 + 墨色文本行 |
 | `indent-increase` / `indent-decrease` | 增加/减少缩进 | 蓝色右/左箭头 + 文本行 |
 | `bullet-list` | 项目符号 | 蓝色圆点 + 文本行 |
-| `numbered-list` | 编号列表 | 蓝色方块（编号占位）+ 文本行 |
+| `numbered-list` | 编号列表 | 蓝色方块 + 文本行 |
 | `line-spacing` | 行距 | 蓝色双向竖箭头 + 文本行 |
-| `word-wrap` | 自动换行 | 文本行 + 蓝色折返箭头（换到下一行） |
-| `long-text` | 超长文本按钮（带菜单/换行） | 按钮 + 文本行 + 蓝色省略号 |
+| `word-wrap` | 自动换行 | 文本行 + 蓝色折返箭头 |
+| `long-text` | 超长文本按钮 | 按钮 + 文本行 + 蓝色省略号 |
 | `set-text` | 运行时改文本 | 按钮 + 蓝色 I 型光标 |
-| `text-only` | 只显示文本 | 按钮 + 两行蓝色文本 |
+| `text-only` | 只显示文本 | 按钮 + 蓝色文本行 |
 | `icon-only` | 只显示图标 | 按钮 + 蓝色图标块 |
-| `icon-size` | 图标尺寸 | 大墨色方块 + 蓝色小方块 |
+| `icon-size` | 图标尺寸 | 大方块 + 蓝色小方块 |
 
 ### 7.7 剪贴板与编辑
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `copy` | 复制 | 两页纸张，前页蓝色实底 |
-| `paste` | 粘贴 | 剪贴板 + 蓝色纸张 |
-| `cut` | 剪切 | 剪刀（蓝色刀刃 + 墨色指环） |
-| `undo` / `redo` | 撤销/重做 | 墨色回旋弧 + 蓝色箭头 |
-| `find` | 查找 | 放大镜 + 文本行 + 蓝色手柄 |
-| `replace` | 替换 | 上下两条交换箭头（下条蓝） |
-| `format-painter` | 格式刷 | 画笔（墨色笔身 + 蓝色笔尖） |
+| `copy` | 复制 | 两页叠放（后页 MIST，前页 SKY + 蓝行） |
+| `paste` | 粘贴 | 琥珀剪贴板 + 白纸 + 蓝行 |
+| `cut` | 剪切 | 剪刀（石板色刃 + 蓝色指环） |
+| `undo` / `redo` | 撤销/重做 | 蓝色回旋箭头 |
+| `find` | 查找 | 放大镜 + 文本行 |
+| `replace` | 替换 | 上下两条交换箭头 |
+| `format-painter` | 格式刷 | 滚筒刷（蓝色滚筒 + 墨色手柄） |
 
 ### 7.8 上下文与状态
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `context-banner` | 上下文选项卡（Context 1/2） | 标签条 + 蓝色上下文标签 + 面板 |
-| `context-show` | 显示上下文类别 | 蓝色标签 + 眼睛 |
-| `context-delete` | 删除上下文类别 | 标签条 + 面板 + × |
-| `enable` | 启用（命令） | 开关轨道填蓝、滑块靠右 |
-| `disable` | 禁用（命令） | 空轨道 + 蓝色斜杠 |
-| `visible-true` / `visible-false` | 显示面板 / 隐藏动作 | 眼睛 + 蓝瞳 / 眼睛 + 蓝斜杠 |
-| `state-checked` | 已勾选状态 | 蓝色实底复选框 + 挖空对勾 |
-| `state-enabled` | 可用（未勾选） | 空复选框（无强调色） |
-| `state-disabled` | 不可用 | 45% 透明度复选框 + 减号（无强调色） |
-| `unlock` | 解锁 | 开锁 + 蓝色锁孔 |
+| `context-banner` | 上下文选项卡 | 标签条 + 琥珀上下文标签 + 面板 |
+| `context-show` | 显示上下文类别 | 琥珀标签 + 眼睛 |
+| `context-delete` | 删除上下文类别 | 标签条 + 面板 + 红色 × |
+| `enable` | 启用（命令） | 绿色开关、滑块靠右 |
+| `disable` | 禁用（命令） | 灰色空轨道 + 红色斜杠 |
+| `visible-true` / `visible-false` | 显示面板 / 隐藏动作 | 眼睛 + 蓝瞳 / 眼睛 + 红斜杠 |
+| `state-checked` | 已勾选状态 | 蓝底复选框 + 白勾 |
+| `state-enabled` | 可用（未勾选） | 空复选框 |
+| `state-disabled` | 不可用 | 灰框 + 减号 |
+| `unlock` | 解锁 | 琥珀锁体 + 打开的锁梁 |
 
 ### 7.9 控件与图库
 
 | 文件 | 含义 | 造型 |
 |------|------|------|
-| `widget-calendar` | 日历控件 | 日历 + 蓝色表头 |
-| `widget-check` | 复选框控件 | 复选框 + 蓝色勾 |
-| `widget-combo` | 下拉框控件 | 下拉框 + 蓝色箭头 + 列表 |
-| `widget-grid` | 网格控件 | 3×3 网格，中间蓝 |
+| `widget-calendar` | 日历控件 | 日历 + 红色表头 |
+| `widget-check` | 复选框控件 | 复选框 + 绿色勾 |
+| `widget-combo` | 下拉框控件 | 下拉框 + 蓝色箭头 |
+| `widget-grid` | 网格控件 | 3×3 网格 |
 | `widget-slider` | 滑杆控件 | 轨道 + 蓝色大滑块 |
 | `widget-text` | 文本框控件 | 输入框 + 蓝色光标 |
-| `gallery` | 图库（缩略图网格） | 图库卡片 + 三块缩略图（一块蓝） |
-| `gallery-add` | 图库的"添加项" | 图库卡片 + 蓝色加号 |
+| `gallery` | 图库（缩略图网格） | 卡片 + 三块彩色缩略图 |
+| `gallery-add` | 图库的"添加项" | 卡片 + 绿色加号 |
 
 ### 7.10 画廊卡片（64×64，`icon/gallery/src`）
 
-统一为"纸张卡片 + 蓝色折角 + 类型图形"：`tile-audio`（音符）、`tile-cloud`（云）、
-`tile-code`（`</>`）、`tile-docx`（W）、`tile-folder`（文件夹）、`tile-image`（山与太阳）、
+统一为"浅蓝卡片 + 蓝色折角 + 类型图形"：`tile-audio`（音符）、`tile-cloud`（云）、
+`tile-code`（`</>`）、`tile-docx`（W）、`tile-folder`（琥珀文件夹）、`tile-image`（山与太阳）、
 `tile-pdf`（PDF 字标）、`tile-pptx`（柱状图）、`tile-txt`（文本行）、`tile-video`（播放）、
-`tile-xlsx`（表格 + 蓝色单元格）、`tile-zip`（拉链 + 蓝色拉头）。
+`tile-xlsx`（表格 + 绿色单元格）、`tile-zip`（拉链）。
 
 ---
 
 ## 8. 提交前自检清单
 
-- [ ] 该图标有一个、且只有一个蓝色元素，位置就是"动作"。
-- [ ] 20px 下（Ribbon 小按钮）能认出家族、也能认出动作。
-- [ ] 描边 ≥ 1.8；没有 `< 1.6` 的"发丝线"。
-- [ ] 没有白色填充；镂空一律 `fill-rule="evenodd"`。
-- [ ] `viewBox` 与所在目录约定一致（24 / 64 / 48×64），根元素 `fill="none"`。
+- [ ] 20px 下（Ribbon 小按钮）能认出对象、也能认出动作；16px 下不糊成一团。
+- [ ] 主体是实底块面，没有细线勾的轮廓；所有线宽 ≥ 2。
+- [ ] 图形撑满可视区（lint 报告的 bbox 长边 ≥ 17、短边 ≥ 8），且没有贴到画布边。
+- [ ] 颜色全部是 §4 的令牌（lint 会报错），一个图标 ≤ 4 色 + PAPER 挖空。
+- [ ] 动词色用对：加号/对勾 GREEN，×/减号 RED，其余 BLUE。
+- [ ] 徽标在右下角 (17,17) r6.5；同类图标主体位置一致。
+- [ ] `viewBox` 与所在目录约定一致（24 / 64 / 48×64），根元素 `fill="none"`，没有 `width`/`height`。
 - [ ] 名字没有改（改名等于删除图标），且 `icon/src` 里有对应源文件。
-- [ ] `python tools/gen_example_icons.py && python tools/gen_example_icons.py --check` 通过。
-- [ ] 深色模式看一遍：实底块与挖空处不能出现"脏边"或与背景同色。
+- [ ] `python tools/lint_example_icons.py` 无 error；`python tools/preview_example_icons.py --names … --zoom 4` 看过 20px 放大效果。
+- [ ] 深色模式看一遍：大块中性色用 SLATE 而不是 INK；PAPER 没有铺成大面积。
 
 ## 9. 生成与预览
 
 ```powershell
 # 1. 只改 icon/*/src，然后重生成浅色/深色与 resouce.qrc
 python tools/gen_example_icons.py
+python tools/gen_example_icons.py --check
 
-# 2. 接触表（仓库内的小工具，需先 CMake 构建 build/icon-preview）
-build\icon-preview\Release\iconpreview.exe --dir example\MainWindowExample\icon\light `
-    --out .shots\icons-light.png --sizes 16,20,24,32,48
-build\icon-preview\Release\iconpreview.exe --dir example\MainWindowExample\icon\dark `
-    --out .shots\icons-dark.png --dark --sizes 16,20,24,32,48
+# 2. 规则检查（需要 PySide6 或 PyQt6）
+python tools/lint_example_icons.py
+python tools/lint_example_icons.py --gallery
 
-# 3. 真正在界面里看：示例可以离屏截图
+# 3. 接触表：直接从设计源渲染，浅色/深色各一张；--zoom 4 把 20px 实际像素放大 4 倍
+python tools/preview_example_icons.py --out .shots/icons --mode both
+python tools/preview_example_icons.py --names file-new,file-open --mode both --zoom 4
+
+# 4. 真正在界面里看：示例可以离屏截图
 build\...\MainWindowExample.exe --capture-shot shot.png --capture-shot-theme 103 --capture-shot-tab 1
 ```
 
@@ -364,4 +416,5 @@ build\...\MainWindowExample.exe --capture-shot shot.png --capture-shot-theme 103
 | 版本 | 内容 |
 |------|------|
 | v1 | 1.75px 线稿 + 装饰性蓝点；`show-hide-button` 等若干图标语义不明 |
-| v2（本版） | 2.2px 骨架 + 实底强调；统一六套骨架（纸张/文件夹/窗口/面板/按钮条/托盘）；重定 20 余个抽象图标的语义；画廊卡片与模板统一折角；全部 128 + 12 + 4 个文件重画 |
+| v2 | 2.2px 骨架 + 实底强调；统一六套骨架；重定 20 余个抽象图标的语义 |
+| v3（本版） | 线稿改为**实底块面**；可视区 3…21 扩到 1.5…22.5；令牌从 4 个扩到 11 个（纸/文件夹/软盘/动词各有颜色）；引入右下角徽标语言；新增 `tools/lint_example_icons.py` 与 `tools/preview_example_icons.py` |

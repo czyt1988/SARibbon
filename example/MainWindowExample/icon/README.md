@@ -3,8 +3,8 @@
 One design source per icon, two generated colour variants. The demo ships a single icon language
 and switches between a light and a dark copy of it when the ribbon theme changes.
 
-**The design rules live in [DESIGN.md](DESIGN.md)** — grid, stroke weights, colour roles, the shared
-silhouettes and the per-icon semantic index. Read it before drawing or changing an icon.
+**The design rules live in [DESIGN.md](DESIGN.md)** — grid, colour roles, the shared silhouettes
+and the per-icon semantic index. Read it before drawing or changing an icon.
 
 ```
 icon/
@@ -24,39 +24,41 @@ for the active mode and caches the result, so call sites never contain a resourc
 
 ## Authoring a new icon
 
-1. Copy the geometry conventions below and write `icon/src/<name>.svg`.
-2. Regenerate and look at the result:
+1. Read DESIGN.md, copy a shared skeleton from §5 and write `icon/src/<name>.svg`.
+2. Check it and look at it:
+
+```powershell
+python tools/lint_example_icons.py --names my-icon
+python tools/preview_example_icons.py --names my-icon --out .shots/my-icon --mode both --zoom 4
+```
+
+3. Regenerate the variants and use it from the ribbon: `createAction(tr("Save"), "file-save")`
+   (a name, not a path).
 
 ```powershell
 python tools/gen_example_icons.py
-build\icon-preview\Release\iconpreview.exe --dir example\MainWindowExample\icon\light --out .shots\preview\icons-light.png --sizes 16,24,32,48
-build\icon-preview\Release\iconpreview.exe --dir example\MainWindowExample\icon\dark  --out .shots\preview\icons-dark.png  --dark --sizes 16,24,32,48
+python tools/gen_example_icons.py --check
 ```
 
-3. Use it from the ribbon: `createAction(tr("Save"), "file-save")` (a name, not a path).
-
-`build/icon-preview` is a tiny Qt Svg contact-sheet renderer; it is created by
-`tools/gen_example_icons.py`'s repository siblings only for development, so build it once with
-CMake if it is missing (see the comment at the top of `build/icon-preview/main.cpp`).
+`tools/lint_example_icons.py` and `tools/preview_example_icons.py` need PySide6 or PyQt6; the preview
+renders with Qt's own `QSvgRenderer`, so the sheet shows exactly what the ribbon paints.
 
 ## Geometry
 
 | Property | Value |
 |----------|-------|
-| Canvas | `viewBox="0 0 24 24"`, `fill="none"` on the root `<svg>` |
-| Live area | `3 … 21` |
-| Outline stroke | `2.2` |
-| Glyph stroke (letters, arrows, check marks) | `2.4` |
-| Caps / joins | `stroke-linecap="round"`, `stroke-linejoin="round"` |
-| Grid | coordinates on the `0.5` grid, ≥ 3 px between parallel strokes |
-| Corner radius | containers `2.0 … 2.6`, small blocks `0.8 … 1.2`, pills `3.4 … 3.6` |
-| Filled areas | structural mass is encouraged (window title bar, panel blocks, toggle track); the accent fill is solid |
-| Detail budget | ≤ 6 elements; a detail that disappears at 20 px does not belong on the canvas |
-| Gallery tiles | `viewBox="0 0 64 64"`, stroke `2.6 … 3.2` |
-| Templates | `viewBox="0 0 48 64"`, stroke `2.4` |
+| Canvas | `viewBox="0 0 24 24"`, `fill="none"` on the root `<svg>`, no `width`/`height` |
+| Live area | `1.5 … 22.5`; a badge may reach `23.5` |
+| Smallest solid block | 2 x 2 units |
+| Stroke | `>= 2.0` (text lines, arrows, check marks), round caps and joins |
+| Corner radius | bodies `2 … 3`, detail blocks `0.8 … 1.4`, badge circle `6.5` |
+| Grid | coordinates on the `0.5` grid, line centre spacing >= 3.5 |
+| Detail budget | <= 9 primitives; a detail that disappears at 20 px does not belong on the canvas |
+| Gallery tiles | `viewBox="0 0 64 64"`, smallest feature 5 |
+| Templates | `viewBox="0 0 48 64"`, smallest feature 4 |
 
-The target size is the ribbon: small buttons draw icons at 20 px, large buttons at 32 px. Check a new
-icon at 20 px first — it has to be recognisable there, and it has to survive 16 px for menus.
+The target size is the ribbon: small buttons draw icons at 20 px, large buttons at 32 px, menus and
+the quick access bar at 16 px. Check a new icon at 20 px first.
 
 ## Colour tokens
 
@@ -64,25 +66,28 @@ The generator replaces these exact colour strings; that is the whole theming mec
 
 | Token | Meaning | Light | Dark |
 |-------|---------|-------|------|
-| `#26313D` | INK — primary glyph | `#26313D` | `#E4EAF2` |
-| `#2F6FEB` | ACC — accent detail, about one per icon | `#2F6FEB` | `#6AA6FF` |
-| `#F59E0B` | ACC2 — secondary accent (star / warning) | `#D97706` | `#FBBF24` |
-| `#FFFFFF` | ONACC — ink sitting on top of an ACC fill | `#FFFFFF` | `#10161F` |
-
-`#FFFFFF` is reserved for ONACC. In this set it is not used at all: a knockout is a transparent hole
-(`fill-rule="evenodd"`), never a white shape, so the icon works on any surface. "Off" states
-(`close`, `state-enabled`, `state-disabled`) carry no accent colour on purpose — no action, no blue.
+| `#1F2A37` | INK — glyphs, outlines, dark details | `#1F2A37` | `#E7EDF6` |
+| `#36414F` | SLATE — large neutral masses | `#36414F` | `#8EA0BA` |
+| `#FFFFFF` | PAPER — knockouts on a fill, small labels | `#FFFFFF` | `#E9EEF6` |
+| `#B9C6D8` | MIST — neutral secondary fill | `#B9C6D8` | `#8FA3C2` |
+| `#D6E4FF` | SKY — page / card tint | `#D6E4FF` | `#3F5B8C` |
+| `#2F6FED` | BLUE — primary accent | `#2F6FED` | `#4C8DF6` |
+| `#1B4BC4` | NAVY — blue shade | `#1B4BC4` | `#2B58C9` |
+| `#F7A928` | AMBER — folders, highlights, stars | `#F7A928` | `#FBBF24` |
+| `#DC7F0A` | AMBERD — amber shade | `#DC7F0A` | `#C77D12` |
+| `#1FA75A` | GREEN — add / ok | `#1FA75A` | `#1FA75A` |
+| `#E5484D` | RED — remove / close | `#E5484D` | `#EF4444` |
 
 ## Style reference
 
 Copy the hand from these sources, they define the family:
 
-`align-left.svg`, `file-save.svg`, `file-open.svg`, `folder-star.svg`, `window-tabbed.svg`,
-`settings.svg`, `state-checked.svg`, `theme-dark.svg`, `show-hide-button.svg`, `ribbon-loose-3row.svg`,
-`widget-slider.svg`, `app-logo.svg`.
+`file-new.svg`, `file-open.svg`, `file-save.svg`, `file-save-as.svg`, `file-print.svg`,
+`folder-checkmark.svg`, `folder-cog.svg`, `folder-star.svg`, `copy.svg`, `paste.svg`, `cut.svg`,
+`search.svg`.
 
-Flat, geometric, slightly rounded — a desktop toolbar icon set, not clip art. The object is drawn in
-ink, the single accent states what the command does. The `file-*` icons share one page silhouette and
-one floppy; the `folder-*` icons share one folder silhouette; the `window-*` icons share one window
-frame; the six `ribbon-*-*row` icons are layout diagrams made of solid panel blocks so the row count
-is readable at a glance.
+Flat, solid, colourful — a desktop toolbar icon set, not clip art. The object is a filled shape in
+its own colour, the action is a badge or an arrow in the verb colour. The `file-*` icons share one
+page silhouette and one floppy; the `folder-*` icons share one folder silhouette; the `window-*`
+icons share one window frame; the six `ribbon-*-*row` icons are layout diagrams made of solid panel
+blocks so the row count is readable at a glance.

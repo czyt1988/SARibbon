@@ -1,4 +1,4 @@
-﻿#include "SARibbonUtil.h"
+#include "SARibbonUtil.h"
 #include "SARibbonThemePalette.h"
 #include "SARibbonThemeData.h"
 #include <QFile>
@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QApplication>
 #include <QScreen>
+#include <QPainter>
 #include <QGuiApplication>
 #include <QStyleHints>
 #include <QSettings>
@@ -202,8 +203,18 @@ QPixmap iconToPixmap(const QIcon& icon, const QSize& size, qreal devicePixelRati
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     return icon.pixmap(size, devicePixelRatio, mode, state);
 #else
-    Q_UNUSED(devicePixelRatio);
-    return icon.pixmap(size, mode, state);
+    // Qt5 没有带 dpr 的 QIcon::pixmap()：QSvgIconEngine::pixmap() 会按逻辑尺寸光栅化，控件再把它按 dpr 放大，
+    // 缩放点上的图标就发虚、带锯齿。改在带 dpr 的 pixmap 上用 QIcon::paint() 画：Qt5 的
+    // QSvgIconEngine::paint() 会读取 painter device 的 devicePixelRatioF()，按真实像素尺寸重新光栅化矢量图标。
+    const qreal ratio = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
+    QPixmap pixmap(qMax(1, qRound(size.width() * ratio)), qMax(1, qRound(size.height() * ratio)));
+    pixmap.setDevicePixelRatio(ratio);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    icon.paint(&painter, QRect(QPoint(0, 0), size), Qt::AlignCenter, mode, state);
+    return pixmap;
 #endif
 }
 
