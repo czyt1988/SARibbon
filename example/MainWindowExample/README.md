@@ -100,15 +100,19 @@ window is shown and no desktop is required (`WA_DontShowOnScreen` + `QWidget::gr
 # All tabs in light and dark, into docs/assets/screenshot
 .\scripts\capture-screens.ps1
 
+# The six per-theme ribbon strips linked by the READMEs and the theme guide
+.\scripts\capture-theme-strips.ps1
+
 # One window on a specific theme, tab and size
 .\build\bin\Release\MainWindowExample.exe --capture-shot out.png --capture-shot-theme 103 --capture-shot-tab 1 --capture-shot-size 1720x940
 ```
 
 `--capture-shot-theme` takes a `SARibbonTheme` value, `--capture-shot-tab` a ribbon category index,
-`--capture-shot-context` also shows the contextual tabs, and `--capture-shot-backstage` opens the
-application button backstage (the slide-in animation is awaited before the grab).
+`--capture-shot-context` also shows the contextual tabs, `--capture-shot-backstage` opens the
+application button backstage (the slide-in animation is awaited before the grab), and
+`--capture-shot-ribbon` grabs only the ribbon strip (title row, tabs and panels).
 
-Both capture scripts verify every shot (exit code plus a fresh, non-empty PNG) and refuse to run
+The capture scripts verify every shot (exit code plus a fresh, non-empty PNG) and refuse to run
 when the executable predates the example/icon sources, so a failed capture can no longer leave the
 previous screenshots in place. If the build tree carries a Windows low-integrity label, the
 executables may only write inside that tree; the scripts then capture from a copy staged in

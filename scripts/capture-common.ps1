@@ -3,9 +3,9 @@
     Shared helpers for the screenshot capture scripts.
 
 .DESCRIPTION
-    capture-screens.ps1 and capture-theme-gallery.ps1 both locate a built MainWindowExample, put
-    the matching Qt runtime on PATH and then trust the PNG it writes. These helpers keep that
-    trust honest:
+    The capture scripts (capture-screens.ps1, capture-theme-gallery.ps1 and
+    capture-theme-strips.ps1) locate a built MainWindowExample, put the matching Qt runtime on
+    PATH and then trust the PNG it writes. These helpers keep that trust honest:
 
       * Find-MainWindowExample      - the newest built example across the throw-away build trees
       * Set-QtRuntimePath           - Qt bin/ from the build tree's CMake cache

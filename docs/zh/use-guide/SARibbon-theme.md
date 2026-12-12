@@ -175,6 +175,13 @@ dark2主题：
 
 ![SARibbon-theme-dark2](../../assets/screenshot/SARibbon-theme-dark2.png)
 
+以上图片由 `MainWindowExample` 离屏渲染后只截取 ribbon 条带（标题栏 + 标签栏 + 面板区）生成，重新生成：
+
+```powershell
+.\scripts\capture-theme-strips.ps1
+# 输出：docs/assets/screenshot/SARibbon-theme-{win7,office2013,office2016,office2021,dark,dark2}.png
+```
+
 ## 主题对照表
 
 | 枚举值 | 风格说明 | 适用场景 |

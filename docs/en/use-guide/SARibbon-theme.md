@@ -172,6 +172,14 @@ Dark
 Dark2  
 ![SARibbon-theme-dark2](../../assets/screenshot/SARibbon-theme-dark2.png)
 
+These strips are rendered offscreen by `MainWindowExample` and cropped to the ribbon bar (title
+row + tabs + panel area). Regenerate them with:
+
+```powershell
+.\scripts\capture-theme-strips.ps1
+# output: docs/assets/screenshot/SARibbon-theme-{win7,office2013,office2016,office2021,dark,dark2}.png
+```
+
 All themes are implemented with standard **QSS**.  
 If your application already applies its own style sheets, **merge** the Ribbon QSS into yours; otherwise the last sheet loaded will overwrite the previous ones.
 
