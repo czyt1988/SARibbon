@@ -108,6 +108,12 @@ window is shown and no desktop is required (`WA_DontShowOnScreen` + `QWidget::gr
 `--capture-shot-context` also shows the contextual tabs, and `--capture-shot-backstage` opens the
 application button backstage (the slide-in animation is awaited before the grab).
 
+Both capture scripts verify every shot (exit code plus a fresh, non-empty PNG) and refuse to run
+when the executable predates the example/icon sources, so a failed capture can no longer leave the
+previous screenshots in place. If the build tree carries a Windows low-integrity label, the
+executables may only write inside that tree; the scripts then capture from a copy staged in
+`%TEMP%` and warn that the label should be cleared.
+
 The theme contact sheet (one strip per built-in theme) is a separate mode:
 
 ```powershell

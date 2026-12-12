@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QImage>
+#include <QImageWriter>
 #include <QPainter>
 #include <QPixmap>
 #include <QThread>
@@ -65,6 +66,19 @@ void clearHoverState(QWidget* root)
             child->setAttribute(Qt::WA_UnderMouse, false);
         }
     }
+}
+
+// QPixmap::save()/QImage::save() only return false, which hides why a capture failed (for
+// example a destination the process may not write). Go through QImageWriter so the reason
+// reaches the caller's console.
+bool savePng(const QImage& image, const QString& path)
+{
+    QImageWriter writer(path, "PNG");
+    if (writer.write(image)) {
+        return true;
+    }
+    qWarning() << "ThemeGallery: failed to save" << path << writer.errorString();
+    return false;
 }
 }  // namespace
 
@@ -167,11 +181,7 @@ bool captureAll(const QString& outputPath, int width)
     painter.end();
 
     QDir().mkpath(QFileInfo(outputPath).absolutePath());
-    const bool ok = image.save(outputPath, "PNG");
-    if (!ok) {
-        qWarning() << "ThemeGallery: failed to save" << outputPath;
-    }
-    return ok;
+    return savePng(image, outputPath);
 }
 
 bool captureWindow(const ShotOptions& options)
@@ -242,10 +252,6 @@ bool captureWindow(const ShotOptions& options)
         return false;
     }
     QDir().mkpath(QFileInfo(options.outputPath).absolutePath());
-    const bool ok = shot.save(options.outputPath, "PNG");
-    if (!ok) {
-        qWarning() << "ThemeGallery: failed to save" << options.outputPath;
-    }
-    return ok;
+    return savePng(shot.toImage(), options.outputPath);
 }
 }  // namespace ThemeGallery

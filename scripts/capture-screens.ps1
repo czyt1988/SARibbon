@@ -11,6 +11,12 @@
     WA_DontShowOnScreen and grabs it, so the shots are deterministic and do not depend on the
     desktop, the compositor or the mouse position.
 
+    Every shot is verified: the script removes the previous PNG, checks the example's exit code
+    and refuses to continue when nothing was written. A capture that fails therefore fails the
+    script instead of leaving the previous screenshots in place. The script also refuses to run
+    when the located MainWindowExample.exe predates the example/icon sources, because the shots
+    would silently show the previous icon set.
+
 .PARAMETER Output
     Destination directory. Defaults to docs/assets/screenshot.
 
@@ -24,6 +30,10 @@
 .PARAMETER Config
     Build configuration to run (Release by default).
 
+.PARAMETER SkipStaleCheck
+    Allow a MainWindowExample.exe that is older than its sources (only useful to reproduce an old
+    screenshot on purpose).
+
 .EXAMPLE
     .\scripts\capture-screens.ps1
     .\scripts\capture-screens.ps1 -Output C:\temp\shots -Size 1440x900
@@ -34,10 +44,13 @@ param(
     [string]$Size = "1720x940",
     [int]$Theme = 100,
     [ValidateSet("Debug", "Release", "RelWithDebInfo", "MinSizeRel")]
-    [string]$Config = "Release"
+    [string]$Config = "Release",
+    [switch]$SkipStaleCheck
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "capture-common.ps1")
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($Output)) {
     $Output = Join-Path $repoRoot "docs\assets\screenshot"
@@ -45,46 +58,38 @@ if ([string]::IsNullOrWhiteSpace($Output)) {
 $Output = [System.IO.Path]::GetFullPath($Output)
 New-Item -ItemType Directory -Force -Path $Output | Out-Null
 
-# Locate the built example: prefer build/bin, then any build*/**/bin/<Config> that has it
-# (the repository keeps several throw-away build trees, e.g. build/panel-compress).
-$buildDirs = @(Join-Path $repoRoot "build") + (Get-ChildItem -Path $repoRoot -Directory -Filter "build*" -ErrorAction SilentlyContinue |
-    ForEach-Object { $_.FullName })
-$exe = $null
-$buildDir = $null
-foreach ($dir in $buildDirs) {
-    if (-not (Test-Path $dir)) { continue }
-    $direct = Join-Path $dir "bin\$Config\MainWindowExample.exe"
-    if (Test-Path $direct) {
-        $exe = $direct
-        $buildDir = $dir
-        break
-    }
-    $nested = Get-ChildItem -Path $dir -Recurse -Filter "MainWindowExample.exe" -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -match "\\$Config\\" } |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
-    if ($nested) {
-        $exe = $nested.FullName
-        $buildDir = $dir
-        break
-    }
-}
-if (-not $exe) {
+$found = Find-MainWindowExample -RepoRoot $repoRoot -Config $Config
+if (-not $found) {
     throw "MainWindowExample.exe not found. Build it first: .\scripts\build.ps1"
 }
-Write-Host "Using $exe" -ForegroundColor Cyan
+$exe = $found.Exe.FullName
+$buildDir = $found.BuildDir
+Write-Host ("Using {0} ({1:yyyy-MM-dd HH:mm:ss})" -f $exe, $found.Exe.LastWriteTime) -ForegroundColor Cyan
 
-# Put the matching Qt runtime on PATH so the example starts outside of Qt Creator.
-$qtBin = $null
-$cachePath = Join-Path $buildDir "CMakeCache.txt"
-if (Test-Path $cachePath) {
-    $prefix = (Select-String -Path $cachePath -Pattern "^CMAKE_PREFIX_PATH:PATH=(.+)$" | Select-Object -First 1).Matches.Groups[1].Value
-    if ($prefix) {
-        $bin = Join-Path $prefix "bin"
-        if (Test-Path $bin) { $qtBin = $bin }
-    }
+if (-not $SkipStaleCheck) {
+    Assert-CaptureExeFresh -Exe $exe -SourceRoots (Get-CaptureSourceRoots -RepoRoot $repoRoot) `
+        -RebuildHint ("cmake --build `"{0}`" --config {1} --target MainWindowExample" -f $buildDir, $Config)
 }
-if ($qtBin) { $env:PATH = "$qtBin;$env:PATH" }
+
+$qtBin = Set-QtRuntimePath -BuildDir $buildDir
+if (-not $qtBin) {
+    Write-Warning "No Qt runtime found next to the build tree; relying on the current PATH."
+}
+
+# A build tree carrying a Windows low-integrity label yields a low-integrity process that can
+# only write inside that tree, so QPixmap::save() fails with "access denied". Stage a copy in
+# %TEMP% and capture from there instead of failing (or, worse, keeping the old PNGs).
+$runExe = $exe
+$runOutput = $Output
+$staging = $null
+if (-not (Test-CaptureWritable -Exe $exe -ProbeDir $Output)) {
+    $staging = New-CaptureStaging -Exe $exe
+    $runExe = Join-Path $staging (Split-Path -Leaf $exe)
+    $runOutput = Join-Path $staging "shots"
+    New-Item -ItemType Directory -Force -Path $runOutput | Out-Null
+    Write-Warning (("The example could not write {0}; capturing from a staged copy in {1}. " +
+        "Clear the low-integrity label on the build tree to capture in place.") -f $Output, $staging)
+}
 
 $tabs = @(
     @{ Index = 0; Name = "home" },
@@ -101,28 +106,49 @@ $themes = @(
     @{ Value = $Theme + 3; Suffix = "dark" }
 )
 
+function Capture-Shot
+{
+    param([string] $Name, [string[]] $ExtraArguments)
+
+    $target = Join-Path $runOutput ($Name + ".png")
+    $arguments = @("--capture-shot", $target) + $ExtraArguments
+    Invoke-CaptureCommand -Exe $runExe -Arguments $arguments -ExpectedPath $target | Out-Null
+    if ($staging) {
+        Copy-Item -Path $target -Destination (Join-Path $Output ($Name + ".png")) -Force
+    }
+    Write-Host ("  {0}.png" -f $Name)
+}
+
 $count = 0
-foreach ($themeEntry in $themes) {
-    foreach ($tab in $tabs) {
-        $target = Join-Path $Output ("mainwindow-{0}-{1}.png" -f $tab.Name, $themeEntry.Suffix)
-        & $exe --capture-shot $target --capture-shot-theme $themeEntry.Value --capture-shot-tab $tab.Index --capture-shot-size $Size | Out-Null
-        if (-not (Test-Path $target)) { throw "capture failed: $target" }
+try {
+    foreach ($themeEntry in $themes) {
+        foreach ($tab in $tabs) {
+            Capture-Shot -Name ("mainwindow-{0}-{1}" -f $tab.Name, $themeEntry.Suffix) -ExtraArguments @(
+                "--capture-shot-theme", "$($themeEntry.Value)",
+                "--capture-shot-tab", "$($tab.Index)",
+                "--capture-shot-size", $Size
+            )
+            $count++
+        }
+        # The contextual tabs only exist while a context category is shown.
+        Capture-Shot -Name ("mainwindow-context-{0}" -f $themeEntry.Suffix) -ExtraArguments @(
+            "--capture-shot-theme", "$($themeEntry.Value)",
+            "--capture-shot-tab", "3",
+            "--capture-shot-context",
+            "--capture-shot-size", $Size
+        )
         $count++
-        Write-Host ("  {0}" -f (Split-Path -Leaf $target))
+        # The application button backstage (the slide-in animation is awaited by the example).
+        Capture-Shot -Name ("mainwindow-backstage-{0}" -f $themeEntry.Suffix) -ExtraArguments @(
+            "--capture-shot-theme", "$($themeEntry.Value)",
+            "--capture-shot-backstage",
+            "--capture-shot-size", $Size
+        )
+        $count++
     }
-    # The contextual tabs only exist while a context category is shown.
-    $contextTarget = Join-Path $Output ("mainwindow-context-{0}.png" -f $themeEntry.Suffix)
-    & $exe --capture-shot $contextTarget --capture-shot-theme $themeEntry.Value --capture-shot-tab 3 --capture-shot-context --capture-shot-size $Size | Out-Null
-    if (Test-Path $contextTarget) {
-        $count++
-        Write-Host ("  {0}" -f (Split-Path -Leaf $contextTarget))
-    }
-    # The application button backstage (the slide-in animation is awaited by the example).
-    $backstageTarget = Join-Path $Output ("mainwindow-backstage-{0}.png" -f $themeEntry.Suffix)
-    & $exe --capture-shot $backstageTarget --capture-shot-theme $themeEntry.Value --capture-shot-backstage --capture-shot-size $Size | Out-Null
-    if (Test-Path $backstageTarget) {
-        $count++
-        Write-Host ("  {0}" -f (Split-Path -Leaf $backstageTarget))
+} finally {
+    if ($staging) {
+        Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
