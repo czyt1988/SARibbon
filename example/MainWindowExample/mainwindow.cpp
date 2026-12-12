@@ -2100,19 +2100,22 @@ void MainWindow::onContextCategory2ActionTriggered(bool visible)
 /**
  * \if ENGLISH
  * @brief Build the Home category: the document-facing commands
- * @details Home is what a user sees first, so it holds only commands a document application would
- *          really offer - file, clipboard, font, paragraph and editing - laid out the way Office
- *          does it: the primary three as large buttons, the secondary ones in the small column to
- *          their right. Everything here is a real QAction owned by this window, which is what the
- *          ribbon, the quick access bar and the customization dialog all consume.
+ * @details Home is what a user sees first, so it holds the commands a document application would
+ *          really offer - file, clipboard, font, paragraph, styles, editing and the split-button
+ *          popup modes - laid out the way Office does it: the primary commands as large buttons,
+ *          the secondary ones in small columns to their right, and the basic character styles
+ *          grouped in one row under the font combo. Everything here is a real QAction owned by this
+ *          window, which is what the ribbon, the quick access bar and the customization dialog all
+ *          consume.
  * @param page Home category
  * \endif
  *
  * \if CHINESE
  * @brief 构建 Home 分类：面向文档的命令
- * @details Home 是用户第一眼看到的页面，因此这里只放真实文档应用会提供的命令：文件、剪贴板、字体、
- *          段落和编辑，并按 Office 的排布方式组织——三个主命令用大按钮，次要命令放在右侧的小按钮列。
- *          这里的每一条都是本窗口真正拥有的 QAction，ribbon、快速访问栏和自定义对话框共用它们。
+ * @details Home 是用户第一眼看到的页面，因此这里放真实文档应用会提供的命令：文件、剪贴板、字体、段落、
+ *          样式、编辑，以及弹出模式（split button）演示。排布遵循 Office 的习惯——主命令用大按钮，次要
+ *          命令放在右侧的小按钮列，三个基本字形样式合并成字体下拉框下面的一排。这里的每一条都是本窗口
+ *          真正拥有的 QAction，ribbon、快速访问栏和自定义对话框共用它们。
  * @param page Home 分类
  * \endif
  */
@@ -2205,38 +2208,49 @@ void MainWindow::createCategoryHome(SARibbonCategory* categoryPage)
     fontGroup->addWidget(fontComboBox);
     panelFont->addMediumWidget(fontGroup);
 
+    // The character styles and the two font-size steps are one command family, so they share a
+    // single icon row under the font combo: an icon-only button group instead of five stacked text
+    // buttons. This is the second row of the font group in Office, and it keeps Home narrow enough
+    // to hold the gallery and the popup-mode panel without compressing anything.
+    SARibbonButtonGroupWidget* fontStyleGroup = new SARibbonButtonGroupWidget(panelFont);
+    fontStyleGroup->setObjectName(QStringLiteral("fontStyleGroup"));
+
     QAction* actionBold = createAction(tr("Bold"), "bold", "actionHomeBold");
     actionBold->setCheckable(true);
     actionBold->setToolTip(tr("Bold"));
     actionBold->setShortcut(QKeySequence::Bold);
     connect(actionBold, &QAction::toggled, this, logDemo(tr("Home: Bold toggled")));
-    panelFont->addSmallAction(actionBold);
+    fontStyleGroup->addAction(actionBold);
 
     QAction* actionItalic = createAction(tr("Italic"), "italic", "actionHomeItalic");
     actionItalic->setCheckable(true);
     actionItalic->setToolTip(tr("Italic"));
     actionItalic->setShortcut(QKeySequence::Italic);
     connect(actionItalic, &QAction::toggled, this, logDemo(tr("Home: Italic toggled")));
-    panelFont->addSmallAction(actionItalic);
+    fontStyleGroup->addAction(actionItalic);
 
     QAction* actionUnderline = createAction(tr("Underline"), "underline", "actionHomeUnderline");
     actionUnderline->setCheckable(true);
     actionUnderline->setToolTip(tr("Underline"));
     actionUnderline->setShortcut(QKeySequence::Underline);
     connect(actionUnderline, &QAction::toggled, this, logDemo(tr("Home: Underline toggled")));
-    panelFont->addSmallAction(actionUnderline);
+    fontStyleGroup->addAction(actionUnderline);
 
-    panelFont->addSeparator();
+    fontStyleGroup->addSeparator();
 
-    QAction* actionGrowFont = createAction(tr("Grow"), "font-grow", "actionHomeFontGrow");
+    QAction* actionGrowFont = createAction(tr("Grow Font"), "font-grow", "actionHomeFontGrow");
     actionGrowFont->setToolTip(tr("Increase the font size"));
     connect(actionGrowFont, &QAction::triggered, this, &MainWindow::onActionFontLargerTriggered);
-    panelFont->addSmallAction(actionGrowFont);
+    fontStyleGroup->addAction(actionGrowFont);
 
-    QAction* actionShrinkFont = createAction(tr("Shrink"), "font-shrink", "actionHomeFontShrink");
+    QAction* actionShrinkFont = createAction(tr("Shrink Font"), "font-shrink", "actionHomeFontShrink");
     actionShrinkFont->setToolTip(tr("Decrease the font size"));
     connect(actionShrinkFont, &QAction::triggered, this, &MainWindow::onActionFontSmallerTriggered);
-    panelFont->addSmallAction(actionShrinkFont);
+    fontStyleGroup->addAction(actionShrinkFont);
+
+    connect(fontStyleGroup, &SARibbonButtonGroupWidget::actionTriggered, this,
+            &MainWindow::onButtonGroupActionTriggered);
+    panelFont->addSmallWidget(fontStyleGroup);
 
     SARibbonPanel* panelParagraph = categoryPage->addPanel(tr("Paragraph"));
     panelParagraph->setObjectName(QStringLiteral("panelHomeParagraph"));
@@ -2244,7 +2258,8 @@ void MainWindow::createCategoryHome(SARibbonCategory* categoryPage)
     SARibbonButtonGroupWidget* alignGroup = new SARibbonButtonGroupWidget(panelParagraph);
     alignGroup->setObjectName(QStringLiteral("paragraphAlignGroup"));
     // Icon-only group: the tooltip carries the label, which keeps the panel narrow and the four
-    // buttons aligned like the alignment group in Office.
+    // buttons aligned like the alignment group in Office. It is a small (one row) widget so the two
+    // indent commands below it stack as the same one-row rhythm: three small items, one column.
     auto addAlignAction = [ alignGroup ](const QString& tip, const QString& iconName, const QString& objectName) {
         QAction* action = new QAction(alignGroup);
         action->setIcon(AppIcons::icon(iconName));
@@ -2259,13 +2274,17 @@ void MainWindow::createCategoryHome(SARibbonCategory* categoryPage)
     addAlignAction(tr("Align Right"), "align-right", "actionHomeAlignRight");
     addAlignAction(tr("Justify"), "align-justify", "actionHomeAlignJustify");
     connect(alignGroup, &SARibbonButtonGroupWidget::actionTriggered, this, &MainWindow::onButtonGroupActionTriggered);
-    panelParagraph->addMediumWidget(alignGroup);
+    panelParagraph->addSmallWidget(alignGroup);
 
+    // Increase before decrease, the order Office uses: the pair reads as one "push the paragraph in
+    // / pull it out" control instead of two unrelated buttons.
     QAction* actionIndentIncrease = createAction(tr("Increase Indent"), "indent-increase", "actionHomeIndentIncrease");
+    actionIndentIncrease->setToolTip(tr("Push the paragraph one tab stop to the right"));
     connect(actionIndentIncrease, &QAction::triggered, this, logDemo(tr("Home: Increase indent")));
     panelParagraph->addSmallAction(actionIndentIncrease);
 
     QAction* actionIndentDecrease = createAction(tr("Decrease Indent"), "indent-decrease", "actionHomeIndentDecrease");
+    actionIndentDecrease->setToolTip(tr("Pull the paragraph one tab stop to the left"));
     connect(actionIndentDecrease, &QAction::triggered, this, logDemo(tr("Home: Decrease indent")));
     panelParagraph->addSmallAction(actionIndentDecrease);
 
@@ -2285,6 +2304,37 @@ void MainWindow::createCategoryHome(SARibbonCategory* categoryPage)
     actionLineSpacing->setToolTip(tr("Line spacing"));
     connect(actionLineSpacing, &QAction::triggered, this, logDemo(tr("Home: Line spacing")));
     panelParagraph->addSmallAction(actionLineSpacing);
+
+    // -------------------------------------------------------------- Styles
+    // The style gallery every Office Home tab has: a strip of paragraph-style previews whose popup
+    // offers the same list, so a document application can switch styles without leaving Home.
+    SARibbonPanel* panelStyles = categoryPage->addPanel(tr("Styles"));
+    panelStyles->setObjectName(QStringLiteral("panelHomeStyles"));
+
+    SARibbonGallery* stylesGallery = panelStyles->addGallery(false);
+    stylesGallery->setObjectName(QStringLiteral("homeStylesGallery"));
+    auto addStyleAction = [ this, logDemo ](const QString& text, const QString& tile,
+                                             const QString& objectName) -> QAction* {
+        QAction* styleAction = this->createAction(text, tile, objectName);
+        styleAction->setToolTip(tr("Apply the %1 paragraph style").arg(text));
+        this->connect(styleAction, &QAction::triggered, this, logDemo(QStringLiteral("Home: style %1").arg(text)));
+        return styleAction;
+    };
+    QList< QAction* > styleActions;
+    styleActions.append(addStyleAction(tr("Normal"), "tile-style-normal", "actionHomeStyleNormal"));
+    styleActions.append(addStyleAction(tr("Title"), "tile-style-title", "actionHomeStyleTitle"));
+    styleActions.append(addStyleAction(tr("Heading 1"), "tile-style-heading", "actionHomeStyleHeading"));
+    SARibbonGalleryGroup* styleGroup = stylesGallery->addCategoryActions(tr("Paragraph styles"), styleActions);
+    styleGroup->setGalleryGroupStyle(SARibbonGalleryGroup::IconWithWordWrapText);
+    styleGroup->setGridMinimumWidth(74);
+    stylesGallery->setCurrentViewGroup(styleGroup);
+
+    QAction* stylesOptionAction = new QAction(this);
+    stylesOptionAction->setObjectName(QStringLiteral("actionHomeStylesOption"));
+    stylesOptionAction->setIcon(resolveIcon(QStringLiteral("more-horizontal")));
+    stylesOptionAction->setToolTip(tr("More paragraph styles"));
+    connect(stylesOptionAction, &QAction::triggered, this, logDemo(tr("Home: more styles")));
+    panelStyles->setOptionAction(stylesOptionAction);
 
     // ------------------------------------------------------------- Editing
     SARibbonPanel* panelEditing = categoryPage->addPanel(tr("Editing"));
@@ -2310,6 +2360,67 @@ void MainWindow::createCategoryHome(SARibbonCategory* categoryPage)
     QAction* actionReplace = createAction(tr("Replace"), "replace", "actionHomeReplace");
     connect(actionReplace, &QAction::triggered, this, logDemo(tr("Home: Replace")));
     panelEditing->addSmallAction(actionReplace);
+
+    // ---------------------------------------------------------- Popup modes
+    // Moved here from the Insert page: these are the button shapes a user meets first (a split
+    // menu button and its popup variants), so Home is where they belong.
+    SARibbonPanel* panelPopup = categoryPage->addPanel(tr("Popup Mode"));
+    panelPopup->setObjectName(QStringLiteral("panelHomePopup"));
+
+    SARibbonMenu* demoMenu = new SARibbonMenu(this);
+    for (int itemIndex = 0; itemIndex < 5; ++itemIndex) {
+        QAction* menuItemAction =
+            demoMenu->addAction(resolveIcon(QStringLiteral("test-item")), tr("Item %1").arg(itemIndex + 1));
+        menuItemAction->setObjectName(QStringLiteral("item %1").arg(itemIndex + 1));
+    }
+
+    QAction* actionTest1 = createAction(tr("Menu Button"), "menu-popup", "actionHomeMenuButton");
+    actionTest1->setData(QVariant(QStringLiteral("Test")));
+    actionTest1->setMenu(demoMenu);
+    actionTest1->setToolTip(tr("QToolButton::MenuButtonPopup - the arrow opens the menu"));
+    panelPopup->addLargeAction(actionTest1, QToolButton::MenuButtonPopup);
+
+    QAction* actionTest2 = createAction(tr("Instant"), "instant-popup", "actionHomeInstantPopup");
+    actionTest2->setMenu(demoMenu);
+    actionTest2->setToolTip(tr("QToolButton::InstantPopup - any click opens the menu"));
+    panelPopup->addLargeAction(actionTest2, QToolButton::InstantPopup);
+
+    QAction* actionDelayedPopup = createAction(tr("Delayed"), "delayed-popup", "actionHomeDelayedPopup");
+    actionDelayedPopup->setMenu(demoMenu);
+    actionDelayedPopup->setToolTip(tr("QToolButton::DelayedPopup - press and hold opens the menu"));
+    panelPopup->addLargeAction(actionDelayedPopup, QToolButton::DelayedPopup);
+    connect(actionDelayedPopup, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckabletriggered);
+
+    // The three real popup modes are the large buttons; their checkable and disabled variants are
+    // the small column on their right, which keeps the panel narrow enough for Home.
+    QAction* actionMenuButtonPopupCheckable =
+        createAction(tr("Checkable Menu"), "folder-checkmark", "actionHomeCheckableMenu");
+    actionMenuButtonPopupCheckable->setCheckable(true);
+    actionMenuButtonPopupCheckable->setMenu(demoMenu);
+    actionMenuButtonPopupCheckable->setToolTip(tr("Checkable action with a MenuButtonPopup"));
+    panelPopup->addSmallAction(actionMenuButtonPopupCheckable, QToolButton::MenuButtonPopup);
+    connect(actionMenuButtonPopupCheckable, &QAction::triggered, this, &MainWindow::onMenuButtonPopupCheckableTest);
+
+    QAction* actionDelayedPopupCheckable =
+        createAction(tr("Checkable Delayed"), "folder-table", "actionHomeCheckableDelayed");
+    actionDelayedPopupCheckable->setCheckable(true);
+    actionDelayedPopupCheckable->setMenu(demoMenu);
+    actionDelayedPopupCheckable->setToolTip(tr("Checkable action with a DelayedPopup"));
+    panelPopup->addSmallAction(actionDelayedPopupCheckable, QToolButton::DelayedPopup);
+    connect(actionDelayedPopupCheckable, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckableTest);
+
+    QAction* actionDisabled = createAction(tr("Disabled"), "disable", "actionHomePopupDisabled");
+    actionDisabled->setCheckable(true);
+    actionDisabled->setMenu(demoMenu);
+    actionDisabled->setEnabled(false);
+    actionDisabled->setToolTip(tr("A permanently disabled action - it must look disabled in every theme"));
+    panelPopup->addSmallAction(actionDisabled);
+
+    QAction* popupOptionAction = new QAction(this);
+    popupOptionAction->setObjectName(QStringLiteral("actionHomePopupOption"));
+    popupOptionAction->setIcon(resolveIcon(QStringLiteral("more-horizontal")));
+    connect(popupOptionAction, &QAction::triggered, this, logDemo(tr("Home: popup panel option")));
+    panelPopup->setOptionAction(popupOptionAction);
 }
 
 /**
@@ -2582,19 +2693,17 @@ void MainWindow::createCategoryDesign(SARibbonCategory* categoryPage)
 
 /**
  * \if ENGLISH
- * @brief Build the Insert category: button groups, the gallery, panel widgets and popup styles
+ * @brief Build the Insert category: button groups, the gallery, panel widgets and the param grid
  * @details This page is the widget catalogue of the ribbon. Each panel demonstrates one family of
- *          controls: grouped tool buttons, the gallery (whose tiles now come from the themed gallery
- *          icon set), arbitrary widgets hosted in a panel, the parameter grid, and the four
- *          QToolButton popup modes with checkable and disabled states.
+ *          controls: grouped tool buttons, the gallery (whose tiles come from the themed gallery
+ *          icon set), arbitrary widgets hosted in a panel and the parameter grid.
  * @param page Insert category
  * \endif
  *
  * \if CHINESE
- * @brief 构建 Insert 分类：按钮组、gallery、面板内控件与弹出样式
+ * @brief 构建 Insert 分类：按钮组、gallery、面板内控件与参数网格
  * @details 这一页是 ribbon 的控件目录。每个面板演示一类控件：成组的工具按钮、gallery（图标来自
- *          跟随主题的 gallery 图标集）、面板里承载的任意控件、参数网格，以及 QToolButton 的四种弹
- *          出模式及其可勾选/禁用状态。
+ *          跟随主题的 gallery 图标集）、面板里承载的任意控件，以及参数网格。
  * @param page Insert 分类
  * \endif
  */
@@ -2795,59 +2904,6 @@ void MainWindow::createCategoryInsert(SARibbonCategory* categoryPage)
     });
 
     panelParamGrid->addLargeWidget(paramGrid);
-
-    // ---------------------------------------------------------- Popup modes
-    SARibbonPanel* panelPopup = categoryPage->addPanel(tr("Popup Mode"));
-    panelPopup->setObjectName("CategoryInsert-panelPopup");
-
-    SARibbonMenu* demoMenu = new SARibbonMenu(this);
-    for (int itemIndex = 0; itemIndex < 5; ++itemIndex) {
-        QAction* menuItemAction = demoMenu->addAction(resolveIcon(QStringLiteral("test-item")), tr("Item %1").arg(itemIndex + 1));
-        menuItemAction->setObjectName(QStringLiteral("item %1").arg(itemIndex + 1));
-    }
-
-    QAction* actionTest1 = createAction(tr("Menu Button"), "menu-popup");
-    actionTest1->setData(QVariant(QStringLiteral("Test")));
-    actionTest1->setMenu(demoMenu);
-    actionTest1->setToolTip(tr("QToolButton::MenuButtonPopup - the arrow opens the menu"));
-    panelPopup->addLargeAction(actionTest1, QToolButton::MenuButtonPopup);
-
-    QAction* actionTest2 = createAction(tr("Instant"), "instant-popup");
-    actionTest2->setMenu(demoMenu);
-    actionTest2->setToolTip(tr("QToolButton::InstantPopup - any click opens the menu"));
-    panelPopup->addLargeAction(actionTest2, QToolButton::InstantPopup);
-
-    QAction* actionDelayedPopup = createAction(tr("Delayed"), "delayed-popup");
-    actionDelayedPopup->setMenu(demoMenu);
-    actionDelayedPopup->setToolTip(tr("QToolButton::DelayedPopup - press and hold opens the menu"));
-    panelPopup->addLargeAction(actionDelayedPopup, QToolButton::DelayedPopup);
-    connect(actionDelayedPopup, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckabletriggered);
-
-    QAction* actionMenuButtonPopupCheckable = createAction(tr("Checkable\nMenu"), "folder-checkmark");
-    actionMenuButtonPopupCheckable->setCheckable(true);
-    actionMenuButtonPopupCheckable->setMenu(demoMenu);
-    actionMenuButtonPopupCheckable->setToolTip(tr("Checkable action with a MenuButtonPopup"));
-    panelPopup->addLargeAction(actionMenuButtonPopupCheckable, QToolButton::MenuButtonPopup);
-    connect(actionMenuButtonPopupCheckable, &QAction::triggered, this, &MainWindow::onMenuButtonPopupCheckableTest);
-
-    QAction* actionDelayedPopupCheckable = createAction(tr("Checkable\nDelayed"), "folder-table");
-    actionDelayedPopupCheckable->setCheckable(true);
-    actionDelayedPopupCheckable->setMenu(demoMenu);
-    actionDelayedPopupCheckable->setToolTip(tr("Checkable action with a DelayedPopup"));
-    panelPopup->addLargeAction(actionDelayedPopupCheckable, QToolButton::DelayedPopup);
-    connect(actionDelayedPopupCheckable, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckableTest);
-
-    QAction* actionDisabled = createAction(tr("Disabled"), "disable");
-    actionDisabled->setCheckable(true);
-    actionDisabled->setMenu(demoMenu);
-    actionDisabled->setEnabled(false);
-    actionDisabled->setToolTip(tr("A permanently disabled action - it must look disabled in every theme"));
-    panelPopup->addLargeAction(actionDisabled);
-
-    QAction* optionAction = new QAction(this);
-    optionAction->setIcon(resolveIcon(QStringLiteral("more-horizontal")));
-    connect(optionAction, &QAction::triggered, this, logDemo(tr("Panel option action triggered")));
-    panelPopup->setOptionAction(optionAction);
 }
 
 /**

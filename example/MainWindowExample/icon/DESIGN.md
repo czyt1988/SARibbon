@@ -133,13 +133,13 @@ v3 的判断标准不是"好不好看"，而是下面三条，任何图标不达
 <path d="M2 6a2.5 2.5 0 012.5-2.5h4.3l2 2.5h8.7A2.5 2.5 0 0122 8.5V17a3 3 0 01-3 3H5a3 3 0 01-3-3z" fill="#DC7F0A"/>
 <path d="M2 10.5A2.5 2.5 0 014.5 8h15a2.5 2.5 0 012.5 2.5V17a3 3 0 01-3 3H5a3 3 0 01-3-3z" fill="#F7A928"/>
 
-<!-- 软盘 S：2.5..21.5 × 2..22 -->
-<path d="M2.5 5a3 3 0 013-3h11L21.5 7v12a3 3 0 01-3 3h-13a3 3 0 01-3-3z" fill="#2F6FED"/>
-<path d="M7 2h8.5v5.5A1.5 1.5 0 0114 9H8.5A1.5 1.5 0 017 7.5z" fill="#1B4BC4"/>
-<rect x="11" y="3" width="2.6" height="3.8" rx="0.8" fill="#D6E4FF"/>
-<rect x="6" y="12.5" width="12" height="9.5" rx="1.6" fill="#FFFFFF"/>
-<rect x="8" y="15.2" width="8" height="1.9" rx="0.95" fill="#2F6FED"/>
-<rect x="8" y="18.5" width="5" height="1.9" rx="0.95" fill="#B9C6D8"/>
+<!-- 软盘 S：2..22 × 2..22，右上角斜切（17.4,2 → 22,6.6），快门居中 8.4..15.6 -->
+<path d="M5.2 2H17.4L22 6.6V18.8A3.2 3.2 0 0118.8 22H5.2A3.2 3.2 0 012 18.8V5.2A3.2 3.2 0 015.2 2Z" fill="#2F6FED"/>
+<rect x="8.4" y="2" width="7.2" height="6" rx="0.9" fill="#1B4BC4"/>
+<rect x="11.4" y="3.4" width="2.6" height="3.4" rx="0.7" fill="#D6E4FF"/>
+<rect x="5.6" y="11.4" width="12.8" height="9.4" rx="1.5" fill="#FFFFFF"/>
+<rect x="7.8" y="13.6" width="8.4" height="2.1" rx="1.05" fill="#2F6FED"/>
+<rect x="7.8" y="17.3" width="5.2" height="2.1" rx="1.05" fill="#B9C6D8"/>
 
 <!-- 徽标 B：圆心 17,17 半径 6.5；图形用 PAPER，线宽 2.2~2.4 -->
 <circle cx="17" cy="17" r="6.5" fill="#1FA75A"/>
@@ -319,7 +319,7 @@ v3 的判断标准不是"好不好看"，而是下面三条，任何图标不达
 | `highlight-color` | 高亮颜色 | "A" + 琥珀粗涂条 |
 | `font-grow` / `font-shrink` | 增大/减小字号 | "A" + 蓝上/下箭头 |
 | `align-left` / `-center` / `-right` / `-justify` | 左/中/右/两端对齐 | 蓝色导引条 + 墨色文本行 |
-| `indent-increase` / `indent-decrease` | 增加/减少缩进 | 蓝色右/左箭头 + 文本行 |
+| `indent-increase` / `indent-decrease` | 增加/减少缩进 | 左侧蓝色**大**右/左箭头（头 5.8×11.6）+ 右侧三行文本 |
 | `bullet-list` | 项目符号 | 蓝色圆点 + 文本行 |
 | `numbered-list` | 编号列表 | 蓝色方块 + 文本行 |
 | `line-spacing` | 行距 | 蓝色双向竖箭头 + 文本行 |
@@ -377,6 +377,10 @@ v3 的判断标准不是"好不好看"，而是下面三条，任何图标不达
 `tile-pdf`（PDF 字标）、`tile-pptx`（柱状图）、`tile-txt`（文本行）、`tile-video`（播放）、
 `tile-xlsx`（表格 + 绿色单元格）、`tile-zip`（拉链）。
 
+`tile-style-*` 是 Home → Styles 画廊的样式预览卡，同样用卡片骨架，但卡内画的是段落预览而不是文件类型：
+`tile-style-normal`（一行墨色正文 + 两行雾灰）、`tile-style-title`（一条 9 单位高的墨色大标题 + 三行正文）、
+`tile-style-heading`（一条蓝色标题 + 三行正文）。三条的正文行位置一致，并排时标题层级的差异一眼可辨。
+
 ---
 
 ## 8. 提交前自检清单
@@ -418,3 +422,4 @@ build\...\MainWindowExample.exe --capture-shot shot.png --capture-shot-theme 103
 | v1 | 1.75px 线稿 + 装饰性蓝点；`show-hide-button` 等若干图标语义不明 |
 | v2 | 2.2px 骨架 + 实底强调；统一六套骨架；重定 20 余个抽象图标的语义 |
 | v3（本版） | 线稿改为**实底块面**；可视区 3…21 扩到 1.5…22.5；令牌从 4 个扩到 11 个（纸/文件夹/软盘/动词各有颜色）；引入右下角徽标语言；新增 `tools/lint_example_icons.py` 与 `tools/preview_example_icons.py` |
+| v3.1 | `file-save` 按 3.5 寸软盘重画（右上斜切 + 居中快门 + 白标），`file-save-as` 同步；`file-export` 箭头改为几何居中；`indent-increase`/`indent-decrease` 箭头放大近一倍，20px 下左右方向可辨；新增 `tile-style-*` 三张样式预览卡 |

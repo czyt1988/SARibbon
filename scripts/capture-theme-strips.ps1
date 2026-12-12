@@ -23,7 +23,7 @@
 
 .PARAMETER Size
     Client size of the rendered window, WIDTHxHEIGHT. Only the width reaches the strip (the ribbon
-    height defines the strip height); the default matches capture-theme-gallery.ps1.
+    height defines the strip height); the default matches capture-screens.ps1 and capture-theme-gallery.ps1.
 
 .PARAMETER Config
     Build configuration to run (Release by default).
@@ -39,7 +39,7 @@
 [CmdletBinding()]
 param(
     [string]$Output = "",
-    [string]$Size = "1600x900",
+    [string]$Size = "1720x940",
     [ValidateSet("Debug", "Release", "RelWithDebInfo", "MinSizeRel")]
     [string]$Config = "Release",
     [switch]$SkipStaleCheck

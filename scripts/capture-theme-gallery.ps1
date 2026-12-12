@@ -20,7 +20,7 @@
     Destination PNG. Defaults to docs/assets/screenshot/theme-gallery.png.
 
 .PARAMETER Width
-    Row width in logical pixels (default 1600).
+    Row width in logical pixels (default 1720, matching capture-screens.ps1).
 
 .PARAMETER Config
     Build configuration to run (Release by default).
@@ -41,7 +41,7 @@
 [CmdletBinding()]
 param(
     [string]$Output = "",
-    [int]$Width = 1600,
+    [int]$Width = 1720,
     [ValidateSet("Debug", "Release", "RelWithDebInfo", "MinSizeRel")]
     [string]$Config = "Release",
     [switch]$NoBuild,
