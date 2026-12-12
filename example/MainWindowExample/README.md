@@ -62,9 +62,10 @@ tab.
 
 Every icon is one hand written SVG design source in `icon/src`, resolved into a light and a dark
 colour variant by `tools/gen_example_icons.py` (which also regenerates `resouce.qrc`). The icons are
-drawn for this example — no downloaded clip art — on a 24 px grid with a 1.75 px stroke and a single
-accent detail. See [icon/README.md](icon/README.md) for the geometry rules, the colour tokens and how
-to add an icon.
+drawn for this example — no downloaded clip art — on a 24 px grid with a 2.2 px stroke, a shared
+silhouette per family, and exactly one solid accent that states what the command does. See
+[icon/DESIGN.md](icon/DESIGN.md) for the design language and the per-icon semantic index, and
+[icon/README.md](icon/README.md) for the geometry rules, the colour tokens and how to add an icon.
 
 Call sites ask for a name, never a path:
 
