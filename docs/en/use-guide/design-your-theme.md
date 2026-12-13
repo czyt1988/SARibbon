@@ -191,7 +191,8 @@ In `QToolButton::MenuButtonPopup` mode a large button has two hit zones (icon ma
 
 - The normal background may match the Category background (e.g. `#f5f5f5`) or be `transparent` — both work, the split seam issue is gone;
 - A border set on `:hover`/`:checked` belongs to the whole button and is not drawn twice, one per part;
-- The zone highlight automatically reuses the `:hover` background color.
+- The zone highlight automatically reuses the `:hover` background color;
+- While hovering, the whole outer frame is repainted with the `:hover` border color on all four sides, so the non-hovered half shows the frame too. A split button therefore looks complete when `:hover` has a visible border color that differs from the hover fill (the built-in themes use the `hover-border` / `border-color` tokens).
 
 ```css
 SARibbonToolButton {

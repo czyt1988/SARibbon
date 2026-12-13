@@ -261,7 +261,7 @@ SARibbonToolButton:pressed {
 
 SARibbonToolButton:hover {
   border-radius:4px;
-  border: 1px solid {{content-bg}};
+  border: 1px solid {{border-color}};
   color: {{content-pressed-bg}};
   background-color: {{content-hover-bg}};
 }

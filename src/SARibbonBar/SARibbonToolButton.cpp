@@ -7,6 +7,7 @@
 #include <QCursor>
 #include <QMouseEvent>
 #include <QPaintEvent>
+#include <QRegion>
 #include <QStyleOption>
 #include <QStyleOptionToolButton>
 #include <QStylePainter>
@@ -44,6 +45,7 @@ constexpr qreal ONE_LINE_HEIGHT_FACTOR_DEFAULT  = 1.2;   ///< 单行文本高度
 constexpr qreal BUTTON_MAX_ASPECT_RATIO_DEFAULT = 1.4;   ///< 按钮最大宽高比默认值
 constexpr int INDICATOR_HEIGHT_FACTOR_NUM       = 12;    ///< 指示器高度计算分子
 constexpr int INDICATOR_HEIGHT_FACTOR_DEN       = 10;    ///< 指示器高度计算分母 (即1.2倍)
+constexpr int SPLIT_FRAME_THICKNESS             = 2;     ///< 分区绘制后整颗按钮外框重描的环带宽度，覆盖1px和2px边框主题
 }
 
 #if SARIBBONTOOLBUTTON_DEBUG_DRAW
@@ -1881,28 +1883,34 @@ void SARibbonToolButton::paintEvent(QPaintEvent* e)
  * @brief Paint the button background and frame
  * @details The whole control is painted as ONE button, never as two stacked buttons.
  *          For MenuButtonPopup the action/menu zones only differ in which QStyle state
- *          is used for their part of the SAME whole-button panel:
- *          - the hovered zone is drawn with the hover pseudo state,
- *          - the other zone keeps the base state (checked/normal).
- *          Both parts are painted from a full-button QStyleOption clipped to the cached
- *          zone rectangles, so the outer border/background is still the one belonging to
- *          the whole control: no inner border line and no rounded seam can appear, even
- *          when the theme gives checked/hover a visible border. Pressed (button down /
- *          menu open) and keyboard states are always painted as one whole button.
- *          This mirrors the MFC/QtitanRibbon split-button painting model (command area +
- *          menu area of one control) while QSS keeps driving every color through the
- *          regular widget pseudo states.
+ *          is used for their FILL:
+ *          - the hovered zone is filled with the hover pseudo state,
+ *          - the other zone keeps the base fill (checked/normal).
+ *          Both fills are painted from a full-button QStyleOption clipped to the cached
+ *          zone rectangles, so no inner border line and no rounded seam can appear.
+ *          The frame itself must belong to the whole button, so after the two fills the
+ *          outer ring of the button is painted once more with the hover state: a theme
+ *          that draws a visible frame then lights up all four sides instead of only the
+ *          hovered half. Without that pass the non-hovered half keeps its base frame
+ *          (often invisible) and the hovered half reads as a small floating button.
+ *          Pressed (button down / menu open) and keyboard states are always painted as
+ *          one whole button. This mirrors the MFC/QtitanRibbon split-button painting
+ *          model (command area + menu area of one control) while QSS keeps driving every
+ *          color through the regular widget pseudo states.
  * \endif
  *
  * \if CHINESE
  * @brief 绘制按钮背景和边框
  * @details 整个控件始终按“一颗按钮”绘制，不会拆成上下两颗按钮。
- *          MenuButtonPopup 模式下两个区域只在悬停时使用不同的 QStyle 状态：
- *          - 悬停的那个区域带 hover 伪状态；
- *          - 另一个区域保持基础状态（选中/普通）。
- *          两份绘制都来自整颗按钮尺寸的 QStyleOption，只是被裁剪到缓存的
- *          动作区/菜单区，因此外框和背景仍属于整颗按钮：即使主题给
- *          checked/hover 配置了可见边框，也不会出现内部边框线和圆角拼接。
+ *          MenuButtonPopup 模式下两个区域只在“填充”上使用不同的 QStyle 状态：
+ *          - 悬停的那个区域用 hover 状态填充；
+ *          - 另一个区域保持基础填充（选中/普通）。
+ *          两份填充都来自整颗按钮尺寸的 QStyleOption，只是被裁剪到缓存的
+ *          动作区/菜单区，因此不会出现内部边框线和圆角拼接。
+ *          外框必须属于整颗按钮，所以在两份填充之后，再用 hover 状态把按钮最外一圈
+ *          重描一次：主题画了可见边框时，四边会同时高亮，而不是只有鼠标所在的那一半。
+ *          没有这一步时，未悬停的一方保持基础边框（多数主题下不可见），悬停的一半
+ *          看起来就像一颗悬空的小按钮。
  *          按下（按钮按下/菜单弹出）与键盘状态一律整颗按钮绘制。这与
  *          MFC/QtitanRibbon 的分割按钮绘制模型一致（同一个控件的命令区+菜单区），
  *          同时保证所有颜色仍由 QSS 通过控件常规伪状态驱动，无需为分区单独定义颜色。
@@ -1940,9 +1948,8 @@ void SARibbonToolButton::paintButton(QPainter& p, const QStyleOptionToolButton& 
         return;
     }
 
-    // 悬停时同一份整按钮面板分两次裁剪绘制：悬停区带 hover 状态，另一个区按基础状态。
-    // 两个裁剪区域互不重叠，外框由两份绘制拼成但位置完全重合、颜色一致，
-    // 所以视觉上仍是“一颗按钮一条外框”，内部只有背景色变化，没有边框线。
+    // 悬停时同一份整按钮面板分两次裁剪填充：悬停区带 hover 状态，另一个区按基础状态。
+    // 两个裁剪区域互不重叠，填充只改变各自的底色，不会画进对方区域。
     QStyleOption actionOpt = baseOpt;
     QStyleOption menuOpt   = baseOpt;
     actionOpt.rect         = opt.rect;
@@ -1964,6 +1971,26 @@ void SARibbonToolButton::paintButton(QPainter& p, const QStyleOptionToolButton& 
     p.setClipRect(d->mDrawMenuZoneRect);
     style()->drawPrimitive(panelElement, &menuOpt, &p, this);
     p.restore();
+
+    // 整颗按钮的外框：两份分区填充只让悬停区有 hover 底色，外框必须整圈都亮。
+    // 用 hover 状态把最外一圈重描一次，否则未悬停的一方保留基础边框（多数主题
+    // 下与底色同色、不可见），悬停的一半就像一颗悬空的小按钮。
+    // 环宽固定 SPLIT_FRAME_THICKNESS：足够覆盖内置主题的 1px 与 High Contrast 的 2px
+    // 边框；圆角仍由 QSS 面板自身裁出，所以四角保持统一。
+    const QStyleOption& hoverOpt = d->mMouseOnSubControl ? menuOpt : actionOpt;
+    const QRect ringOuter        = opt.rect;
+    const QRect ringInner        = opt.rect.adjusted(SARibbonToolButtonConstants::SPLIT_FRAME_THICKNESS,
+                                                     SARibbonToolButtonConstants::SPLIT_FRAME_THICKNESS,
+                                                     -SARibbonToolButtonConstants::SPLIT_FRAME_THICKNESS,
+                                                     -SARibbonToolButtonConstants::SPLIT_FRAME_THICKNESS);
+    if (ringOuter.isValid() && ringInner.isValid()) {
+        QRegion ring(ringOuter);
+        ring -= QRegion(ringInner);
+        p.save();
+        p.setClipRegion(ring);
+        style()->drawPrimitive(panelElement, &hoverOpt, &p, this);
+        p.restore();
+    }
 }
 
 /**

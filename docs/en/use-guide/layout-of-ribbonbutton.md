@@ -9,7 +9,7 @@
 
 ---
 
-The Ribbon UI cannot be implemented with a simple `QTabBar + QToolButton` combination mainly because ribbon buttons are rendered in a special way. They differ significantly from classic menu buttons. The difference is obvious when a **menu is present**, especially in `MenuPopup` mode: classic toolbars split the button **horizontally** (icon | arrow), while **Ribbon splits it vertically** (icon on top, text + arrow at the bottom). Note that the hit-zone split is not a painting split: `SARibbonToolButton` is always painted as one button — only the hovered zone is highlighted while the other keeps its base state, so the outer frame, rounded corners and checked border are painted exactly once instead of one frame per part.
+The Ribbon UI cannot be implemented with a simple `QTabBar + QToolButton` combination mainly because ribbon buttons are rendered in a special way. They differ significantly from classic menu buttons. The difference is obvious when a **menu is present**, especially in `MenuPopup` mode: classic toolbars split the button **horizontally** (icon | arrow), while **Ribbon splits it vertically** (icon on top, text + arrow at the bottom). Note that the hit-zone split is not a painting split: `SARibbonToolButton` is always painted as one button — only the hovered zone is highlighted while the other keeps its base state, the outer frame, rounded corners and checked border are painted exactly once instead of one frame per part, and while hovering the whole frame lights up on all four sides, so the button never looks like a small floating half-button with a missing frame.
 
 ![ribbon-toolbutton](../../assets/pic/ribbon-toolbutton.gif)
 

@@ -95,7 +95,7 @@ SARibbon supports 3 main popup modes, and you can choose the most appropriate on
 
 2. MenuButtonPopup:
 
-    This is the most distinctive mode of the Ribbon interface. The button's hit area is divided into two parts: clicking the upper part (icon area) of the button executes the default action; clicking the lower part (text or drop-down arrow area) directly pops up the menu without executing the default action. Visually it stays one button: only the hovered part is highlighted while the other keeps its base state — the outer frame, rounded corners and checked border belong to the whole button and are never drawn once per part.
+    This is the most distinctive mode of the Ribbon interface. The button's hit area is divided into two parts: clicking the upper part (icon area) of the button executes the default action; clicking the lower part (text or drop-down arrow area) directly pops up the menu without executing the default action. Visually it stays one button: only the hovered part is highlighted while the other keeps its base state — the outer frame, rounded corners and checked border belong to the whole button and are never drawn once per part, and the whole frame lights up on all four sides while hovering, so the control always reads as one complete button.
 
     This is the most recommended mode, especially for Office-style applications. It clearly distinguishes between primary and secondary operations, providing the best user experience. For example, a "Paste" button: clicking the icon area performs standard pasting, and clicking the drop-down arrow area pops up options such as "Paste Special" and "Paste as Plain Text".
 

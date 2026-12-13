@@ -278,6 +278,9 @@ SARibbonToolButton:checked {
 SARibbonToolButton:hover {
     border-radius: 4px;
     color: {{black}};
+    /* The frame is the whole-button cue for split (MenuButtonPopup) buttons:
+     * the hovered zone is tinted, the frame lights up around the complete button. */
+    border: 1px solid {{hover-border}};
     background-color: {{hover-bg}};
 }
 

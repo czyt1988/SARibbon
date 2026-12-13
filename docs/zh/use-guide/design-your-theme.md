@@ -214,7 +214,8 @@ SARibbonCategory {
 
 - 未选中状态的背景可以写成与 Category 一致的颜色（如 `#f5f5f5`），也可以写 `transparent`（此时上半主区会透出 Category 背景），两种写法都不会再出现“上下拼接”的异常；
 - 如果给 `:hover`、`:checked` 设置了边框，边框属于整颗按钮，不会在上下两部分各画一圈；
-- 分区高亮会自动复用 `:hover` 的背景色，不需要额外的 QSS 变量。
+- 分区高亮会自动复用 `:hover` 的背景色，不需要额外的 QSS 变量；
+- 悬停时整颗按钮的外框会用 `:hover` 的边框色再描一圈（四边同时亮），所以未悬停的那一半也会显示边框。想让分割按钮看起来完整，就应该给 `:hover` 配一个与 hover 底色不同的可见边框色（内置主题通过 `hover-border` / `border-color` 标记提供）。
 
 上述例子中category背景颜色为`#f5f5f5`，`SARibbonToolButton`的QSS可以如下（把背景写成 `transparent` 效果相同）：
 
@@ -243,7 +244,7 @@ SARibbonToolButton:hover {
 
 ![matlab-ui-02](../../assets/pic/matlab-ui-02.png)
 
-这时能看到`SARibbonToolButton`在`QToolButton::MenuButtonPopup`模式：鼠标悬停在哪个分区就只有该分区高亮，另一个分区保持常态，两者之间没有额外的边框或圆角接缝。
+这时能看到`SARibbonToolButton`在`QToolButton::MenuButtonPopup`模式：鼠标悬停在哪个分区就只有该分区高亮，另一个分区保持常态，两者之间没有额外的边框或圆角接缝；如果主题给 `:hover` 配了边框，整颗按钮的外框会整圈高亮。
 
 ### 5. QSS设置 Tab 栏样式
 

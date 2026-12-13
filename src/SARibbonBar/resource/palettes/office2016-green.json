@@ -32,6 +32,7 @@
   },
 
   "fixed": {
+    "hover-border": "#b3cfb4",
     "white":         "#ffffff",
     "black":         "#000000",
     "bar-border":    "#707070",

@@ -246,29 +246,29 @@ SARibbonToolButton {
 
 SARibbonToolButton:pressed {
   border-radius:4px;
-  color: #000;
-  border: 1px solid {{content-hover-bg}};
+  color: {{text-color}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
 SARibbonToolButton:checked {
   border-radius:4px;
   color: {{text-color}};
-  border: 1px solid {{content-hover-bg}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
 SARibbonToolButton:hover {
   border-radius:4px;
-  color: #000;
-  border: 1px solid {{content-hover-bg}};
+  color: {{text-color}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
 SARibbonToolButton:checked:hover {
   border-radius:4px;
   color: {{text-color}};
-  border: 1px solid {{content-hover-bg}};
+  border: 1px solid {{hover-border}};
   background-color: {{content-hover-bg}};
 }
 
