@@ -106,3 +106,10 @@ if(QT_VERSION_MAJOR GREATER_EQUAL 6)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 add_saribbon_test(SARibbonPanelCompressionTest SARibbonPanelCompressionTest.cpp)
+
+# Regression guard (2.x b21250eb ported to 3.0): a SARibbonToolButton owns its proxy style in
+# the private data, so with an application stylesheet QWidget::setStyle() wraps it in a
+# QStyleSheetStyle whose base dangles once the private data is destroyed. Destroying such a
+# button (and its children) must not crash.
+add_saribbon_test(SARibbonToolButtonStyleLifetimeTest SARibbonToolButtonStyleLifetimeTest.cpp)
+
