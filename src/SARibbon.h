@@ -156,20 +156,20 @@
  * @def ribbon的数字版本 MAJ.{MIN}.PAT
  */
 #ifndef SA_RIBBON_BAR_VERSION_MIN
-#define SA_RIBBON_BAR_VERSION_MIN 10
+#define SA_RIBBON_BAR_VERSION_MIN 11
 #endif
 /**
  * @def ribbon的数字版本 MAJ.MIN.{PAT}
  */
 #ifndef SA_RIBBON_BAR_VERSION_PAT
-#define SA_RIBBON_BAR_VERSION_PAT 1
+#define SA_RIBBON_BAR_VERSION_PAT 0
 #endif
 
 /**
  * @def 版本号（字符串）
  */
 #ifndef SARIBBON_VERSION
-#define SARIBBON_VERSION "2.10.1"
+#define SARIBBON_VERSION "2.11.0"
 #endif
 
 #endif // SARIBBONVERSIONINFO_H
@@ -384,10 +384,67 @@ Q_DECLARE_METATYPE(SARibbonAlignment)
 
 /**
  * \if ENGLISH
+ * @brief Ribbon theme family
+ * @details A family is one structural design language: its themes share a QSS template and differ
+ *          only by palette (and, where documented, header treatment). Family membership is never
+ *          encoded in the theme value; resolve it with SA::SARibbonThemeData::themeFamily().
+ * @note The family enum is additive: 2.x keeps its historical themes and gains the 3.0 families,
+ *       so a family can contain both a historical variant and its 3.0 successors.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief ribbon主题系列
+ * @details 一个系列是一种结构设计语言：同系列主题共用一份 QSS 模板，仅调色板不同（部分系列
+ *         还有标题栏处理差异）。系列归属不编码进主题数值，统一用
+ *          SA::SARibbonThemeData::themeFamily() 解析。
+ * @note 该枚举是增量式的：2.x 保留历史主题并新增 3.0 系列，因此同一系列里可能同时存在
+ *       历史变体与 3.0 后继变体。
+ * \endif
+ */
+enum class SARibbonThemeFamily
+{
+	Modern = 0,     ///< Fluent-like flat chrome with an accent tab indicator
+	Engineering,    ///< Dense square industrial toolstrip
+	HighContrast,   ///< Accessibility-first black/yellow or black/cyan palettes
+	Windows7,       ///< Aero-era glossy ribbon
+	Office2013,     ///< Metro-era flat Office ribbon
+	Office2016,     ///< Colored-header Office ribbon
+	Classic,        ///< Glossy classic ribbon (2007-era orb and gradient tabs)
+	Tonal           ///< Tonal elevated surfaces with a pill tab indicator
+};
+Q_DECLARE_METATYPE(SARibbonThemeFamily)
+
+/**
+ * \if ENGLISH
+ * @brief Selected-tab indicator painted by the ribbon tab bar
+ * @details Part of the structural identity of a theme family, not a palette color: Modern carries
+ *          an underline, Tonal a pill, Engineering fills the tab, and the legacy families leave the
+ *          indicator to their QSS.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief ribbon 标签栏绘制的选中标签指示器
+ * @details 属于主题系列的结构特征而非调色板颜色：Modern 使用下划线，Tonal 使用胶囊，
+ *          Engineering 由 QSS 填充选中标签，经典系列交给主题 QSS。
+ * \endif
+ */
+enum class SARibbonTabIndicator
+{
+	None = 0,   ///< No indicator; the theme QSS draws the selected tab
+	Underline,  ///< Short rounded rule at the tab bottom
+	Pill        ///< Centered rounded pill at the tab bottom
+};
+Q_DECLARE_METATYPE(SARibbonTabIndicator)
+
+/**
+ * \if ENGLISH
  * @brief Ribbon theme
  * @note Some QSS sizes cannot be obtained in C++ code, so for user-defined QSS themes, some sizes need to be set manually
  * @note For example, ribbon tab margin information cannot be obtained from QTabBar, which affects the drawing of SARibbonContextCategory
  * @note Therefore, after setting QSS, you need to reset the margin information into SARibbonTabBar
+ * @note Values 0-9 are the historical 2.x themes and must keep their values for source and binary
+ *       compatibility. The families added from 3.0 are allocated in blocks of ten above them, so a
+ *       new variant can join a family without renumbering the others.
  * \endif
  *
  * \if CHINESE
@@ -395,10 +452,13 @@ Q_DECLARE_METATYPE(SARibbonAlignment)
  * @note 由于有些qss的尺寸，在C++代码中无法获取到，因此针对用户自定义的qss主题，有些尺寸是需要手动设置进去的
  * @note 例如ribbon tab的margin信息，在QTabBar是无法获取到，而这个影响了SARibbonContextCategory的绘制，
  * @note 因此，在设置qss后需要针对margin信息重新设置进SARibbonTabBar中
+ * @note 0-9 是 2.x 的历史主题，必须保持数值不变以保证源码与二进制兼容；3.0 新增系列从它们之上
+ *       以十个为一组分配，新变体加入系列时无需重排其他值。
  * \endif
  */
 enum class SARibbonTheme
 {
+	// ---- Historical 2.x themes (values are part of the 2.x API contract) ----
 	RibbonThemeWindows7 = 0,     ///< Windows 7 theme
 	RibbonThemeOffice2013,       ///< Office 2013 theme
 	RibbonThemeOffice2016Blue,   ///< Office 2016 - Blue theme
@@ -409,6 +469,41 @@ enum class SARibbonTheme
 	RibbonThemeOffice2021Dark,   ///< Office 2021 - Dark theme
 	RibbonThemeDark,             ///< Dark theme
 	RibbonThemeDark2,            ///< Dark theme 2
+
+	// ---- Modern family: flat chrome + accent tab underline ---------------
+	RibbonThemeModernLight = 100,   ///< Modern Light: neutral light header, blue accent
+	RibbonThemeModernBlue,          ///< Modern Blue: brand-blue header, light content
+	RibbonThemeModernGreen,         ///< Modern Green: green-tinted header, green accent
+	RibbonThemeModernDark,          ///< Modern Dark: near-black header, cyan accent
+	RibbonThemeModernMidnight,      ///< Modern Midnight: blue-grey dark chrome
+
+	// ---- Engineering family: dense square industrial toolstrip -----------
+	RibbonThemeEngineeringLight = 200,   ///< Engineering Light: white MATLAB-like toolstrip
+	RibbonThemeEngineeringDark,          ///< Engineering Dark: graphite header, steel-blue accent
+	RibbonThemeEngineeringSilver,        ///< Engineering Silver: silver-blue header, light workbench
+	RibbonThemeEngineeringAmber,         ///< Engineering Amber: control-room dark with amber accent
+	RibbonThemeEngineeringBlueprint,     ///< Engineering Blueprint: deep navy with cyan accent
+	RibbonThemeEngineeringDrafting,      ///< Engineering Drafting: warm drafting-paper light
+
+	// ---- High Contrast family: accessibility -----------------------------
+	RibbonThemeHighContrastYellow = 300,  ///< High Contrast Yellow: black surface, yellow accent
+	RibbonThemeHighContrastCyan,          ///< High Contrast Cyan: black surface, cyan accent
+	RibbonThemeHighContrastWhite,         ///< High Contrast White: white surface, black ink
+
+	// ---- Classic family: glossy 2007-era ribbon --------------------------
+	RibbonThemeClassicBlue = 400,    ///< Classic Blue: glossy blue header and orb
+	RibbonThemeClassicSilver,        ///< Classic Silver: glossy silver header
+
+	// ---- Tonal family: elevated flat surfaces + pill indicator -----------
+	RibbonThemeTonalLight = 500,     ///< Tonal Light: purple-tinted primary header
+	RibbonThemeTonalDark,            ///< Tonal Dark: dark tonal surfaces
+
+	// ---- Windows 7 / Office 2013 additions -------------------------------
+	// These two families already exist at values 0 and 1, so their 3.0
+	// additions get their own blocks above the historical range.
+	RibbonThemeWindows7Aero = 600,   ///< Windows 7 Aero: glossy light chrome
+	RibbonThemeOffice2013White = 700,  ///< Office 2013 White: flat white chrome
+
 	RibbonThemeUserDefine = 1000
 };
 Q_DECLARE_METATYPE(SARibbonTheme)
@@ -1089,6 +1184,9 @@ Q_SIGNALS:
 #ifndef SARIBBONTHEMEMANAGER_H
 #define SARIBBONTHEMEMANAGER_H
 
+#include <QPalette>
+#include <QString>
+
 class QWidget;
 class SARibbonBar;
 enum class SARibbonTheme;
@@ -1105,11 +1203,137 @@ SA_RIBBON_EXPORT void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonThe
 SA_RIBBON_EXPORT void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme,
 									   const SARibbonThemePalette& palette);
 
+// Build the QPalette for non-ribbon widgets that matches a built-in theme (default palette for user themes)
+SA_RIBBON_EXPORT QPalette themePalette(SARibbonTheme theme);
+
+// QSS layer for non-ribbon widgets (docks, MDI workspace, tabs, menus, standard inputs); empty for user themes
+SA_RIBBON_EXPORT QString themeApplicationStyleSheet(SARibbonTheme theme);
+
+// Apply a built-in theme to the whole application: installs themePalette() and themeApplicationStyleSheet()
+SA_RIBBON_EXPORT void applyThemeToApplication(SARibbonTheme theme);
+
+// Enable or disable letting the ribbon theme also theme the whole application; enabled by default
+SA_RIBBON_EXPORT void setEnableApplicationTheme(bool on);
+
+// Query whether the ribbon theme is allowed to also theme the whole application
+SA_RIBBON_EXPORT bool isEnableApplicationTheme();
+
 }
 
 #endif  // SARIBBONTHEMEMANAGER_H
+
 /*** End of inlined file: SARibbonThemeManager.h ***/
 
+
+
+/*** Start of inlined file: SARibbonThemeData.h ***/
+#ifndef SARIBBONTHEMEDATA_H
+#define SARIBBONTHEMEDATA_H
+
+#include <QColor>
+#include <QList>
+#include <QMargins>
+#include <QString>
+#include <functional>
+
+namespace SA
+{
+
+// Context category highlight function type (same signature as SARibbonBar::FpContextCategoryHighlight)
+using SARibbonThemeContextHighlight = std::function< QColor(const QColor&) >;
+
+/**
+ * \if ENGLISH
+ * @brief Static descriptor table of the built-in ribbon themes
+ * @details A built-in theme is one row in a single table: family, display name, palette JSON, QSS
+ *          template, tab indicator, dark flags, tab margin, context category colors, context
+ *          highlight and baseline color. Before this table the same data lived in five maps plus
+ *          two switches inside SARibbonThemeManager / SARibbonUtil, so adding a theme meant touching
+ *          several places and a forgotten row failed silently.
+ *
+ *          The table is descriptor-only: it stores no current theme. The active theme stays on
+ *          SARibbonMainWindow / SARibbonWidget, so the same data can feed the theme chooser of an
+ *          example, the QML front end and the widgets theme manager without a global singleton.
+ * @note The historical 2.x themes are part of the table so a theme chooser lists everything that
+ *       SARibbon can render. Office 2021 / Dark / Dark2 belong to the Modern family because 3.0
+ *       merged them there; their palette and template stay the 2.x files.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 内置 ribbon 主题的静态描述表
+ * @details 一个内置主题是同一张表里的一行：系列、显示名、调色板 JSON、QSS 模板、页签指示器、
+ *          深色标记、标签边距、上下文标签颜色、上下文高亮函数和基线色。此前同一份数据散落在
+ *          SARibbonThemeManager / SARibbonUtil 的五张 map 和两个 switch 里，新增主题要改多处，
+ *          漏掉一处也不会报错。
+ *
+ *          本类只提供描述数据，不保存当前主题：当前主题仍由 SARibbonMainWindow / SARibbonWidget
+ *          持有，因此同一份表可以同时供示例的主题选择器、QML 前端和 widgets 主题管理器使用，
+ *          无需全局单例。
+ * @note 表里也包含 2.x 的历史主题，主题选择器因此能列出 SARibbon 能渲染的全部主题。
+ *       Office 2021 / Dark / Dark2 归入 Modern 系列（3.0 把它们并入了该系列），调色板与模板
+ *       仍沿用 2.x 的既有文件。
+ * \endif
+ */
+class SA_RIBBON_EXPORT SARibbonThemeData
+{
+public:
+	// The default theme of the library (kept as the 2.x default)
+	static SARibbonTheme defaultTheme();
+
+	// All built-in families in presentation order
+	static QList< SARibbonThemeFamily > families();
+
+	// Family of a built-in theme; user-defined themes report Modern
+	static SARibbonThemeFamily themeFamily(SARibbonTheme theme);
+
+	// English family name, suitable as a fallback when no translation is loaded
+	static QString familyDisplayName(SARibbonThemeFamily family);
+
+	// English theme name, suitable as a fallback when no translation is loaded
+	static QString themeDisplayName(SARibbonTheme theme);
+
+	// Themes of a family in presentation order
+	static QList< SARibbonTheme > themesOfFamily(SARibbonThemeFamily family);
+
+	// Default variant of a family (the first one in presentation order)
+	static SARibbonTheme defaultThemeOfFamily(SARibbonThemeFamily family);
+
+	// Whether the theme is one of the built-in themes
+	static bool isBuiltInTheme(SARibbonTheme theme);
+
+	// Built-in palette resource path of a theme (empty for RibbonThemeUserDefine)
+	static QString themePalettePath(SARibbonTheme theme);
+
+	// Built-in QSS template resource path of a theme (empty for RibbonThemeUserDefine)
+	static QString themeTemplatePath(SARibbonTheme theme);
+
+	// Selected-tab indicator painted by the tab bar (None for the legacy families)
+	static SARibbonTabIndicator themeTabIndicator(SARibbonTheme theme);
+
+	// Whether a built-in theme is a dark theme
+	static bool isDarkTheme(SARibbonTheme theme);
+
+	// Whether a built-in theme paints a dark (or strongly colored) title row
+	static bool isDarkHeaderTheme(SARibbonTheme theme);
+
+	// Tab margin per theme (affects SARibbonContextCategory drawing)
+	static QMargins themeMargins(SARibbonTheme theme);
+
+	// Context category color list per theme
+	static QList< QColor > themeContextColorList(SARibbonTheme theme);
+
+	// Context category highlight function per theme
+	static SARibbonThemeContextHighlight themeContextHighlight(SARibbonTheme theme);
+
+	// Tab bar baseline color per theme (only the Office 2013 family has a visible baseline)
+	static QColor themeBaselineColor(SARibbonTheme theme);
+};
+
+}  // namespace SA
+
+#endif  // SARIBBONTHEMEDATA_H
+
+/*** End of inlined file: SARibbonThemeData.h ***/
 
 
 /*** Start of inlined file: SARibbonThemePalette.h ***/
@@ -1120,6 +1344,7 @@ SA_RIBBON_EXPORT void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonThe
 #include <QHash>
 #include <QString>
 #include <QByteArray>
+#include <QPalette>
 
 namespace SA {
 
@@ -1149,9 +1374,15 @@ namespace SA {
  *
  *     "derived": {                    // Optional. Colors derived from keyColors via rules
  *         "accent-hover": {           //   Token name for the derived color
- *             "fn": "lighten",        //   Derive function: "lighten" or "darken"
+ *             "fn": "lighten",        //   Derive function: "lighten", "darken" or "blend"
  *             "base": "accent",       //   Source key color token name to derive from
  *             "amount": 15            //   Intensity percentage (e.g. 15 = lighter(115) or darker(115))
+ *         },
+ *         "content-hover-bg": {       //   "blend" mixes a tint color into the base:
+ *             "fn": "blend",          //   result = base*(1-t) + with*t, so hover fills follow
+ *             "base": "content-bg",   //   the theme accent and stay readable on both light
+ *             "with": "brand",        //   and dark surfaces.
+ *             "amount": 18            //   Percent of "with" mixed into "base" (0-100)
  *         },
  *         "accent-pressed": {
  *             "fn": "darken",
@@ -1206,9 +1437,15 @@ namespace SA {
  *
  *     "derived": {                    // 可选。通过规则从keyColors派生的颜色
  *         "accent-hover": {           //   派生颜色的标记名
- *             "fn": "lighten",        //   派生函数："lighten"（变亮）或"darken"（变暗）
+ *             "fn": "lighten",        //   派生函数："lighten"（变亮）、"darken"（变暗）或"blend"（混合）
  *             "base": "accent",       //   源键色标记名，从此颜色进行派生
  *             "amount": 15            //   强度百分比（例如15 = lighter(115)或darker(115)）
+ *         },
+ *         "content-hover-bg": {       //   "blend" 把染色色混入基色：
+ *             "fn": "blend",          //   结果 = base*(1-t) + with*t，因此悬停填充会跟随
+ *             "base": "content-bg",   //   主题强调色，且在浅色/深色表面上都保持可读。
+ *             "with": "brand",        //   混入的染色色标记名
+ *             "amount": 18            //   混入比例（0-100）
  *         },
  *         "accent-pressed": {
  *             "fn": "darken",
@@ -1271,13 +1508,20 @@ public:
 	// Check if this palette is a dark theme
 	bool isDark() const;
 
+	// Build a QPalette for ordinary (non-ribbon) widgets from these tokens; unspecified roles come from base
+	QPalette toQPalette(const QPalette& base = QPalette()) const;
+
 private:
 	struct DeriveRule
 	{
 		QString fn;
 		QString base;
+		QString with;  ///< Second token mixed into base (only used by "blend")
 		int amount;
 	};
+
+	// Resolve one derive rule ("lighten"/"darken"/"blend") into a color
+	QColor deriveColor(const DeriveRule& rule) const;
 
 	// Recalculate all derived colors from stored rules and current key colors
 	void recalculateDerived();
@@ -1833,6 +2077,15 @@ public:
 	void setEnableWordWrap(bool on);
 	// Checks if automatic text wrapping is enabled / 检查是否启用了自动文字换行
 	bool isEnableWordWrap() const;
+
+	// Set whether the button shows a dropdown indicator even without a menu / 设置无菜单时是否也显示下拉箭头
+	void setShowDropdownIndicator(bool on);
+	// Check whether the button shows a dropdown indicator without a menu / 获取无菜单时是否也显示下拉箭头
+	bool isShowDropdownIndicator() const;
+	// Get the rect reserved for the dropdown indicator / 获取为下拉箭头预留的矩形
+	QRect indicatorRect() const;
+	// Get the rect used to draw the caption / 获取绘制文字用的矩形
+	QRect textRect() const;
 
 	// Sets the button's maximum aspect ratio (width/height) / 设置按钮的最大宽高比
 	void setButtonMaximumAspectRatio(qreal v = 1.4);
@@ -2589,6 +2842,7 @@ public:
 
 #include <QTabBar>
 #include <QMargins>
+#include <QColor>
 
 /**
  * \if ENGLISH
@@ -2611,13 +2865,25 @@ public:
 	const QMargins& tabMargin() const;
 	// Sets the tab margin
 	void setTabMargin(const QMargins& tabMargin);
+	// Gets the selected-tab indicator style
+	SARibbonTabIndicator tabIndicatorStyle() const;
+	// Sets the selected-tab indicator style
+	void setTabIndicatorStyle(SARibbonTabIndicator indicator);
+	// Gets the selected-tab indicator color; an invalid color disables it
+	QColor tabUnderlineColor() const;
+	// Sets the selected-tab indicator color; an invalid color disables it
+	void setTabUnderlineColor(const QColor& color);
 
 protected:
 	// Estimates the size of a tab
 	QSize tabSizeHint(int index) const;
+	// Paints the tab bar and the selected-tab indicator
+	void paintEvent(QPaintEvent* event) override;
 
 private:
 	QMargins m_tabMargin;
+	SARibbonTabIndicator m_indicator { SARibbonTabIndicator::None };
+	QColor m_tabUnderlineColor;
 };
 
 #endif  // SARIBBONTABBAR_H
@@ -2827,6 +3093,154 @@ public:
 /*** End of inlined file: SARibbonPanelOptionButton.h ***/
 
 
+/*** Start of inlined file: SARibbonPanelCompressedButton.h ***/
+#ifndef SARIBBONPANELCOMPRESSEDBUTTON_H
+#define SARIBBONPANELCOMPRESSEDBUTTON_H
+
+#include <QPointer>
+
+class SARibbonPanel;
+class QStyleOptionToolButton;
+
+/**
+ * \if ENGLISH
+ * @brief Large button that represents a compressed panel in a SARibbonCategory
+ * @details When a panel does not fit in the category width and panel compression is enabled, the whole
+ *          panel is replaced by one large button showing the panel icon and name. Clicking the button
+ *          opens a popup that hosts the original panel. This class only draws the button; the category
+ *          layout decides when it is visible and where it is placed.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 表示被压缩面板的大按钮
+ * @details 当面板在 category 宽度内显示不下且启用了面板压缩时，整个面板会被一个显示面板图标和名称的
+ *          大按钮替代，点击该按钮会弹出一个承载原面板的弹出窗口。本类只负责按钮的绘制，何时显示以及
+ *          显示在哪里由 category 的布局决定。
+ * \endif
+ */
+class SA_RIBBON_EXPORT SARibbonPanelCompressedButton : public SARibbonToolButton
+{
+	Q_OBJECT
+public:
+	// Constructor for SARibbonPanelCompressedButton
+	explicit SARibbonPanelCompressedButton(QWidget* parent = nullptr);
+	// Destructor for SARibbonPanelCompressedButton
+	~SARibbonPanelCompressedButton() Q_DECL_OVERRIDE;
+
+	// Bind the button to the panel it represents
+	void setPanel(SARibbonPanel* panel);
+	// Get the panel this button represents
+	SARibbonPanel* panel() const;
+
+	// Size hint
+	QSize sizeHint() const Q_DECL_OVERRIDE;
+	// Minimum size hint
+	QSize minimumSizeHint() const Q_DECL_OVERRIDE;
+
+protected:
+	// Paint the dropdown arrow inside the rect reserved by the base layout
+	void paintIndicator(QPainter& p, const QStyleOptionToolButton& opt, const QRect& indicatorDrawRect)
+		Q_DECL_OVERRIDE;
+
+private:
+	// Refresh icon, text and metrics from the bound panel
+	void updateFromPanel();
+
+private:
+	QPointer< SARibbonPanel > mPanel;  ///< Panel represented by this button
+	qint64 mIconCacheKey { 0 };        ///< Cache key of the last applied panel icon
+	QString mLastName;                 ///< Last applied panel name
+	QSize mLastLargeIconSize;          ///< Last applied large icon size
+	QSize mLastSmallIconSize;          ///< Last applied small icon size
+	bool mMetricsApplied { false };    ///< Whether font related metrics were applied once
+};
+
+#endif  // SARIBBONPANELCOMPRESSEDBUTTON_H
+
+/*** End of inlined file: SARibbonPanelCompressedButton.h ***/
+
+
+/*** Start of inlined file: SARibbonPanelPopup.h ***/
+#ifndef SARIBBONPANELPOPUP_H
+#define SARIBBONPANELPOPUP_H
+
+#include <QFrame>
+#include <QPointer>
+
+class QVBoxLayout;
+class SARibbonPanel;
+
+/**
+ * \if ENGLISH
+ * @brief Popup window that hosts a compressed SARibbonPanel
+ * @details The popup temporarily re-parents the original panel into itself, so the panel is shown exactly
+ *          as if it were displayed in the ribbon (same buttons, galleries and custom widgets). It is
+ *          placed below the compressed panel button and closed by clicking outside, pressing Escape or
+ *          triggering any action of the panel. When it closes the panel moves back to its category and
+ *          is hidden again.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 承载被压缩 SARibbonPanel 的弹出窗口
+ * @details 弹出窗口会把原面板临时重新挂到自己下面，因此面板里的按钮、Gallery 和自定义控件都与在
+ *          ribbon 中直接显示时完全一致。窗口显示在被压缩面板按钮的下方，点击外部、按 Esc 或触发面板
+ *          内任意 action 都会关闭；关闭后面板会重新挂回 category 并恢复隐藏。
+ * \endif
+ */
+class SA_RIBBON_EXPORT SARibbonPanelPopup : public QFrame
+{
+	Q_OBJECT
+public:
+	// Constructor for SARibbonPanelPopup
+	explicit SARibbonPanelPopup(QWidget* parent = nullptr);
+	// Destructor for SARibbonPanelPopup
+	~SARibbonPanelPopup() Q_DECL_OVERRIDE;
+
+	// Show the panel below the given anchor rectangle (in global coordinates)
+	void showForPanel(SARibbonPanel* panel, const QRect& anchorGlobalRect, int contentHeight);
+	// Close the popup and give the panel back to its original parent
+	void closePanel();
+	// Get the panel hosted by the popup, nullptr when closed
+	SARibbonPanel* hostedPanel() const;
+	// Check whether the popup is currently showing the given panel
+	bool isShowing(const SARibbonPanel* panel) const;
+
+protected:
+	// Paint event
+	void paintEvent(QPaintEvent* e) Q_DECL_OVERRIDE;
+	// Hide event, gives the panel back to its category
+	void hideEvent(QHideEvent* e) Q_DECL_OVERRIDE;
+	// Key press event, Escape closes the popup
+	void keyPressEvent(QKeyEvent* e) Q_DECL_OVERRIDE;
+
+Q_SIGNALS:
+	/**
+	 * \if ENGLISH
+	 * @brief Emitted after the popup released its panel and closed
+	 * \endif
+	 *
+	 * \if CHINESE
+	 * @brief 弹出窗口关闭并归还原面板后发出
+	 * \endif
+	 */
+	void panelClosed();
+
+private:
+	// Move the panel back to its original parent
+	void releasePanel();
+
+private:
+	QVBoxLayout* mContentLayout { nullptr };      ///< Layout hosting the panel
+	QPointer< SARibbonPanel > mPanel;             ///< Panel currently hosted
+	QPointer< QWidget > mOriginalParent;          ///< Parent the panel is given back to
+	QMetaObject::Connection mActionConnection;    ///< Connection closing the popup on action trigger
+};
+
+#endif  // SARIBBONPANELPOPUP_H
+
+/*** End of inlined file: SARibbonPanelPopup.h ***/
+
+
 /*** Start of inlined file: SARibbonPanelItem.h ***/
 #ifndef SARIBBONPANELITEM_H
 #define SARIBBONPANELITEM_H
@@ -3014,6 +3428,8 @@ public:
 
 	// Check if word wrap is enabled
 	bool isEnableWordWrap() const;
+	// Maximum width this layout can use when its panel expands, 0 means unlimited
+	int maximumExpandedWidth() const;
 	// Maximum aspect ratio of buttons, this coefficient determines the maximum width of buttons
 	qreal buttonMaximumAspectRatio() const;
 	// Minimum width ratio of large buttons (relative to button height), this coefficient determines the minimum width of large buttons
@@ -3110,6 +3526,7 @@ private:
 #include <QLayout>
 #include <QWidget>
 #include <QLabel>
+#include <QIcon>
 class SARibbonMenu;
 class SARibbonGallery;
 class QGridLayout;
@@ -3212,6 +3629,8 @@ class SA_RIBBON_EXPORT SARibbonPanel : public QFrame
 	Q_PROPERTY(bool isCanCustomize READ isCanCustomize WRITE setCanCustomize)
 	Q_PROPERTY(bool isExpanding READ isExpanding WRITE setExpanding)
 	Q_PROPERTY(QString panelName READ panelName WRITE setPanelName NOTIFY panelNameChanged)
+	Q_PROPERTY(QIcon panelIcon READ panelIcon WRITE setPanelIcon NOTIFY panelIconChanged)
+	Q_PROPERTY(bool isCanCompress READ isCanCompress WRITE setCanCompress NOTIFY canCompressChanged)
 public:
 	/**
 	 * @brief Layout mode for the panel / 面板的布局模式
@@ -3354,6 +3773,8 @@ public:
 	void setExpanding(bool isExpanding = true);
 	// Check if it is expanding mode
 	bool isExpanding() const;
+	// Maximum width this panel can use in expanding mode, 0 means unlimited
+	int maximumExpandedWidth() const;
 
 	// Title bar height
 	int titleHeight() const;
@@ -3376,6 +3797,18 @@ public:
 	QString panelName() const;
 	// Set panel name
 	void setPanelName(const QString& title);
+
+	// Icon shown when the panel is compressed, empty means the first action icon is used
+	QIcon panelIcon() const;
+	// Set the icon shown when the panel is compressed
+	void setPanelIcon(const QIcon& icon);
+	// Icon actually drawn on the compressed panel button
+	QIcon effectivePanelIcon() const;
+
+	// Check whether this panel is allowed to be compressed to a button when it does not fit
+	bool isCanCompress() const;
+	// Set whether this panel is allowed to be compressed to a button when it does not fit
+	void setCanCompress(bool on);
 
 	// Large button height
 	int largeButtonHeight() const;
@@ -3486,6 +3919,32 @@ Q_SIGNALS:
 	 * \endif
 	 */
 	void panelNameChanged(const QString& n);
+
+	/**
+	 * \if ENGLISH
+	 * @brief Emitted when the icon shown on the compressed panel button changes
+	 * @param icon The new icon
+	 * \endif
+	 *
+	 * \if CHINESE
+	 * @brief 压缩面板按钮上显示的图标改变时发出
+	 * @param icon 新的图标
+	 * \endif
+	 */
+	void panelIconChanged(const QIcon& icon);
+
+	/**
+	 * \if ENGLISH
+	 * @brief Emitted when the panel compressibility changes
+	 * @param on True if the panel may be compressed
+	 * \endif
+	 *
+	 * \if CHINESE
+	 * @brief 面板是否允许压缩的属性改变时发出
+	 * @param on 面板允许压缩时为 true
+	 * \endif
+	 */
+	void canCompressChanged(bool on);
 
 protected:
 	// Handle action events
@@ -3739,6 +4198,7 @@ class SA_RIBBON_EXPORT SARibbonCategory : public QFrame
 	friend class SARibbonContextCategory;
 	Q_PROPERTY(bool isCanCustomize READ isCanCustomize WRITE setCanCustomize)
 	Q_PROPERTY(QString categoryName READ categoryName WRITE setCategoryName NOTIFY categoryNameChanged)
+	Q_PROPERTY(bool panelCompressionEnabled READ isPanelCompressionEnabled WRITE setPanelCompressionEnabled)
 public:
 	using FpPanelIterate = std::function< bool(SARibbonPanel*) >;
 
@@ -3835,6 +4295,17 @@ public:
 	// Get panel spacing
 	int panelSpacing() const;
 
+	// Set whether panels can be compressed into buttons when they do not fit
+	void setPanelCompressionEnabled(bool on);
+	// Check whether panel compression is enabled
+	bool isPanelCompressionEnabled() const;
+	// Set the order in which panels are compressed, listed panels are compressed first
+	void setPanelCollapseOrder(const QList< SARibbonPanel* >& order);
+	// Get the order in which panels are compressed
+	QList< SARibbonPanel* > panelCollapseOrder() const;
+	// Check whether the given panel is currently compressed into a button
+	bool isPanelCompressed(SARibbonPanel* panel) const;
+
 	// Set panel large icon size
 	void setPanelLargeIconSize(const QSize& largeSize);
 	// Get panel large icon size
@@ -3920,6 +4391,8 @@ protected:
 	void wheelEvent(QWheelEvent* event) override;
 	// Handle change event
 	void changeEvent(QEvent* event) override;
+	// Close the compressed panel popup when the category is hidden
+	void hideEvent(QHideEvent* event) override;
 
 	// Mark this as a context category
 	void markIsContextCategory(bool isContextCategory = true);
@@ -3973,6 +4446,8 @@ public:
 class SARibbonPanel;
 class SARibbonCategoryLayoutItem;
 class SARibbonSeparatorWidget;
+class SARibbonPanelCompressedButton;
+class SARibbonPanelPopup;
 
 /**
  * \if ENGLISH
@@ -4083,6 +4558,17 @@ public:
 	void setAnimationDuration(int duration);
 	// Get the duration of the animation
 	int animationDuration() const;
+
+	// Set whether panels can be compressed into buttons when they do not fit
+	void setPanelCompressionEnabled(bool on);
+	// Check whether panel compression is enabled
+	bool isPanelCompressionEnabled() const;
+	// Set the order in which panels are compressed, listed panels are compressed first
+	void setPanelCollapseOrder(const QList< SARibbonPanel* >& order);
+	// Get the order in which panels are compressed
+	QList< SARibbonPanel* > panelCollapseOrder() const;
+	// Check whether the given panel is currently compressed
+	bool isPanelCompressed(SARibbonPanel* panel) const;
 private Q_SLOTS:
 	void onLeftScrollButtonClicked();
 	void onRightScrollButtonClicked();
@@ -4093,6 +4579,12 @@ private:
 	void updateScrollOffset(int newXBase);
 	// Update scroll button visibility flags based on current scroll position
 	void updateScrollButtonVisibility();
+	// Show the popup hosting the given compressed panel
+	void showCompressedPanelPopup(SARibbonPanel* panel);
+	// Create the compressed button of an item on demand
+	SARibbonPanelCompressedButton* ensureCompressedButton(SARibbonCategoryLayoutItem* item);
+	// Refresh the compressed button from its panel and return its width
+	int compressedButtonWidth(SARibbonCategoryLayoutItem* item);
 };
 
 /**
@@ -4114,6 +4606,9 @@ public:
 	// Destructor for SARibbonCategoryLayoutItem
 	~SARibbonCategoryLayoutItem();
 	SARibbonSeparatorWidget* separatorWidget;
+	SARibbonPanelCompressedButton* compressedButton;  ///< Button shown in place of the panel when compressed
+	bool isCompressed;                                ///< Whether the panel is compressed to the button (applied)
+	bool plannedCompressed;                           ///< Compression planned by the current layout pass
 	// Convert the internal widget to a SARibbonPanel
 	SARibbonPanel* toPanelWidget();
 	QRect mWillSetGeometry;           ///< panel将要设置的Geometry
@@ -4688,6 +5183,10 @@ public:
 	SARibbonGalleryGroup* currentViewGroup() const;
 	// Get the popup viewport widget
 	SARibbonGalleryViewport* getPopupViewPort() const;
+	// Use the light paging-button glyphs intended for dark ribbon surfaces
+	void setDarkSurface(bool dark);
+	// Whether the paging buttons currently use the dark-surface glyph variant
+	bool isDarkSurface() const;
 
 public:
 	// Set the maximum width for gallery control buttons (default 15)
@@ -4793,6 +5292,16 @@ public:
 	int galleryHeight() const;
 	// 根据宽度计算高度推荐值
 	int heightHintForWidth(int w) const;
+	// Compute the popup geometry for the given anchor and screen rectangles
+	QRect popupGeometry(const QRect& anchorRect, const QRect& availableRect);
+	// Remembered popup size set by the user through the size grip (invalid when never resized)
+	QSize userPopupSize() const;
+	// Remember a popup size for the following popups (call clearUserPopupSize to forget it)
+	void setUserPopupSize(const QSize& size);
+	// Forget the remembered popup size
+	void clearUserPopupSize();
+	// Whether a user popup size is remembered
+	bool hasUserPopupSize() const;
 public Q_SLOTS:
 	void onTitleChanged(QWidget* w, const QString& title);
 
@@ -4807,6 +5316,25 @@ private:
 	QVBoxLayout* m_layout;                           ///< 内容窗口的布局
 	QMap< QWidget*, QLabel* > m_widgetToTitleLabel;  ///< 窗口到标题标签的映射
 	QSizeGrip* m_sizeGrip;                           ///< 尺寸调整手柄
+	QSize m_userSize;                                ///< 用户通过手柄记住的弹窗尺寸
+	QSize m_lastProgrammaticSize;                    ///< 最近一次计算出的弹窗尺寸
+	int m_maxPopupHeight { 0 };                      ///< 当前屏幕允许的弹窗最大高度
+	bool m_hasUserSize { false };                    ///< 是否记住了用户尺寸
+	bool m_applyingMinimums { false };               ///< 防止最小高度回灌触发的重入
+
+	// Recompute every group's grid metrics from the inline gallery height
+	void refreshGroupGridMetrics(int galleryHeight);
+	// Pin each group to its natural height at the popup width so the vertical
+	// layout can never squeeze the groups (the scroll area scrolls instead)
+	void applyContentMinimums(int popupWidth);
+	// Width the content widget gets inside a popup of the given width
+	int contentWidthFor(int popupWidth) const;
+	// Shrink the popup height to the real content height once the layout settled
+	void refitPopupToContent();
+	// Capture the grip size when it differs from the last programmatic size
+	void captureUserSizeIfChanged();
+	// Paint the popup on the theme's input surface (white for light themes)
+	void updatePopupBackground();
 };
 
 #endif  // SARIBBONGALLERY_H
@@ -4996,6 +5524,8 @@ class SA_RIBBON_EXPORT SARibbonBar : public QMenuBar
 	Q_PROPERTY(Qt::Alignment windowTitleAlignment READ windowTitleAlignment WRITE setWindowTitleAlignment)
 	Q_PROPERTY(bool enableWordWrap READ isEnableWordWrap WRITE setEnableWordWrap)
 	Q_PROPERTY(bool enableShowPanelTitle READ isEnableShowPanelTitle WRITE setEnableShowPanelTitle)
+	Q_PROPERTY(bool panelCompressionEnabled READ isPanelCompressionEnabled WRITE setPanelCompressionEnabled NOTIFY
+				   panelCompressionEnabledChanged)
 	Q_PROPERTY(bool enableIconRightText READ isEnableIconRightText WRITE setEnableIconRightText)
 	Q_PROPERTY(bool tabOnTitle READ isTabOnTitle WRITE setTabOnTitle)
 	Q_PROPERTY(SARibbonPanel::PanelLayoutMode panelLayoutMode READ panelLayoutMode WRITE setPanelLayoutMode NOTIFY
@@ -5160,6 +5690,9 @@ public:
 	// Get minimum mode action
 	QAction* minimumModeAction() const;
 
+	// Set the minimum mode button's icons (null: the style's standard icon)
+	void setMinimumModeButtonIcon(const QIcon& normalModeIcon, const QIcon& minimumModeIcon);
+
 	// Check if tab double click enables minimum mode
 	bool isEnableTabDoubleClickToMinimumMode() const;
 	// Set tab double click to enable minimum mode
@@ -5313,6 +5846,11 @@ public:
 	// Get panel spacing
 	int panelSpacing() const;
 
+	// Set whether panels can be compressed into buttons when they do not fit
+	void setPanelCompressionEnabled(bool on);
+	// Check whether panel compression is enabled
+	bool isPanelCompressionEnabled() const;
+
 	// Set panel tool button icon sizes
 	void setPanelToolButtonIconSize(const QSize& smallSize, const QSize& largeSize);
 	// Get panel tool button icon sizes
@@ -5439,6 +5977,19 @@ Q_SIGNALS:
 	 * \endif
 	 */
 	void panelLayoutModeChanged(SARibbonPanel::PanelLayoutMode nowMode);
+
+	/**
+	 * \if ENGLISH
+	 * @brief Emitted when the panel compression mode is enabled or disabled
+	 * @param on True if panels may be compressed to buttons when they do not fit
+	 * \endif
+	 *
+	 * \if CHINESE
+	 * @brief 面板压缩模式开启或关闭时发出
+	 * @param on 面板在宽度不足时允许压缩成按钮时为 true
+	 * \endif
+	 */
+	void panelCompressionEnabledChanged(bool on);
 
 	/**
 	 * \if ENGLISH
@@ -5731,6 +6282,7 @@ class SARibbonPanelOptionButton;
 class SARibbonSystemButtonBar;
 class SARibbonTitleIconWidget;
 class SARibbonPanelLabel;
+class SARibbonPanelCompressedButton;
 /**
  * \if ENGLISH
  * @brief Factory class for creating SARibbon sub-elements
@@ -5786,6 +6338,8 @@ public:
 	virtual SARibbonTitleIconWidget* createRibbonTitleIconWidget(QWidget* parent);
 	// Create SARibbonPanelLabel
 	virtual SARibbonPanelLabel* createRibbonPanelLabel(QWidget* parent);
+	// Create SARibbonPanelCompressedButton
+	virtual SARibbonPanelCompressedButton* createRibbonPanelCompressedButton(QWidget* parent);
 };
 
 #endif  // SARIBBONELEMENTFACTORY_H
