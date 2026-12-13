@@ -68,18 +68,19 @@ docs/en/python-guide/     ← Python绑定文档（英文）
 
 | 分支 | 职责 | 版本号 |
 |------|------|--------|
-| `master` | 已发布版本，只接受发布合并（`dev` 或 `dev-2.0` 的快进/发布合并），并打 tag | 当前 2.10.0 |
+| `master` | 已发布版本，只接受发布合并（`dev` 或 `dev-2.0` 的快进/发布合并），并打 tag | 2.11.0（2.x 终版，冻结） |
 | `dev` | **当前大版本开发线**，下一个发布从它出 | 3.0.0 |
-| `dev-2.0` | 2.x 维护线，只收 2.x 的 bugfix | 2.10.0 起 |
+| `dev-2.0` | 2.x 维护线，**自 v2.11.0 起冻结**，不再收改动 | 2.11.0 |
 
 `dev-3.0` 已于 2026-12-02 整体并入 `dev` 并删除；其他文档、注释、计划里出现的 `dev-3.0` 一律属历史表述，不要再往它提改动。
 
-两条线的同步规则：
+两条线的同步规则（2026-12-13 起，2.x 冻结后）：
 
-- `dev-2.0`（2.x）发布新版本后，把 `dev-2.0` 整体**合并**进 `dev`（不是 cherry-pick）。目录已重组（`src/SARibbonBar`→`src/core`+`src/widgets`，`example`→`examples/widgets`，`tests`→`tests/widgets`，submodule 上移 `3rdparty/`），合并时按新目录落位，冲突按「新架构优先、2.x 功能语义保留」解决；
-- 反向：`dev` 上修的 bug 如果 2.x 也需要，**从 `dev` cherry-pick 到 `dev-2.0`**（同一 fix 两侧都改，不靠合并回流），源码路径反向落位 `src/widgets/*`→`src/SARibbonBar/*`，并在两条线上各自编译/测试通过；
-- 路径/选项类改名以 `dev` 为准：`src/SARibbonBar/*` 一律落到 `src/widgets/*`，QWindowKit 固定在 `3rdparty/qwindowkit`；
-- 布局引擎相关 fix 在 `dev-2.0` 侧只改 `src/SARibbonBar/`，合并进 `dev` 时必须手工落到 `src/core/` 的引擎实现，并重跑 `core_PanelLayoutGolden`（必要时 `SARIBBON_GOLDEN_REGEN=1` 刷新基线并在测试注释里写明原因）。
+- **不做 git 层 merge / cherry-pick**。3.0 把 `src/SARibbonBar/` 拆成 `src/core` + `src/widgets` + `src/qml`、`example/` 改名 `examples/`、`tests/` 改名 `tests/widgets/`，两条线在 Git 层面是一边全删、一边全建：merge 只会产生整文件的删除/新增冲突，cherry-pick 的 patch 上下文也全部失配；
+- 同步只走台账 [plans/2x-to-3.0-port.md](plans/2x-to-3.0-port.md)：2.x 的每条提交在 A（3.0 已有同源实现）/ B（3.0 真缺）/ C（可机械重写）/ D（2.x 专属）中归类并附依据，B 与 C 在 `dev` 侧语义重写，各自编译/测试通过；
+- `dev-2.0` 自 v2.11.0 起冻结，只作历史参考；`master` 停在 v2.11.0，不再接受 2.x 改动；
+- 路径/选项类改名以 `dev` 为准：`src/SARibbonBar/*` 对应 `src/widgets/*`（布局引擎落在 `src/core/`），QWindowKit 固定在 `3rdparty/qwindowkit`；
+- 布局引擎相关改动只在 `dev` 的 `src/core/` 引擎实现上做，并重跑 `core_PanelLayoutGolden`（必要时 `SARIBBON_GOLDEN_REGEN=1` 刷新基线并在测试注释里写明原因）。
 
 发布流程：`dev`/`dev-2.0` 上完成版本号、`changlog.md`、`.github/release-notes/vX.Y.Z.md`（中英双语）、amalgamate 合并文件后打 tag（轻量标签，沿用 `v` 前缀），再合并进 `master` 并推送；GitHub Release 发布后 `release-amalgamated` 与 `sync-gitee` 两个工作流会自动挂附件、同步 Gitee。
 
