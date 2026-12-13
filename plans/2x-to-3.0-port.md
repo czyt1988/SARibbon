@@ -92,7 +92,7 @@
 | 项 | 状态 |
 |---|---|
 | v2.11.0 发布（版本号 / changelog / 发布说明 / amalgamate / tag / 推送） | 已完成 |
-| B-1 崩溃修复移植到 `dev` + 回归测试 | 见下节提交 |
-| B-2 主题集成文档（QML 宿主调色板注入、`QQuickWidget` 分工、单例 vs 多实例） | 见下节提交 |
+| B-1 崩溃修复移植到 `dev` + 回归测试 | 已完成：`b88c675c`（`src/widgets/SARibbonToolButton.cpp` 析构里 `setStyle(nullptr)` + `SARibbonToolButtonStyleLifetimeTest`；修复前以进程崩溃失败、修复后通过，全量 45 个测试通过） |
+| B-2 主题集成文档（QML 宿主调色板注入、`QQuickWidget` 分工、单例 vs 多实例） | 已完成：`64c2ef49`（`docs/zh|en/use-guide/qml-theme-integration.md` + mkdocs 导航，零代码落地档 1） |
 | C 类（qrc 快照自动化、截图脚本、SplitFrame 测试） | 未做，低优先 |
 | D 类 | 按定义不迁移 |
