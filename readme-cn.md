@@ -101,7 +101,7 @@
 
 ## 构建及使用
 
-SARibbon 3.0 提供两个合并集成文件（`SARibbonCore.h/.cpp` 与 `SARibbonWidgets.h/.cpp`），由 `tools/Amalgamate.sh` 生成（不再随仓库提交）。在 `tools/` 目录运行 `bash Amalgamate.sh` 本地生成，或从 GitHub Release 附件下载。
+SARibbon 3.0 提供两个合并集成文件（`SARibbonCore.h/.cpp` 与 `SARibbonWidgets.h/.cpp`），由 `tools/Amalgamate.sh` 生成（不再随仓库提交）。在仓库根目录运行 `bash tools/Amalgamate.sh` 或 `pwsh -File tools/Amalgamate.ps1` 本地生成，或从 GitHub Release 附件下载。3.0 不提供 qmake 支持（`.pro`/`.pri` 全部删除），qmake 工程请把合并文件 `SARibbonWidgets.h/.cpp` 加入自己的工程。
 
 如果你想编译为动态库，你可以参考下面文档[SARibbon构建说明](./docs/zh/build-guide/build-instructions.md)
 

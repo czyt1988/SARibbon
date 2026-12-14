@@ -2,7 +2,7 @@
 
 ## 禁止事项
 
-- **禁止读取或修改** `src/SARibbonCore.h/.cpp`、`src/SARibbonWidgets.h/.cpp`（旧名 `src/SARibbon.h/.cpp`）— 这是 amalgamate 工具生成的合并文件，不进仓库；所有源码改动应在 `src/core/`、`src/widgets/`、`src/qml/` 下进行，需要合并文件时运行 `tools/Amalgamate.sh` 重新生成
+- **禁止读取或修改** `src/SARibbonCore.h/.cpp`、`src/SARibbonWidgets.h/.cpp`（旧名 `src/SARibbon.h/.cpp`）— 这是 amalgamate 工具生成的合并文件，不进仓库；所有源码改动应在 `src/core/`、`src/widgets/`、`src/qml/` 下进行，需要合并文件时运行 `tools/Amalgamate.sh`（Windows 可用 `tools/Amalgamate.ps1`）重新生成
 - **禁止** `slots`/`signals`/`emit` → 用 `Q_SLOTS`/`Q_SIGNALS`/`Q_EMIT`
 - **禁止** 头文件 public 函数加双语 Doxygen → 仅用单行英文 `///`
 - **禁止** Q_PROPERTY 上加任何注释（分组注释如 `// == Ribbon properties ==` 可以）

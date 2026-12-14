@@ -29,11 +29,10 @@ jobs:
           arch: x64
 
       # tools/Amalgamate.exe is a Windows binary (no source in repo); the script
-      # is non-interactive (plan-03 S1-2: [ -t 0 ] guard + set -e).
+      # is non-interactive and resolves the repository root itself (plan-03 S1-2).
       - name: Generate single-file products
-        working-directory: tools
         shell: bash
-        run: bash Amalgamate.sh
+        run: bash tools/Amalgamate.sh
 
       - name: Build StaticExample (standalone)
         run: |

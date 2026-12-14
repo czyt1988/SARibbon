@@ -16,6 +16,7 @@
 | CMake | 3.15+ | **3.21+** |
 | Qt | 5.12+ | **5.15+** |
 | C++ | C++14（frameless 时 C++17） | **C++17**（全模块统一） |
+| qmake | 构建已移除（v2.6.3 起），仍有 `.pri` 引入 | **完全不支持**：`.pro` / `.pri` 全部删除，qmake 工程请用合并文件 |
 
 ## include 路径（必须改）
 
@@ -87,15 +88,29 @@ QAction 上的 `_sa_isCanCustomize` 动态属性通道对**命令级**标记不�
 
 ## 单文件发行
 
-`src/SARibbon.h/.cpp` 不再随仓库分发。获取方式：
+2.x 的 `src/SARibbon.h/.cpp` 不再存在。3.0 的合并产物是两对文件（均不随仓库提交）：
+
+- `SARibbonWidgets.h/.cpp`：core + widgets，绝大多数应用只需要这一对；
+- `SARibbonCore.h/.cpp`：仅 core，供不使用 widgets 的工程使用。
+
+获取方式：
 
 ```bash
-# 本地生成（4 个产物：SARibbonCore.h/.cpp 与 SARibbonWidgets.h/.cpp）
-cd tools && bash Amalgamate.sh
+# 在仓库根目录生成到 src/（4 个产物，已被 .gitignore 忽略）
+bash tools/Amalgamate.sh
+# Windows PowerShell 等价写法
+pwsh -File tools/Amalgamate.ps1
 ```
 
-或从 GitHub Release 附件下载打包好的产物。StaticExample 已改为守卫式构建：产物缺失时
-警告并跳过，不影响其余示例构建。
+或从 GitHub Release 附件下载发布时提供的 4 个文件/打包 zip。StaticExample 已改为守卫式构建：
+产物缺失时警告并跳过，不影响其余示例构建。
+
+## qmake 已移除
+
+3.0 **不提供 qmake 支持**：`cmake/*.pri`、`importSARibbonBarLib.pri` 等 qmake 引入文件已删除，
+仓库也不再有 SARibbon 自身的 `SARibbon.pro`。qmake 工程若必须使用 SARibbon，只能自行把 `SARibbonWidgets.h` /
+`SARibbonWidgets.cpp` 加入 `HEADERS` 与 `SOURCES`（需 C++17 和 moc），不再有官方 qmake 构建/引入路径。
+这也是对 v2.6.3“移除 qmake 构建”的收尾：2.x 遗留的 `.pri` 引入在 3.0 一并删除。
 
 ## Python 绑定
 

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to attach the amalgamated files to (e.g. v2.9.6)
+        description: Existing release tag to attach the amalgamated files to (e.g. v3.0.0)
         required: true
         type: string
 
@@ -17,33 +17,69 @@ concurrency:
   group: attach-amalgamated-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: false
 
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
 jobs:
   attach:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - name: Checkout release tag
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
 
-      - name: Check the amalgamated files
-        env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      # The 3.0 amalgamated products are git-ignored, so they must be generated
+      # from the released sources instead of being read back from the tag.
+      - name: Generate amalgamated products
+        shell: pwsh
+        run: ./tools/Amalgamate.ps1
+
+      - name: Verify products and version
+        shell: pwsh
         run: |
-          for f in src/SARibbon.h src/SARibbon.cpp; do
-            test -s "${f}" || { echo "::error::${f} is missing at tag ${TAG}"; exit 1; }
-          done
-          FILE_VERSION=$(grep -a -m1 -o 'SARIBBON_VERSION "[^"]*"' src/SARibbon.h | sed 's/.*"\(.*\)"/\1/')
-          if [ "v${FILE_VERSION}" != "${TAG}" ]; then
-            echo "::warning::src/SARibbon.h reports version ${FILE_VERSION} but the release tag is ${TAG}; the amalgamated files may be stale"
-          else
-            echo "Amalgamated files match version ${FILE_VERSION}"
-          fi
+          $products = @(
+            'src/SARibbonCore.h',
+            'src/SARibbonCore.cpp',
+            'src/SARibbonWidgets.h',
+            'src/SARibbonWidgets.cpp'
+          )
+          foreach ($f in $products) {
+            if (-not (Test-Path $f) -or (Get-Item $f).Length -eq 0) {
+              throw "$f is missing or empty at tag $env:TAG"
+            }
+          }
+          $match = Select-String -Path 'src/SARibbonWidgets.h' `
+            -Pattern '^#define SARIBBON_VERSION "([^"]+)"' | Select-Object -First 1
+          if (-not $match) {
+            throw 'SARIBBON_VERSION not found in src/SARibbonWidgets.h'
+          }
+          $fileVersion = $match.Matches[0].Groups[1].Value
+          if ("v$fileVersion" -ne $env:TAG) {
+            Write-Warning "src/SARibbonWidgets.h reports version $fileVersion but the release tag is $env:TAG; the amalgamated files may be stale"
+          }
+          else {
+            Write-Host "Amalgamated files match version $fileVersion"
+          }
+
+      - name: Package the products
+        shell: pwsh
+        run: |
+          $zip = 'SARibbon-' + $env:TAG + '-amalgamated.zip'
+          Compress-Archive -Path @(
+            'src/SARibbonCore.h',
+            'src/SARibbonCore.cpp',
+            'src/SARibbonWidgets.h',
+            'src/SARibbonWidgets.cpp'
+          ) -DestinationPath $zip -Force
 
       - name: Upload to the GitHub release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          gh release upload "${TAG}" src/SARibbon.h src/SARibbon.cpp \
+          gh release upload "${TAG}" \
+            src/SARibbonCore.h src/SARibbonCore.cpp \
+            src/SARibbonWidgets.h src/SARibbonWidgets.cpp \
+            "SARibbon-${TAG}-amalgamated.zip" \
             --repo "${GITHUB_REPOSITORY}" --clobber

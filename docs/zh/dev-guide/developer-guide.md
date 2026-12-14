@@ -111,8 +111,8 @@ SARibbon/
 │   │   ├── 3rdparty/             ← 第三方代码
 │   │   ├── i18n/                 ← 翻译文件 (.ts/.qm)
 │   │   └── resource/             ← 资源文件
-│   ├── SARibbon.cpp              ← 合并文件，禁止修改
-│   └── SARibbon.h                ← 合并文件，禁止修改
+│   ├── SARibbonCore.cpp / .h      ← 合并文件（生成物，禁止修改）
+│   └── SARibbonWidgets.cpp / .h   ← 合并文件（生成物，禁止修改）
 ├── example/
 │   └── MainWindowExample/        ← 主要示例程序
 ├── tests/                        ← 单元测试（Qt Test 框架）
@@ -134,7 +134,7 @@ SARibbon/
 | `src/widgets/3rdparty/` | 第三方代码，通常不需要修改 | 极低 |
 | `example/` | 示例程序，用于验证和演示功能 | 中频 |
 | `tests/` | 单元测试，需 `BUILD_TESTS=ON` 启用 | 中频 |
-| `tools/` | Amalgamate 合并工具，用于生成单文件版本 | 极低 |
+| `tools/` | Amalgamate 合并工具，用于生成 3.0 的合并文件（`SARibbonCore.*` / `SARibbonWidgets.*`） | 极低 |
 | `docs/` | 文档目录 | 低频 |
 
 ## 禁止修改的文件和目录
@@ -142,7 +142,7 @@ SARibbon/
 !!! danger "严格禁止修改的文件"
     以下文件和目录**绝对禁止**修改，任何改动都将导致构建问题或与合并工具冲突：
 
-    - **`src/SARibbon.cpp`** 和 **`src/SARibbon.h`**：这两个文件由 `tools/` 下的 Amalgamate 工具自动生成，将 `src/widgets/` 下的所有源文件合并为单文件。手动修改会在下次生成时被覆盖。
+    - **`src/SARibbonCore.h/.cpp`** 和 **`src/SARibbonWidgets.h/.cpp`**：这 4 个文件由 `tools/Amalgamate.sh`（或 `tools/Amalgamate.ps1`）调用 Amalgamate 自动生成，把 `src/core/` 与 `src/widgets/` 的源文件合并为两对单文件。它们不进仓库，手动修改会在下次生成时被覆盖。
     - **`src/widgets/SARibbonBarVersionInfo.h`**：由 CMake 的 `configure_file` 从 `.h.in` 模板自动生成，记录版本号信息。
 
     所有源码改动必须在 **`src/widgets/`** 目录下进行。
@@ -729,9 +729,9 @@ bar->iteratePanel([](SARibbonPanel* panel) -> bool {
 
 通过继承 `SARibbonElementFactory` 并重写对应的虚方法来实现。在 `main()` 函数中、创建任何 Ribbon 窗口之前，调用 `SARibbonElementManager::instance()->setupFactory(new MyFactory)` 设置自定义工厂。这样所有通过工厂创建的子组件都会使用你的自定义实现。
 
-### Q2: 为什么不能直接修改 src/SARibbon.h 和 src/SARibbon.cpp？
+### Q2: 为什么不能直接修改 src/SARibbonCore.h/.cpp 和 src/SARibbonWidgets.h/.cpp？
 
-这两个文件由 `tools/` 目录下的 Amalgamate 工具自动从 `src/widgets/` 下的源文件合并生成。任何手动修改会在下次执行合并工具时被覆盖。所有改动必须在 `src/widgets/` 目录下的原始源文件中进行。
+这 4 个文件由 `tools/Amalgamate.sh`（或 `tools/Amalgamate.ps1`）调用 Amalgamate，从 `src/core/` 与 `src/widgets/` 下的源文件合并生成。任何手动修改会在下次执行合并工具时被覆盖。所有改动必须在 `src/core/` 或 `src/widgets/` 目录下的原始源文件中进行。
 
 ### Q3: PIMPL 模式下，为什么析构函数必须在 .cpp 中定义？
 

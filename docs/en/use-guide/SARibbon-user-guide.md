@@ -11,12 +11,12 @@
 
 SARibbon is a Qt library for creating modern Ribbon interfaces, with a style similar to Microsoft Office or WPS. It is designed for complex desktop applications, effectively organizing a large number of functions, and is commonly used in the interface development of industrial software.
 
-Before starting coding, you need to integrate the SARibbon library into your Qt project. The simplest way is **static embedding**, which is to directly copy the source files `SARibbon.h` and `SARibbon.cpp` into your project.
+Before starting coding, you need to integrate the SARibbon library into your Qt project. The simplest way is **static embedding**: copy `SARibbonWidgets.h` and `SARibbonWidgets.cpp` (provided as GitHub Release assets, or generated with `tools/Amalgamate.ps1` / `tools/Amalgamate.sh`) into your project and add them to the build target. 3.0 has no qmake inclusion files and no longer uses the 2.x `SARibbon.h` / `SARibbon.cpp` names.
 
 ## Quick Start
 
 ```cpp
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 #include <QApplication>
 
 int main(int argc, char* argv[])
@@ -45,7 +45,7 @@ int main(int argc, char* argv[])
 
 | Topic | Document | Description |
 |-------|----------|-------------|
-| Building | [Build Instructions](../build-guide/build-instructions.md) | How to build SARibbon (CMake/QMake) |
+| Building | [Build Instructions](../build-guide/build-instructions.md) | How to build SARibbon (CMake; qmake is not supported) |
 | Integration | [Importing the Library](./import-SARibbon.md) | Static/dynamic integration into your project |
 | Window Setup | [Create a Ribbon-Style Window](./create-ribbon-style-window.md) | SARibbonMainWindow / SARibbonWidget usage |
 | UI Creation | [Creating the Ribbon UI](./create-ribbon-ui.md) | Category, Panel, Action, Gallery, etc. |

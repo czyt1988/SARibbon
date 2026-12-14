@@ -1,40 +1,88 @@
 # Importing the SARibbon Library
 
-- ✅ **Static embedding**: Just copy `SARibbon.h` + `SARibbon.cpp` to integrate
-- ✅ **CMake find_package**: Build & install, then `find_package(SARibbon COMPONENTS Widgets)` to link the dynamic library
-- ✅ **qmake pri inclusion**: One-line `importSARibbonBarLib.pri` completes integration
-- ✅ **Optional QWindowKit**: Enable borderless window & Windows 11 Snap Layout via preprocessor macros
-- ✅ **Static lib resource init**: `Q_INIT_RESOURCE` auto-loads resources when built as static library
+- ✅ **Static embedding**: add `SARibbonWidgets.h` + `SARibbonWidgets.cpp` to your project (provided as release assets)
+- ✅ **CMake find_package**: install SARibbon and consume it with `find_package(SARibbon COMPONENTS Widgets)`
+- ✅ **Optional QWindowKit**: enable borderless windows and Windows 11 Snap Layout through preprocessor macros
+- ✅ **Static library resource init**: `Q_INIT_RESOURCE` loads the resources when SARibbon is built statically
+- ⚠️ **No qmake support**: 3.0 no longer ships any qmake build or `.pri` inclusion files; qmake projects should use the amalgamated files
 
 ---
 
-## Direct Inclusion
+## Choosing an integration method
 
-Direct inclusion is the simplest integration method. Just add `src/SARibbon.h` and `src/SARibbon.cpp` to your project. By default, QWindowKit (qwk) is not enabled. If you need to enable it, do the following:
-
-1. Add preprocessor macros
-
-- Set `SARIBBON_USE_3RDPARTY_FRAMELESSHELPER` to 1
-- Set `SARIBBON_ENABLE_SNAP_LAYOUT` to 1
-
-If using qmake, add the following to your `.pro` file:
-
-```shell
-# Define macros with values
-DEFINES += SARIBBON_USE_3RDPARTY_FRAMELESSHELPER=1
-DEFINES += SARIBBON_ENABLE_SNAP_LAYOUT=1
+```mermaid
+flowchart TD
+    A[Choose an integration method] --> B{Build SARibbon separately?}
+    B -->|Yes| C{Shared library?}
+    C -->|Yes| D[CMake shared library<br/>find_package]
+    C -->|No| E[CMake static library<br/>SARIBBON_BUILD_STATIC_LIBS=ON]
+    B -->|No| F{Project size}
+    F -->|Small project<br/>quick integration| G[Amalgamated files<br/>copy .h + .cpp]
+    F -->|Large project<br/>shared by modules| H[CMake add_subdirectory<br/>or installed find_package]
 ```
 
-If using a Visual Studio project:
+!!! tip "Quick choice"
+    - **Fastest start**: use the `SARibbonWidgets.h` + `SARibbonWidgets.cpp` pair
+    - **Production project**: build a shared library and use `find_package`
+    - **qmake project**: 3.0 has no qmake integration; add the amalgamated files to `HEADERS`/`SOURCES` yourself (C++17 + moc required). There is no one-line `.pri` include any more
+
+## Direct inclusion (amalgamated files)
+
+The 3.0 amalgamated files are generated from the sources by Amalgamate and are **not committed**. There are four products:
+
+| Product | Contents | Use case |
+|---------|----------|----------|
+| `SARibbonWidgets.h` + `SARibbonWidgets.cpp` | core + widgets | Almost every application; copy just this pair |
+| `SARibbonCore.h` + `SARibbonCore.cpp` | core only (layout engines, theme data, ...) | Projects that do not use the widgets frontend |
+
+`SARibbonWidgets.h` already contains every core declaration, so no per-class header is needed.
+
+Get the files in one of two ways:
+
+1. Download the amalgamated files attached to the GitHub Release (the four files, or the packaged zip).
+2. Generate them locally (they are written to `src/`, which is git-ignored):
+
+   ```powershell
+   # Windows PowerShell
+   pwsh -File tools/Amalgamate.ps1
+   ```
+
+   ```bash
+   # Git Bash / MSYS2 / WSL
+   bash tools/Amalgamate.sh
+   ```
+
+Copy `SARibbonWidgets.h` and `SARibbonWidgets.cpp` into your project (or point at the `src/` directory) and add them to the build target. The amalgamated files define `SA_RIBBON_BAR_NO_EXPORT` / `SA_COLOR_WIDGETS_NO_DLL` internally, so you do not need to define them yourself.
+
+QWindowKit (qwk) is disabled by default. To enable it, add the preprocessor macros:
+
+- Set `SARIBBON_USE_3RDPARTY_FRAMELESSHELPER` to 1
+- Set `SARIBBON_ENABLE_SNAP_LAYOUT` to 1 (optional)
+
+For CMake:
+
+```cmake
+target_compile_definitions(${YOUR_TARGET} PRIVATE
+    SARIBBON_USE_3RDPARTY_FRAMELESSHELPER=1
+    SARIBBON_ENABLE_SNAP_LAYOUT=1
+)
+```
+
+For a Visual Studio project:
 
 - Right-click the project → Properties
 - Select C/C++ → Preprocessor
 - Add the macros under Preprocessor Definitions
 
+!!! warning "qmake projects"
+    3.0 removed every qmake inclusion file (`cmake/*.pri`, `importSARibbonBarLib.pri`, ...) and no longer ships a
+    SARibbon `.pro` project; qmake build/inclusion is not supported. If you must use SARibbon from qmake, add the amalgamated
+    files to `HEADERS` and `SOURCES` yourself and configure C++17 and moc. That path is not covered by the
+    project's CI.
+
 ## Bringing SARibbon into a CMake project
 
-1. Build and install SARibbon with CMake first.
-2. In your own `CMakeLists.txt`:
+Build and install SARibbon with CMake first.
 
 ### 1. Tell CMake where SARibbon was installed
 
@@ -46,11 +94,13 @@ set(SARibbon_DIR "C:/src/Qt/SARibbon/bin_qt6.7.3_MSVC_x64/lib/cmake/SARibbon")
 
 ### 2. Load the package
 
+3.0 uses a component-based package: `find_package(SARibbon ...)` loads
+`lib/cmake/SARibbon/SARibbonConfig.cmake`, which sets the include paths, compile
+definitions and dependencies (Qt, optionally QWindowKit):
+
 ```cmake
 find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # or Core / Qml
 ```
-
-This fills the imported targets, include directories and compile definitions.
 
 > **Migrating from 2.x**: 3.0 only keeps the `SARibbon` package and the
 > `SARibbon::Core` / `SARibbon::Widgets` targets. The legacy `SARibbonBar`
@@ -65,148 +115,83 @@ target_link_libraries(${YOUR_TARGET} PUBLIC SARibbon::Widgets)
 
 That is all that is required.
 
----
+## Importing a static library
 
-## Bringing SARibbon into a qmake project
+If SARibbon was built statically (`SARIBBON_BUILD_STATIC_LIBS=ON`), consume it
+exactly like the shared library, but initialize the resources manually in
+`main()`:
 
-!!! warning 
-    Qt 6 officially deprecated qmake; SARibbon may drop qmake support in a future release.
-
-After you built SARibbon with qmake you will find a folder  
-`bin_qt{version}_{MSVC|GNU}_x{32|64}` that contains the libraries and DLLs.  
-A convenience pri file, `importSARibbonBarLib.pri`, automatically adds these to your project.
-
-Step-by-step:
-
-### 1. Copy the source tree
-
-Create a `3rdparty` folder inside your project and copy the whole `SARibbon` directory into it.
-
-> The repository already contains several *.pri* files that make inclusion trivial.  
-> `importSARibbonBarLib.pri` is the entry point; adapt it if you change the directory layout.
-
-### 2. Edit `common.pri`
-
-Open `3rdparty/SARibbon/common.pri` and uncomment the options you need:
-
-```shell
-# SA_RIBBON_CONFIG += use_frameless
-#     Use the QWindowKit borderless helper (C++17, Qt ≥ 5.14 or Qt ≥ 6.4).
-#     Adds native snap, better multi-screen support on Ubuntu/macOS.
-#     If enabled, set the install path:
-# SA_RIBBON_QWindowKit_Install_DIR = $$SARIBBON_BIN_DIR
-
-# SA_RIBBON_CONFIG += enable_snap_layout
-#     Enable Windows-11 Snap-Layout (only valid when use_frameless is set).
+```c++ hl_lines="4-6"
+int main(int argc, char* argv[])
+{
+    QApplication a(argc, argv);
+#ifdef SA_RIBBON_BAR_NO_EXPORT
+    Q_INIT_RESOURCE(SARibbonResource);  // load resources of a static build
+#endif
+    MyRibbonWindow w;
+    w.show();
+    return a.exec();
+}
 ```
 
-### 3. Include the pri file
+## Public preprocessor macros
 
-In your `.pro` file add:
-
-```shell
-include($$PWD/3rdparty/SARibbon/importSARibbonBarLib.pri)
-```
-
-Typical resulting tree:
-
-```
-your-project.pro
-3rdparty/
-└── SARibbon/
-    ├── importSARibbonBarLib.pri   (entry point)
-    ├── SARibbonBar.pri            (sets libs & includes)
-    ├── common.pri                 (your tweaks)
-    ├── bin_qt5.14.2_MSVC_x64/   (binaries)
-    └── src/
-```
-
-The three pri files above are the only ones you normally touch.
-
----
-
-## Public pre-processor macros
-
-When you consume a **pre-built** SARibbon library (especially with MSVC) you **must** define the same macros that were used while building it:
+When consuming a **pre-built** SARibbon library (especially with MSVC) you must
+define the same macros that were used while building it:
 
 | Macro | Value | Meaning |
 |-------|-------|---------|
 | `SARIBBON_USE_3RDPARTY_FRAMELESSHELPER` | 1/0 | Built with/without QWindowKit |
-| `SARIBBON_ENABLE_SNAP_LAYOUT` | 1/0 | Snap-layout support (only if previous = 1) |
+| `SARIBBON_ENABLE_SNAP_LAYOUT` | 1/0 | Snap-layout support (only if the previous one is 1) |
 
----
+## Complete CMakeLists.txt example for direct inclusion
 
-## Enabling QWindowKit in a *static* inclusion
-
-Static inclusion = add `SARibbon.h` + `SARibbon.cpp` directly to your project  
-(QWindowKit is **off** by default here).
-
-To turn it on:
-
-1. Define the macros  
-   `SARIBBON_USE_3RDPARTY_FRAMELESSHELPER=1`  
-   `SARIBBON_ENABLE_SNAP_LAYOUT=1`   (optional)
-
-2. qmake example:
-
-   ```shell
-   DEFINES += SARIBBON_USE_3RDPARTY_FRAMELESSHELPER=1 \
-              SARIBBON_ENABLE_SNAP_LAYOUT=1
-   ```
-
-3. Visual Studio example:
-
-   Project → Properties → C/C++ → Preprocessor →  
-   Preprocessor Definitions → add the two macros above.
-
-Rebuild—QWindowKit support is now active even in the single-header/static mode.
-
-## Complete CMakeLists.txt Example for Direct Inclusion
-
-Below is a complete CMakeLists.txt configuration for directly embedding `SARibbon.h` and `SARibbon.cpp` into your project (referenced from `example/StaticExample`):
+Below is a complete CMakeLists.txt for embedding `SARibbonWidgets.h` and
+`SARibbonWidgets.cpp` into your project (referenced from
+`examples/widgets/StaticExample`):
 
 ```cmake
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.21)
 project(MyRibbonApp VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-# Qt6 requires C++17, Qt5 uses C++14
-if(QT_VERSION_MAJOR EQUAL 6)
-    set(CMAKE_CXX_STANDARD 17)
-else()
-    set(CMAKE_CXX_STANDARD 14)
-endif()
+# The 3.0 amalgamated files always use C++17
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Find Qt
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets Svg)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets Svg)
 
-# SARibbon source file paths (adjust according to actual location)
+# Path to the amalgamated files (adjust; may also point at the extracted release assets)
 set(SARIBBON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/SARibbon/src)
 
-# Add your source files and the two SARibbon files
 add_executable(${PROJECT_NAME}
     main.cpp
     mainwindow.cpp
     mainwindow.h
-    ${SARIBBON_DIR}/SARibbon.h
-    ${SARIBBON_DIR}/SARibbon.cpp
+    ${SARIBBON_DIR}/SARibbonWidgets.h
+    ${SARIBBON_DIR}/SARibbonWidgets.cpp
 )
 
-# This macro must be defined for static inclusion
-target_compile_definitions(${PROJECT_NAME} PRIVATE SA_RIBBON_BAR_NO_EXPORT)
+# Resolve #include "SARibbonWidgets.h"
+target_include_directories(${PROJECT_NAME} PRIVATE ${SARIBBON_DIR})
 
-# Link Qt libraries
+# Must be 0 when QWindowKit is not enabled (same as StaticExample)
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    SARIBBON_USE_3RDPARTY_FRAMELESSHELPER=0
+)
+
+# Ribbon icons and theme resources use Qt Svg
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Gui
     Qt${QT_VERSION_MAJOR}::Widgets
+    Qt${QT_VERSION_MAJOR}::Svg
 )
 ```
 
 !!! tip "Tip"
-    Direct inclusion is the simplest approach, suitable for quick start. For larger projects or when sharing SARibbon across multiple projects, it is recommended to build as a dynamic library and include via `find_package`.
+    Direct inclusion is the simplest approach and is suitable for a quick start. For larger projects or when sharing SARibbon across multiple projects, build it as a shared library and include it via `find_package`.

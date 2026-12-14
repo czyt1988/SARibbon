@@ -24,7 +24,10 @@ env:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    # Amalgamate.exe is a Windows binary, so the products are generated on the
+    # same kind of runner as release-amalgamated. The bash steps below run under
+    # Git Bash and use the curl/jq/gh tools available on the Windows image.
+    runs-on: windows-latest
     steps:
       - name: Checkout release tag
         uses: actions/checkout@v7
@@ -32,7 +35,26 @@ jobs:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
           fetch-depth: 0
 
+      # The amalgamated products are git-ignored and must be regenerated from
+      # the released sources before they can be attached to the Gitee release.
+      - name: Generate amalgamated products
+        shell: pwsh
+        run: ./tools/Amalgamate.ps1
+
+      - name: Package the products
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          Compress-Archive -Path @(
+            'src/SARibbonCore.h',
+            'src/SARibbonCore.cpp',
+            'src/SARibbonWidgets.h',
+            'src/SARibbonWidgets.cpp'
+          ) -DestinationPath "SARibbon-$env:TAG-amalgamated.zip" -Force
+
       - name: Push the release tag to Gitee
+        shell: bash
         env:
           GITEE_USER: ${{ secrets.GITEE_USERNAME }}
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
@@ -54,6 +76,7 @@ jobs:
           git push gitee "refs/tags/${TAG}:refs/tags/${TAG}"
 
       - name: Create or update the Gitee release
+        shell: bash
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -76,7 +99,8 @@ jobs:
           if [ -z "${RELEASE_BODY}" ]; then
             echo "::warning::No release notes found for ${TAG}"
           fi
-          printf '%s' "${RELEASE_BODY}" > /tmp/gitee-body.txt
+          printf '%s' "${RELEASE_BODY}" > "${RUNNER_TEMP:-/tmp}/gitee-body.txt"
+          BODY_FILE="${RUNNER_TEMP:-/tmp}/gitee-body.txt"
 
           NAME="${RELEASE_NAME}"
           if [ -z "${NAME}" ] || [ "${NAME}" = "null" ]; then
@@ -92,11 +116,11 @@ jobs:
               --data-urlencode "access_token=${GITEE_TOKEN}" \
               --data-urlencode "tag_name=${TAG}" \
               --data-urlencode "name=${NAME}" \
-              --data-urlencode "body@/tmp/gitee-body.txt" \
-              --data-urlencode "prerelease=false" > /tmp/gitee-update.json || true
-            if ! jq -e '.id' /tmp/gitee-update.json > /dev/null 2>&1; then
+              --data-urlencode "body@${BODY_FILE}" \
+              --data-urlencode "prerelease=false" > "${RUNNER_TEMP:-/tmp}/gitee-update.json" || true
+            if ! jq -e '.id' "${RUNNER_TEMP:-/tmp}/gitee-update.json" > /dev/null 2>&1; then
               echo "::warning::Failed to update the existing Gitee release, its notes are unchanged"
-              cat /tmp/gitee-update.json
+              cat "${RUNNER_TEMP:-/tmp}/gitee-update.json"
             fi
             echo "RELEASE_ID=${EXISTING_ID}" >> "$GITHUB_ENV"
             exit 0
@@ -107,7 +131,7 @@ jobs:
             --data-urlencode "tag_name=${TAG}" \
             --data-urlencode "target_commitish=${TARGET_COMMITISH}" \
             --data-urlencode "name=${NAME}" \
-            --data-urlencode "body@/tmp/gitee-body.txt" \
+            --data-urlencode "body@${BODY_FILE}" \
             --data-urlencode "prerelease=false")
           echo "${RESP}" | jq -e '.id' > /dev/null || { echo "Gitee release creation failed:"; echo "${RESP}"; exit 1; }
           RELEASE_ID=$(echo "${RESP}" | jq -r '.id')
@@ -115,15 +139,19 @@ jobs:
           echo "RELEASE_ID=${RELEASE_ID}" >> "$GITHUB_ENV"
 
       - name: Attach amalgamated sources to the Gitee release
+        shell: bash
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
           if [ -z "${RELEASE_ID}" ]; then
             echo "::error::No Gitee release id available"
             exit 1
           fi
           API="${GITEE_API}/repos/${GITEE_REPO}/releases/${RELEASE_ID}"
-          for f in src/SARibbon.h src/SARibbon.cpp; do
+          for f in src/SARibbonCore.h src/SARibbonCore.cpp \
+                   src/SARibbonWidgets.h src/SARibbonWidgets.cpp \
+                   "SARibbon-${TAG}-amalgamated.zip"; do
             NAME=$(basename "${f}")
             # Replace a same-named attachment so re-runs update the file instead
             # of leaving duplicates behind.

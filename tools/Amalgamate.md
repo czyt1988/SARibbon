@@ -1,10 +1,69 @@
-# amalgamate（把工程整合为一个h+一个cpp）
+# amalgamate（把工程整合为单文件）
 
-amalgamate工具可以把一个工程所有的cpp文件合并为一个超大的cpp文件，把所有h文件合并为一个头文件，这样整个工程只有1个h文件和1个cpp文件，直接引入工程即可使用，对于那种无需编译为库的情况非常方便
+amalgamate 工具可以把一个工程的所有 `.cpp` 合并为一个超大的 `.cpp`，把所有 `.h` 合并为一个头文件，这样整个工程只有 1 个 `.h` 和 1 个 `.cpp`，直接引入工程即可使用，对于无需编译为库的场景非常方便。
 
-SARibbon借助[https://github.com/vinniefalco/Amalgamate.git](https://github.com/vinniefalco/Amalgamate.git) 这个工具，实现工程文件的合并
+SARibbon 借助 [https://github.com/vinniefalco/Amalgamate.git](https://github.com/vinniefalco/Amalgamate.git) 实现工程文件的合并。
 
-使用说明：
+3.0 的源码分为 `src/core/` 与 `src/widgets/` 两个模块，合并产物也对应两对（共 4 个文件）：
+
+| 产物 | 内容 | 适用场景 |
+|------|------|----------|
+| `src/SARibbonCore.h/.cpp` | 仅 core 模块 | 不使用 widgets 的工程 |
+| `src/SARibbonWidgets.h/.cpp` | core + widgets | 绝大多数应用（推荐只使用这一对） |
+
+这 4 个文件**不进仓库**（`.gitignore` 已忽略），发布时由 CI 重新生成并作为 GitHub Release 附件提供。
+
+# 生成合并文件
+
+在仓库根目录执行：
+
+```powershell
+# Windows PowerShell（推荐）
+pwsh -File tools/Amalgamate.ps1
+```
+
+```bash
+# Git Bash / MSYS2 / WSL
+bash tools/Amalgamate.sh
+```
+
+两个脚本功能一致，都会：
+
+1. 在 `tools/_amalg_include/` 建立 `<SARibbonCore/...>` 头文件镜像（构建树中的 `SARibbonCoreConfig.h` 若存在也会一并纳入）；
+2. 调用 `tools/Amalgamate.exe` 按 `tools/amalgamate/` 下的模板生成 4 个产物到临时目录；
+3. 清理模板无法解析的残留 include、统一为 CRLF，并做产物完整性检查；
+4. 全部通过后才替换 `src/` 下的旧产物。
+
+`Amalgamate.exe` 是 Windows 程序：Linux/WSL 通过 Windows 互操作运行，原生 Linux 主机请改用 Windows 机器。
+
+# 合并模板
+
+合并需要模板。3.0 使用 `tools/amalgamate/` 下的 8 个文件：
+
+| 模块 | 头文件模板 | cpp 模板 | 公共头清单 | Header Glue |
+|------|------------|----------|------------|-------------|
+| core | `SARibbonCoreAmalgamTemplate.h` | `SARibbonCoreAmalgamTemplate.cpp` | `SARibbonCoreAmalgamTemplatePublicHeaders.h` | `SARibbonCoreAmalgamTemplateHeaderGlue.h` |
+| widgets | `SARibbonWidgetsAmalgamTemplate.h` | `SARibbonWidgetsAmalgamTemplate.cpp` | `SARibbonWidgetsAmalgamTemplatePublicHeaders.h` | `SARibbonWidgetsAmalgamTemplateHeaderGlue.h` |
+
+头文件模板通过 `SARibbonXxxAmalgamTemplatePublicHeaders.h` 列出该模块的全部公共头，Amalgamate 会逐个查找并把内容并入产品头文件。
+
+cpp 的合并更复杂：cpp 也会 include 头文件，如果不做处理，会把头文件重复并入 cpp 产物。Amalgamate 提供 `@remap` 标记，被标记的头文件会进入忽略表，不会在合并 cpp 时重复查找：
+
+```cpp
+/*@remap "SARibbonWidgetsAmalgamTemplatePublicHeaders.h" "SARibbonWidgets.h" */
+#include "SARibbonWidgetsAmalgamTemplateHeaderGlue.h"
+```
+
+它表示 `SARibbonWidgetsAmalgamTemplatePublicHeaders.h` 的内容已经进入 `SARibbonWidgets.h`，合并 cpp 时遇到相关 include 直接跳过。`SARibbonXxxAmalgamTemplateHeaderGlue.h` 只做一层间接包含，专门给 `@remap` 使用：
+
+```cpp
+// This file provides an extra level of indirection for the @remap in the template
+#include "SARibbonWidgetsAmalgamTemplatePublicHeaders.h"
+```
+
+`SARibbonCore.cpp` 末尾还会 `#include "SARibbonCore.moc"`：core 的 `Q_OBJECT` 类（如 `SARibbonThemeData`）在单文件模式下需要在同一个 cpp 内展开 moc，使用方开启 CMake `AUTOMOC` 即可。
+
+# amalgamate 命令行参考
 
 ```
 NAME
@@ -62,46 +121,6 @@ NAME
     -v                Verbose output mode
 ```
 
-# 编译amalgamate
+# 编译 amalgamate
 
-从[https://github.com/vinniefalco/Amalgamate.git](https://github.com/vinniefalco/Amalgamate.git)把工程克隆下来，直接用vs进行编译即可，编译完会生成`Amalgamate.exe`
-
-# 定义合并模板
-
-合并需要定义模板，模板有h和cpp两个，合并模板的定义需要简单说一下，理论上只要h和cpp两个模板，但实际定义了4个文件
-
-SARibbon项目定义的头文件合并模板位于：[SARibbonAmalgamTemplate.h](./amalgamate/SARibbonAmalgamTemplate.h)
-
-模板里面要把所有的头文件都包含，合并的过程中会逐个查找头文件并把它合并到一个头文件中
-
-头文件相对简单，cpp文件的合并比较复杂，cpp文件也包含头文件，如果不做特殊处理，会把cpp文件的头文件也合并进来，这样得到的cpp文件并不是我们想要的，因此amalgamate提供了`@remap`标记，被这个标记过的头文件，相当于加入了一个忽略库中，不会在合并cpp文件过程中重复查找
-
-因此SARibbon项目的合并cpp模板[SARibbonAmalgamTemplate.cpp](./amalgamate/SARibbonAmalgamTemplate.cpp)有如下一句话
-
-```
-/*@remap "SARibbonAmalgamTemplatePublicHeaders.h" "SARibbon.h" */
-#include "SARibbonAmalgamTemplateHeaderGlue.h"
-```
-
-这句话代表`SARibbonAmalgamTemplatePublicHeaders.h`里面的内容已经加入了`SARibbon.h`里面了，在合并cpp文件遇到include这里面的内容不用理会
-
-为此，头文件模板并不是把所有相关的头文件列举，而是
-
-```cpp
-#include "SARibbonAmalgamTemplatePublicHeaders.h"
-```
-
-`SARibbonAmalgamTemplatePublicHeaders.h`这里定义了所有的SARibbon的头文件
-
-另外还有一个关键的头文件是`SARibbonAmalgamTemplateHeaderGlue.h`,这个头文件只有如下两行：
-
-```cpp
-// This file provides an extra level of indirection for the @remap in the template
-#include "SARibbonAmalgamTemplatePublicHeaders.h"
-```
-
-目的就是为了给cpp文件的`@remap`标记用
-
-# 把SARibbon项目合并为一个h文件和一个cpp文件
-
-windows下直接运行`Amalgamate.sh`即可
+从 [https://github.com/vinniefalco/Amalgamate.git](https://github.com/vinniefalco/Amalgamate.git) 克隆工程，直接用 Visual Studio 编译即可，编译完会生成 `Amalgamate.exe`，把它放到 `tools/` 下覆盖现有二进制即可。

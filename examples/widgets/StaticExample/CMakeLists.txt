@@ -59,9 +59,10 @@ endif()
 # Here is an example of how to simply use SARibbon in a CMake file
 SET(SARIBBON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../src)
 # plan-03 S2: single-file product is now the module amalgamation; it is NOT
-# committed (generate with: cd tools && bash Amalgamate.sh). Guard the build.
+# committed (generate from the repository root with `bash tools/Amalgamate.sh`
+# or `pwsh -File tools/Amalgamate.ps1`). Guard the build.
 if(NOT (EXISTS "${SARIBBON_DIR}/SARibbonWidgets.h" AND EXISTS "${SARIBBON_DIR}/SARibbonWidgets.cpp"))
-    message(WARNING "SARibbonWidgets.h/.cpp not generated, skip StaticExample; run 'bash Amalgamate.sh' in tools/ first")
+    message(WARNING "SARibbonWidgets.h/.cpp not generated, skip StaticExample; run 'bash tools/Amalgamate.sh' (or 'pwsh -File tools/Amalgamate.ps1') first")
     return()
 endif()
 set(SARIBBON_SIMPLE

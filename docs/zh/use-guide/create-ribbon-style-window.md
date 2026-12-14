@@ -33,7 +33,7 @@ SARibbon 的核心是`SARibbonBar`这个类，它可以用于`MainWindow`也可�
 
 ```cpp
 #include "mainwindow.h"
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 
 //
 class MainWindow : public SARibbonMainWindow
@@ -161,7 +161,7 @@ layout->addWidget(ribbonWidget);
 下面是一个使用原生边框模式的完整示例（参考自 `example/UseNativeFrameExample`）：
 
 ```cpp
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 
 class MainWindow : public SARibbonMainWindow
 {
@@ -195,7 +195,7 @@ public:
 下面是在普通对话框中使用 `SARibbonWidget` 的完整示例（参考自 `example/WidgetWithRibbon`）：
 
 ```cpp
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 #include <QVBoxLayout>
 #include <QTextEdit>
 

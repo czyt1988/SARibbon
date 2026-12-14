@@ -1,9 +1,9 @@
 # SARibbon构建说明
 
 !!! tip "提示"
-    你不需要编译SARibbon，只需把`SARibbon.h`和`SARibbon.cpp`（这两个文件位于src目录下）引入你的工程即可
+    你不需要编译SARibbon，只需把 `SARibbonWidgets.h` 和 `SARibbonWidgets.cpp` 两个合并文件（从 GitHub Release 附件下载，或在仓库运行 `tools/Amalgamate.ps1` / `tools/Amalgamate.sh` 生成）引入你的工程即可
 
-此文详细介绍如何构建SARibbon为**动态库**。如果你不熟悉C++的构建流程，只需把 `SARibbon.h` 和 `SARibbon.cpp` 引入你的工程即可使用。
+此文详细介绍如何构建SARibbon为**动态库**。如果你不熟悉C++的构建流程，只需把 `SARibbonWidgets.h` 和 `SARibbonWidgets.cpp` 引入你的工程即可使用。
 
 ## 子文档导航
 
@@ -30,7 +30,7 @@ flowchart TD
 ```
 
 !!! warning "注意"
-    SARibbon在v2.6.3版本后移除了qmake构建方式，仅支持cmake构建方式，如果你需要使用qmake构建方式，请使用v2.6.2及以下版本。
+    SARibbon 在 v2.6.3 版本后移除了 qmake 构建方式；3.0 起 qmake 引入文件（`.pri`）也全部删除，仅支持 CMake 构建/引入。qmake 工程请使用合并文件，或改用 v2.6.2 及以下版本构建 SARibbon 库。
 
 ## QWindowKit 第三方库
 
@@ -62,7 +62,7 @@ cmake -S . -B build -DSARIBBON_USE_FRAMELESS_LIB=ON
 
 ## 构建 SARibbon 库
 
-SARibbon 仅支持 CMake 构建方式（v2.6.3后移除了QMake支持），详细的构建步骤和配置选项请参阅 [SARibbon库构建](./build-SARibbon.md)。
+SARibbon 仅支持 CMake 构建方式（v2.6.3 后移除了 QMake 构建，3.0 又删除了 `.pri` 引入文件），详细的构建步骤和配置选项请参阅 [SARibbon库构建](./build-SARibbon.md)。
 
 如果在构建过程中遇到问题，请参阅 [构建常见错误](./common-build-errors.md)。
 

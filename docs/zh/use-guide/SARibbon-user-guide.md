@@ -33,12 +33,12 @@ flowchart LR
 
 ## 快速上手
 
-将 SARibbon 集成到您的 Qt 项目非常简单，最快的方式是**静态嵌入**——只需将 `src/SARibbon.h` 和 `src/SARibbon.cpp` 两个文件拷贝到您的工程目录中，并在 CMakeLists.txt 或 .pro 文件中添加它们即可。
+将 SARibbon 集成到您的 Qt 项目非常简单，最快的方式是**静态嵌入**——将 `SARibbonWidgets.h` 和 `SARibbonWidgets.cpp` 两个合并文件（GitHub Release 附件提供，或在仓库中运行 `tools/Amalgamate.ps1` / `tools/Amalgamate.sh` 生成）拷贝到工程目录，并加入构建目标即可。3.0 不提供 qmake 引入文件，也不再使用 2.x 的 `SARibbon.h` / `SARibbon.cpp` 文件。
 
-下面是一个最简示例（参考自 `example/StaticExample`）：
+下面是一个最简示例（参考自 `examples/widgets/StaticExample`）：
 
 ```cpp
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 #include <QApplication>
 
 int main(int argc, char* argv[])

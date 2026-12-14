@@ -1,6 +1,7 @@
 #include "MainWindow.h"
+// The amalgamated SARibbonWidgets.h already declares every SARibbon class;
+// a second include of the original per-class header is not needed.
 #include "SARibbonWidgets.h"
-#include "SARibbonApplicationButton.h"
 #include <QComboBox>
 #include <QTimer>
 MainWindow::MainWindow(QWidget* parent) : SARibbonMainWindow(parent)

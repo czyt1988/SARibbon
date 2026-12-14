@@ -10,7 +10,7 @@ Sample code for creating a Ribbon-style `MainWindow`:
 
 ```cpp
 #include "mainwindow.h"
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 
 //
 class MainWindow : public SARibbonMainWindow
@@ -138,7 +138,7 @@ layout->addWidget(ribbonWidget);
 Here is a complete example using the native frame mode (referenced from `example/UseNativeFrameExample`):
 
 ```cpp
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 
 class MainWindow : public SARibbonMainWindow
 {
@@ -172,7 +172,7 @@ public:
 Here is a complete example of using `SARibbonWidget` in an ordinary dialog (referenced from `example/WidgetWithRibbon`):
 
 ```cpp
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 #include <QVBoxLayout>
 #include <QTextEdit>
 

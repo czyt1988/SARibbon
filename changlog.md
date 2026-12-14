@@ -2,6 +2,11 @@
 
 ## 2026-12-07 -> 未发布
 
+- 破坏性变更：**3.0 完全移除 qmake 支持**——删除 2.x 遗留的 `cmake/common.pri`、`cmake/SARibbonBar.pri`，SARibbon 自身不再有任何 `.pro` / `.pri` 构建或引入文件（`src/widgets/colorWidgets/tst/` 的第三方历史 qmake 测试工程不属于 SARibbon 构建，保持原样）；qmake 工程若必须使用 SARibbon，只能把合并文件 `SARibbonWidgets.h/.cpp` 加入自己的 `HEADERS`/`SOURCES`（需 C++17 与 moc），不再有官方 qmake 构建/引入路径；文档的 qmake 章节同步删除，并明确声明 3.0 不提供 qmake 支持；
+- 变更：合并文件生成脚本适配 3.0——`tools/Amalgamate.sh` 可在任意目录运行（从仓库根目录或 `tools/` 均可），新增 Windows 原生 `tools/Amalgamate.ps1`，两者都生成 `SARibbonCore.h/.cpp` 与 `SARibbonWidgets.h/.cpp` 四个产物、先写临时目录再原子替换、统一 CRLF 并做产物完整性检查；`tools/Amalgamate.md` 按 3.0 的双模块模板重写；
+- 变更：发布流程在打 tag 后由 `release-amalgamated` / `sync-gitee` 工作流重新生成 4 个合并文件，并作为 GitHub/Gitee Release 附件提供（另附 `SARibbon-vX.Y.Z-amalgamated.zip` 打包件），与 2.x 的附件体验一致；
+- 修复：`StaticExample` 移除合并文件模式下多余的 `#include "SARibbonApplicationButton.h"`（该头文件不在合并产物的 include 根下，导致示例单独构建失败）；
+- 文档：引入指南（中/英）、构建指引、迁移指南、快速上手、开发指引与 README 中的 `SARibbon.h/.cpp` 2.x 文件名统一改为 3.0 的 `SARibbonWidgets.h/.cpp`（或 core 对），并补充合并文件获取方式（Release 附件 / 本地脚本生成）；
 - 破坏性变更：**移除 2.x 兼容层**，3.0 只提供原生入口——不再安装 `include/SARibbonBar/` 转发头，不再生成 `lib/cmake/SARibbonBar` 兼容包，也不再提供 `SARibbonBar` / `SARibbonBar::SARibbonBar` 目标别名。旧工程的 `<SARibbonBar/...>`、扁平 `#include "SARibbonBar.h"` 与 `find_package(SARibbonBar)` 一律失效，必须改为 `<SARibbonCore/...>` / `<SARibbonWidgets/...>`、`find_package(SARibbon 3.0 COMPONENTS Core|Widgets|Qml)` 与 `SARibbon::Core` / `SARibbon::Widgets` 目标；逐步迁移清单见 `docs/zh/migration-3.0.md` 与 `docs/zh/compatibility/2.x-to-3.0.md`；
 - 变更：3.0 安装树固定为 `include/SARibbonCore` + `include/SARibbonWidgets`（+ 可选 `include/SARibbonQml`）与 `lib/cmake/SARibbon`，不再有任何旧路径/旧包名残留；示例、测试与 find-package 冒烟工程全部改为 3.0 原生消费方式；
 - 文档：迁移指南（中/英）改为纯迁移说明（旧 include/旧包名已删除，逐条给出替代写法与 API 破坏项），引入指南（中/英）只描述 3.0 的包名/target/include，FAQ 的文件清单与构建选项表同步删除兼容层条目。

@@ -196,6 +196,9 @@ src/SARibbonCore.h
 src/SARibbonCore.cpp
 src/SARibbonWidgets.h
 src/SARibbonWidgets.cpp
+# transient staging dirs / header mirror used by the amalgamate scripts
+src/.amalgamate*
+tools/_amalg_include/
 binding-include/
 
 # agent worktrees (see AGENTS.md Worktree 工作流)

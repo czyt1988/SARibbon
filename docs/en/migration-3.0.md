@@ -18,6 +18,7 @@ APIs listed in the [compatibility table](compatibility/2.x-to-3.0.md).
 | CMake | 3.15+ | **3.21+** |
 | Qt | 5.12+ | **5.15+** |
 | C++ | C++14 (C++17 with frameless) | **C++17** (all modules) |
+| qmake | build removed (since v2.6.3), `.pri` inclusion still present | **not supported at all**: `.pro` / `.pri` removed; use the amalgamated files |
 
 ## Include Paths (must change)
 
@@ -99,17 +100,33 @@ customizable). The `isCanCustomize` Q_PROPERTY on category/panel is unchanged.
 
 ## Single-File Distribution
 
-`src/SARibbon.h/.cpp` is no longer committed to the repository. Get the
-products:
+The 2.x `src/SARibbon.h/.cpp` pair no longer exists. 3.0 ships two pairs of
+amalgamated files (neither is committed to the repository):
+
+- `SARibbonWidgets.h/.cpp`: core + widgets; most applications only need this pair;
+- `SARibbonCore.h/.cpp`: core only, for projects that do not use the widgets frontend.
+
+Get them with:
 
 ```bash
-# generate locally (4 artifacts: SARibbonCore.h/.cpp and SARibbonWidgets.h/.cpp)
-cd tools && bash Amalgamate.sh
+# generate into src/ from the repository root (4 artifacts; git-ignored)
+bash tools/Amalgamate.sh
+# Windows PowerShell equivalent
+pwsh -File tools/Amalgamate.ps1
 ```
 
-or download the packaged products from the GitHub Release assets. StaticExample
-now builds guarded: when the products are missing it warns and skips without
-breaking the rest of the examples.
+or download the four files / packaged zip from the GitHub Release assets.
+StaticExample now builds guarded: when the products are missing it warns and
+skips without breaking the rest of the examples.
+
+## qmake removed
+
+3.0 **does not support qmake**: the qmake inclusion files (`cmake/*.pri`,
+`importSARibbonBarLib.pri`) are deleted and no `SARibbon.pro` exists. A qmake
+project that must use SARibbon can only add `SARibbonWidgets.h` /
+`SARibbonWidgets.cpp` to `HEADERS` and `SOURCES` itself (C++17 and moc
+required); there is no official qmake build/inclusion path. This completes the
+v2.6.3 "qmake build removed" change: the 2.x `.pri` inclusion is gone as well.
 
 ## Python Bindings
 

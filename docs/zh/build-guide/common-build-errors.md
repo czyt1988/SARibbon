@@ -358,25 +358,29 @@ QT_ENABLE_HIGHDPI_SCALING=1 ./your_app
 
 !!! bug "资源文件未加载（amalgamate 版本）"
 
-使用 amalgamate 合并版本（`src/SARibbon.cpp` + `src/SARibbon.h`）时，Ribbon 控件的图标、样式等资源未正确加载，界面显示为无图标的空白按钮。
+使用 3.0 合并文件（`src/SARibbonWidgets.cpp` + `src/SARibbonWidgets.h`）时，Ribbon 控件的图标、样式等资源未正确加载，界面显示为无图标的空白按钮。
 
 **原因分析：**
 
-SARibbon 的资源文件（`.qrc`）在正常构建时通过 CMake 的 `qt_add_resources` 自动编译链接。但 amalgamate 版本是单文件形式，Qt 的资源系统不会自动初始化——需要在应用程序代码中显式调用 `Q_INIT_RESOURCE`。
+SARibbon 的资源文件（`.qrc`）在正常构建时通过 CMake 的 `qt_add_resources` 自动编译链接。3.0 的合并文件已经把资源快照（`qrc_SARibbonResource_*.cpp`）直接合并进 `SARibbonWidgets.cpp`，并由其中的静态初始化器自动注册资源，正常情况下**不需要**手动调用 `Q_INIT_RESOURCE`。如果资源仍然缺失，先确认：
 
-**解决方案：**
+- 使用的是 `SARibbonWidgets.cpp`，而不是漏掉了它；
+- 链接了 Qt Svg（图标为 SVG）；
+- 没有在合并文件之外又定义/覆盖同名资源。
 
-在使用 SARibbon 的 `main()` 函数中（`QApplication` 创建之后），手动初始化资源：
+**解决方案（仅静态库构建时需要）：**
+
+如果使用的是以静态库方式编译的 SARibbon（`SARIBBON_BUILD_STATIC_LIBS=ON`），链接器可能丢弃未被引用的资源目标文件，需要在 `main()` 中手动初始化：
 
 ```cpp
-#include "SARibbon.h"
+#include "SARibbonWidgets.h"
 
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
 
-    // 初始化 SARibbon 的 Qt 资源 — amalgamate 版本必须调用
-    Q_INIT_RESOURCE(SARibbon);
+    // 静态库构建时手动初始化 SARibbon 资源
+    Q_INIT_RESOURCE(SARibbonResource);
 
     // ... 创建主窗口等
     return app.exec();
@@ -384,4 +388,4 @@ int main(int argc, char* argv[])
 ```
 
 !!! warning "注意"
-    如果通过 CMake 正常构建（非 amalgamate），资源会自动链接，无需手动调用 `Q_INIT_RESOURCE`。仅在直接使用 amalgamate 合并文件时才需要此步骤。
+    直接使用 3.0 合并文件（amalgamate 产物）时资源会自动注册，无需调用 `Q_INIT_RESOURCE`；仅 CMake 静态库构建需要此步骤。

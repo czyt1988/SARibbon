@@ -1,14 +1,14 @@
 # SARibbon Build Instructions
 
-- ✅ **Static approach**: add `SARibbon.h` + `SARibbon.cpp` directly — no build needed
+- ✅ **Static approach**: add `SARibbonWidgets.h` + `SARibbonWidgets.cpp` directly — no build needed
 - ✅ **Dynamic library build**: CMake-based, with compiler/version-isolated install
 - ✅ **Optional QWindowKit**: native OS window features (snap layout, multi-monitor)
 
 !!! tip
-    You don't need to compile SARibbon — just add `SARibbon.h` and `SARibbon.cpp` (located in the `src` directory) to your project.
+    You don't need to compile SARibbon — just add `SARibbonWidgets.h` and `SARibbonWidgets.cpp` (release assets, or generated with `tools/Amalgamate.ps1` / `tools/Amalgamate.sh`) to your project.
 
 This document explains in detail how to build SARibbon dynamically.  
-If you are not familiar with building, we recommend the static approach: simply add `SARibbon.h` and `SARibbon.cpp` to your project and you are ready to go.
+If you are not familiar with building, we recommend the static approach: simply add `SARibbonWidgets.h` and `SARibbonWidgets.cpp` to your project and you are ready to go.
 
 ## Sub-document Navigation
 
@@ -35,7 +35,7 @@ flowchart TD
 ```
 
 !!! warning "Note"
-    SARibbon removed qmake-based builds after v2.6.3 and only supports CMake. If you need qmake support, use v2.6.2 or earlier.
+    qmake support was removed after v2.6.3, and 3.0 removed the remaining qmake inclusion files (`.pri`) as well. Use CMake, or integrate the amalgamated files. To build the library with qmake, use v2.6.2 or earlier.
 
 ## QWindowKit Third-Party Library
 
@@ -67,7 +67,7 @@ To build, upgrade or debug QWindowKit separately, see [Third-Party Library Build
 
 ## Building the SARibbon Library
 
-SARibbon only supports the CMake build approach (qmake support was removed after v2.6.3). For detailed build steps and configuration options, see [Building SARibbon Library](./build-SARibbon.md).
+SARibbon only supports the CMake build approach (qmake support and the `.pri` inclusion files were removed). For detailed build steps and configuration options, see [Building SARibbon Library](./build-SARibbon.md).
 
 If you encounter issues during the build process, see [Common Build Errors](./common-build-errors.md).
 

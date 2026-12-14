@@ -1,10 +1,10 @@
 # SARibbon库的引入
 
-- ✅ **静态嵌入**：只需拷贝 `SARibbon.h` + `SARibbon.cpp` 两个文件即可集成
+- ✅ **静态嵌入**：把 `SARibbonWidgets.h` + `SARibbonWidgets.cpp` 两个合并文件加入工程即可（发布附件提供）
 - ✅ **CMake find_package**：编译安装后通过 `find_package(SARibbon COMPONENTS Widgets)` 引入动态库
-- ✅ **qmake pri引入**：提供 `importSARibbonBarLib.pri` 一行语句完成引入
 - ✅ **QWindowKit可选**：通过预定义宏启用无边框窗口和 Windows 11 Snap Layout
 - ✅ **静态库资源初始化**：静态编译时通过 `Q_INIT_RESOURCE` 自动加载资源
+- ⚠️ **不提供 qmake 支持**：3.0 不再提供 qmake 构建和 `.pri` 引入文件；qmake 工程请直接使用合并文件
 
 ---
 
@@ -19,41 +19,67 @@ flowchart TD
     C -->|是| D[CMake 动态库<br/>find_package 引入]
     C -->|否| E[CMake 静态库<br/>SARIBBON_BUILD_STATIC_LIBS=ON]
     B -->|否| F{项目规模}
-    F -->|简单项目<br/>快速集成| G[Amalgamate 单文件引入<br/>拷贝 .h + .cpp]
-    F -->|大型项目<br/>多模块共享| H[CMake add_subdirectory<br/>或 qmake pri 引入]
+    F -->|简单项目<br/>快速集成| G[合并文件引入<br/>拷贝 .h + .cpp]
+    F -->|大型项目<br/>多模块共享| H[CMake add_subdirectory<br/>或安装后 find_package]
 ```
 
 !!! tip "快速选择"
-    - **最快上手**：直接拷贝 `SARibbon.h` + `SARibbon.cpp` 到项目中
+    - **最快上手**：直接使用 `SARibbonWidgets.h` + `SARibbonWidgets.cpp` 合并文件
     - **正式项目**：编译为动态库后通过 `find_package` 引入
-    - **qmake 项目**：使用 `importSARibbonBarLib.pri` 一行引入（Qt6 不推荐）
+    - **qmake 工程**：3.0 不提供 qmake 集成；把合并文件加入 `HEADERS`/`SOURCES` 自行编译（需 C++17 和 moc），不再有 `.pri` 一行引入
 
 下面分别介绍每种方式的具体操作。
 
-## 直接引入
+## 直接引入（合并文件）
 
-直接引入是最简单的集成方式，只需把 `src/SARibbon.h` 和 `src/SARibbon.cpp` 添加到工程里即可。此时默认不开启 `QWindowKit`（qwk），如果你需要开启 `qwk`，那么需要做如下处理：
+3.0 的合并文件由 Amalgamate 从源码生成，**不随仓库提交**。共 4 个产物：
 
-1. 添加预定义宏
+| 产物 | 内容 | 适用场景 |
+|------|------|----------|
+| `SARibbonWidgets.h` + `SARibbonWidgets.cpp` | core + widgets | 绝大多数应用，推荐只拷贝这一对 |
+| `SARibbonCore.h` + `SARibbonCore.cpp` | 仅 core（布局引擎、主题数据等） | 不使用 widgets 的工程 |
 
-- 设置`SARIBBON_USE_3RDPARTY_FRAMELESSHELPER`为1
-- 设置`SARIBBON_ENABLE_SNAP_LAYOUT`为1
+`SARibbonWidgets.h` 已经内含 core 的全部声明，使用它时不需要再包含单个类头文件。
 
-如果是使用qmake，那么在`pro`文件中添加如下内容：
+获取方式二选一：
 
-```shell
-# 定义带值的宏
-DEFINES += SARIBBON_USE_3RDPARTY_FRAMELESSHELPER=1
-DEFINES += SARIBBON_ENABLE_SNAP_LAYOUT=1
+1. 从 GitHub Release 附件下载发布时提供的合并文件（`SARibbonCore.*`、`SARibbonWidgets.*`，或打包好的 zip）；
+2. 在仓库本地生成（产物写入 `src/`，已被 `.gitignore` 忽略）：
+
+   ```powershell
+   # Windows PowerShell
+   pwsh -File tools/Amalgamate.ps1
+   ```
+
+   ```bash
+   # Git Bash / MSYS2 / WSL
+   bash tools/Amalgamate.sh
+   ```
+
+把 `SARibbonWidgets.h` 和 `SARibbonWidgets.cpp` 复制到工程目录（或直接引用仓库 `src/` 下的产物），加入编译目标即可。合并文件内部已经定义了 `SA_RIBBON_BAR_NO_EXPORT` / `SA_COLOR_WIDGETS_NO_DLL`，不需要用户再定义。
+
+此时默认不开启 `QWindowKit`（qwk）。如果你需要开启 `qwk`，需要添加预定义宏：
+
+- 设置 `SARIBBON_USE_3RDPARTY_FRAMELESSHELPER` 为 1
+- 设置 `SARIBBON_ENABLE_SNAP_LAYOUT` 为 1（可选）
+
+CMake 项目：
+
+```cmake
+target_compile_definitions(${YOUR_TARGET} PRIVATE
+    SARIBBON_USE_3RDPARTY_FRAMELESSHELPER=1
+    SARIBBON_ENABLE_SNAP_LAYOUT=1
+)
 ```
 
-如果使用vsproj：
-
-你可如下操作：
+如果使用 Visual Studio 工程：
 
 - 右键点击项目 → 属性 (Properties)
 - 选择 C/C++ → 预处理器 (Preprocessor)
 - 在 预处理器定义 (Preprocessor Definitions) 中添加宏
+
+!!! warning "qmake 工程"
+    3.0 已删除 `cmake/*.pri`、`importSARibbonBarLib.pri` 等全部 qmake 引入文件，SARibbon 也不再提供 `.pro` 工程，官方不支持 qmake 构建/引入。如果必须在 qmake 工程中使用 SARibbon，只能自行把合并文件加入 `HEADERS` 与 `SOURCES`，并配置 C++17 与 moc；这条路径不在官方测试范围内。
 
 ## 基于cmake引入SARibbon库
 
@@ -94,71 +120,6 @@ target_link_libraries(${myapp_target_name} PUBLIC
 )
 ```
 
-## 基于qmake引入SARibbon库
-
-!!! warning "警告"
-    Qt6开始，不再推荐使用`qmake`，SARibbon未来的版本有可能会取消qmake的支持
-
-qmake的编译过程会在SARibbon下生成`bin_qt{Qt version}_{MSVC/GNU}_x{32/64}`文件夹，库文件和dll文件都在此文件夹下，importSARibbonBarLib.pri会自动把这个文件夹下的库引用进来，在引入之前需要先进行配置，配置内容位于`common.pri`中
-
-步骤如下：
-
-### 1. 工程拷贝
-
-先在你的工程中建立一个`3rdparty`文件夹，再把整个`SARibbon`文件夹拷贝过去
-
-> SARibbon内部已经有几个pri文件可以很方便的让你把工程引入到自己目录中，`./importSARibbonBarLib.pri`文件就是用于引入SARibbon库的
-
-importSARibbonBarLib.pri文件按照本库目录结构引入了依赖和头文件，如果你自己需要调整目录结构，可参考此文件进行修改
-
-### 2. 配置common.pri文件
-
-按照你实际的库的编译情况，配置SARibbon/common.pri文件，目前可选配置如下：
-
-```shell
-# SA_RIBBON_CONFIG+=use_frameless
-#     此选项将使用frameless第三方库，这个选项在SARibbonBar.pri中会自动判断，如果，达到frameless的使用要求将会自动定义
-#     frameless第三方库必须C++17且只有几个版本的qt可用，目前支持（qt5.14,qt5.15,qt6.4以上）
-#     除了上诉版本SA_RIBBON_CONFIG中不会加入use_frameless
-#     frameless库能实现Ubuntu下和mac下的显示，同时多屏幕的支持也较好
-# 使用frameless库，需要定义QWindowKit的安装目录，默认在SARIBBON_BIN_DIR
-# SA_RIBBON_QWindowKit_Install_DIR = $$SARIBBON_BIN_DIR
-# 
-# SA_RIBBON_CONFIG+=enable_snap_layout
-#      此选项将允许开启windows11的snap layout效果，目前在qt6.5下是正常显示位置，其它已知qt版本的snap layout位置会有偏移
-#      此选项必须在 SA_RIBBON_CONFIG+=use_frameless 下才有效
-```
-
-你根据实际情况打开配置项（把注释去掉）
-
-### 3. pro文件引入
-
-在自己的Qt工程pro文件中加入如下语句即可
-
-```shell
-include($$PWD/3rdparty/SARibbon/importSARibbonBarLib.pri)
-```
-
-此时你的工程目录结构大致如下：
-
-```
-|-[you-project-dir]
-|  |-you-project.pro
-|  |-[3rdparty]
-|     |-[SARibbon](直接把SARibbon完整复制过来)
-|        |-importSARibbonBarLib.pri（这个是方面你的qmake工程导入的文件，实际是引入了SARibbonBar.pri）
-|        |-SARibbonBar.pri（用于引入库和依赖）
-|        |-common.pri（这里是你的配置内容）
-|        |-[bin_qtx.x.x_{MSVC/GNU}_x{32/64}]
-|        |-[src]
-|        |   |-[SARibbonBar]
-```
-
-`importSARibbonBarLib.pri`、`SARibbonBar.pri`、`common.pri`这三个文件是引入工程的关键文件
-
-!!! warning "再次声明"
-    Qt6.0版本后已经放弃qmake，建议使用cmake来管理工程
-
 ## 静态库的引入
 
 如果你编译时使用静态编译，(cmake中把`SARIBBON_BUILD_STATIC_LIBS`设置为ON)，引入方法和动态库一样，但在程序的`main`函数中应该手动进行资源初始化，否则会找不到资源
@@ -187,48 +148,50 @@ SARibbon在编译过程中有些预定义宏，这些宏在基于visual studio�
 
 ## 直接引入方式的完整CMakeLists.txt示例
 
-以下是一个直接将 `SARibbon.h` 和 `SARibbon.cpp` 嵌入到工程中的完整 CMakeLists.txt 配置（参考自 `example/StaticExample`）：
+以下是一个直接将 `SARibbonWidgets.h` 和 `SARibbonWidgets.cpp` 嵌入到工程中的完整 CMakeLists.txt 配置（参考自 `examples/widgets/StaticExample`）：
 
 ```cmake
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.21)
 project(MyRibbonApp VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-# Qt6 要求 C++17，Qt5 使用 C++14
-if(QT_VERSION_MAJOR EQUAL 6)
-    set(CMAKE_CXX_STANDARD 17)
-else()
-    set(CMAKE_CXX_STANDARD 14)
-endif()
+# 3.0 的合并文件固定使用 C++17
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # 查找 Qt
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets Svg)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets Svg)
 
-# SARibbon 源文件路径（根据实际位置调整）
+# 合并文件路径（根据实际位置调整；也可以直接指向 Release 附件解压目录）
 set(SARIBBON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/SARibbon/src)
 
-# 添加你的源文件和 SARibbon 的两个文件
+# 添加你的源文件和 SARibbon 的两个合并文件
 add_executable(${PROJECT_NAME}
     main.cpp
     mainwindow.cpp
     mainwindow.h
-    ${SARIBBON_DIR}/SARibbon.h
-    ${SARIBBON_DIR}/SARibbon.cpp
+    ${SARIBBON_DIR}/SARibbonWidgets.h
+    ${SARIBBON_DIR}/SARibbonWidgets.cpp
 )
 
-# 静态嵌入需要定义此宏
-target_compile_definitions(${PROJECT_NAME} PRIVATE SA_RIBBON_BAR_NO_EXPORT)
+# 让 #include "SARibbonWidgets.h" 可解析
+target_include_directories(${PROJECT_NAME} PRIVATE ${SARIBBON_DIR})
 
-# 链接 Qt 库
+# 未启用 QWindowKit 时，必须显式定义为 0（见 StaticExample）
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    SARIBBON_USE_3RDPARTY_FRAMELESSHELPER=0
+)
+
+# 链接 Qt 库；Ribbon 的图标与主题资源使用 Qt Svg
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Gui
     Qt${QT_VERSION_MAJOR}::Widgets
+    Qt${QT_VERSION_MAJOR}::Svg
 )
 ```
 

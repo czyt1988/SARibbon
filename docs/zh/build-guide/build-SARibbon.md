@@ -7,7 +7,7 @@
 `SARibbon`库使用`CMake`进行构建
 
 !!! warning "注意"
-    SARibbon在v2.6.3版本后移除了`QMake`（qmake）构建方式，仅支持`CMake`构建。
+    SARibbon 在 v2.6.3 版本后移除了 `QMake`（qmake）构建方式；3.0 又删除了残留的 qmake 引入文件（`cmake/*.pri`、`importSARibbonBarLib.pri`），**不再提供 qmake 支持**。qmake 工程可以把合并文件 `SARibbonWidgets.h` / `SARibbonWidgets.cpp` 加入自己的工程使用，详见[库的导入](../use-guide/import-SARibbon.md)。
 
 ## 使用CMake构建SARibbon库
 
@@ -94,4 +94,4 @@ Qt Creator可以在界面修改`SARIBBON_USE_FRAMELESS_LIB`值，也可以手动
 使用SARibbon的所有内容都在这个文件夹下
 
 !!! warning "注意"
-    SARibbon在v2.6.3版本后移除了qmake构建方式，仅支持cmake构建方式。本文档不再包含QMake构建说明。如果你需要使用qmake构建方式，请使用v2.6.2及以下版本。
+    SARibbon 在 v2.6.3 版本后移除了 qmake 构建方式；3.0 起 qmake 引入文件（`.pri`）也全部删除，仅支持 CMake 构建与引入。如果你需要使用 qmake 构建 SARibbon 库，请使用 v2.6.2 及以下版本；3.0 的 qmake 工程请改用合并文件。

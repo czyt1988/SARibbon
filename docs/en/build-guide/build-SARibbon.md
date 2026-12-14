@@ -1,14 +1,14 @@
 # Building SARibbon Library
 
 - ✅ **CMake build**: supports Visual Studio and Qt Creator, with 5 configurable options
-- ✅ **QMake build**: compatible with older versions via Qt Creator (v2.6.2 and below)
+- ✅ **Amalgamated distribution**: a generated single-file pair for projects without a library build
 - ✅ **Local install isolation**: auto-creates version-specific install directories per compiler/Qt version
 - ✅ **Optional QWindowKit**: enables native window features (Snap Layout, etc.)
 
-The `SARibbon` library provides two build methods: `CMake` and `QMake`, with `CMake` being recommended.
+The `SARibbon` library is built with `CMake` only.
 
 !!! warning "Note"
-    Qt6 no longer maintains `QMake` and is gradually shifting to `CMake`. Future versions of SARibbon will remove `QMake` support.
+    qmake support was removed after v2.6.3, and 3.0 removed the remaining qmake inclusion files (`cmake/*.pri` and `importSARibbonBarLib.pri`) as well. qmake is not supported in 3.0; qmake projects can integrate the amalgamated `SARibbonWidgets.h` / `SARibbonWidgets.cpp` pair instead (see [Importing the SARibbon Library](../use-guide/import-SARibbon.md)).
 
 ## Building the SARibbon Library with CMake
 
@@ -85,10 +85,3 @@ Click the run button again, and at this time you will see a new folder in the ro
 ![build-cmake-qtc](../../assets/pic/build-cmake-install-dir.png)
 
 All content for using SARibbon is in this folder.
-
-## Building SARibbonBar with QMake
-
-To build SARibbon with qmake, simply open the `SARibbon.pro` file using Qt Creator.
-
-!!! warning "Note"
-    If an error occurs while opening the `SARibbon.pro` file with Qt Creator, your account may not have sufficient write permissions. Different versions of Qt Creator behave differently on different operating systems, so it is recommended to use cmake.
