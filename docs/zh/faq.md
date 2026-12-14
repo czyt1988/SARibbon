@@ -94,10 +94,8 @@ QTimer::singleShot(0, this, [ this ]() {
 ```txt
 bin/SARibbonCore.dll、bin/SARibbonWidgets.dll（Debug 下带 d 后缀）
 include/SARibbonCore[文件夹]、include/SARibbonWidgets[文件夹]
-include/SARibbonBar[文件夹]（2.x 兼容转发头，3.0 过渡期存在）
 lib/SARibbonCore.lib、lib/SARibbonWidgets.lib
 lib/cmake/SARibbon[文件夹]
-lib/cmake/SARibbonBar[文件夹]（2.x 兼容薄壳，3.0 过渡期存在）
 ```
 
 关于标题栏的更多配置，请参阅 [标题栏设置](./use-guide/titlebar-setting.md)。

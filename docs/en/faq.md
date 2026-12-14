@@ -104,10 +104,8 @@ If you encounter this issue, verify that your compiled library files (`.dll`, `.
 
 - `bin/SARibbonCore.dll`, `bin/SARibbonWidgets.dll` (`d` suffix in Debug)
 - `include/SARibbonCore/`, `include/SARibbonWidgets/` (directories)
-- `include/SARibbonBar/` (2.x compatibility forwarding headers, present during the 3.0 transition)
 - `lib/SARibbonCore.lib`, `lib/SARibbonWidgets.lib`
 - `lib/cmake/SARibbon/` (directory)
-- `lib/cmake/SARibbonBar/` (2.x compatibility shell, present during the 3.0 transition)
 
 For more title bar configuration, see [Title Bar Settings](use-guide/titlebar-setting.md).
 

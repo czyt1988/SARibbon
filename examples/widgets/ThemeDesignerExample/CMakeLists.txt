@@ -20,11 +20,11 @@ if(WIN32)
         WIN32_EXECUTABLE TRUE
     )
 endif()
-if(NOT TARGET SARibbonBar)
-    message(STATUS "NOT TARGET SARibbonBar find_package(SARibbonBar REQUIRED)")
-    find_package(SARibbonBar REQUIRED)
+if(NOT TARGET SARibbon::Widgets)
+    message(STATUS "NOT TARGET SARibbon::Widgets find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)")
+    find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)
 endif()
-target_link_libraries(ThemeDesignerExample PRIVATE SARibbonBar::SARibbonBar)
+target_link_libraries(ThemeDesignerExample PRIVATE SARibbon::Widgets)
 target_link_libraries(ThemeDesignerExample PRIVATE
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Gui

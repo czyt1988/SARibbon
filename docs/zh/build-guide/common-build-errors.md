@@ -201,7 +201,7 @@ cmake -S . -B build -DSARIBBON_USE_FRAMELESS_LIB=ON -DQWindowKit_DIR="D:/libs/QW
 
 > 无法启动此程序，因为计算机中丢失 QWKWidgets.dll。尝试重新安装该程序以解决此问题。
 
-`SARIBBON_USE_FRAMELESS_LIB=ON` 时，`SARibbonBar.dll` 依赖 QWindowKit 的动态库。Windows 没有 RPATH，进程只会在可执行文件所在目录和 `PATH` 中查找依赖库，而 QWindowKit 的 DLL 可能在别处：
+`SARIBBON_USE_FRAMELESS_LIB=ON` 时，`SARibbonWidgets.dll` 依赖 QWindowKit 的动态库。Windows 没有 RPATH，进程只会在可执行文件所在目录和 `PATH` 中查找依赖库，而 QWindowKit 的 DLL 可能在别处：
 
 - 源码构建时 QWindowKit 的输出目录已统一到构建树的 `bin`，通常不会出现此问题；
 - 通过 `find_package` 使用已安装的 QWindowKit 时，DLL 留在安装目录（如 `<QtKit>/bin`、`vcpkg_installed/x64-windows/bin`）。

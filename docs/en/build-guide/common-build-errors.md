@@ -89,7 +89,7 @@ If you don't need QWindowKit, set `SARIBBON_USE_FRAMELESS_LIB` to `OFF`.
 
 > The code execution cannot proceed because QWKWidgets.dll was not found.
 
-With `SARIBBON_USE_FRAMELESS_LIB=ON`, `SARibbonBar.dll` depends on the QWindowKit shared libraries. Windows has no RPATH: a process only looks for dependencies next to the executable and on `PATH`, while the QWindowKit DLLs may live elsewhere:
+With `SARIBBON_USE_FRAMELESS_LIB=ON`, `SARibbonWidgets.dll` depends on the QWindowKit shared libraries. Windows has no RPATH: a process only looks for dependencies next to the executable and on `PATH`, while the QWindowKit DLLs may live elsewhere:
 
 - When QWindowKit is built from the bundled source, its output directory is already redirected to the build tree `bin`, so this rarely happens.
 - When QWindowKit comes from `find_package` (an installed package), its DLLs stay in that installation (e.g. `<QtKit>/bin`, `vcpkg_installed/x64-windows/bin`).

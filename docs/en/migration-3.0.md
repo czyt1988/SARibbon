@@ -4,10 +4,12 @@
 
 ## Summary
 
-SARibbon 3.0 is a **source-level highly compatible** major refactor: all widget
-class names, public APIs, signals and behavior are unchanged (the layout
-algorithms are proven byte-identical to 2.9.5 through golden geometry tests).
-Most user projects only need a handful of build-system renames.
+SARibbon 3.0 is a **breaking** major release: widget class names, most public
+APIs, signals and behavior are unchanged (the layout algorithms are proven
+byte-identical to 2.9.5 through golden geometry tests), but **every build-system
+entry point was renamed and no 2.x compatibility layer is kept**. Migrate in two
+steps: first the CMake / include changes below, then the removed classes and
+APIs listed in the [compatibility table](compatibility/2.x-to-3.0.md).
 
 ## Build Requirements
 
@@ -17,52 +19,48 @@ Most user projects only need a handful of build-system renames.
 | Qt | 5.12+ | **5.15+** |
 | C++ | C++14 (C++17 with frameless) | **C++17** (all modules) |
 
-## Include Paths
+## Include Paths (must change)
 
-```cpp
-// 2.x (the include root itself was include/SARibbonBar, so 2.x projects use flat includes)
-#include "SARibbonBar.h"
-// or path-qualified
-#include <SARibbonBar/SARibbonBar.h>
-// 3.0 (recommended)
-#include <SARibbonWidgets/SARibbonBar.h>
-```
+The 3.0 install tree only contains `include/SARibbonCore/` and
+`include/SARibbonWidgets/` (plus `include/SARibbonQml/` when QML is built).
+`include/SARibbonBar/` no longer exists: the old flat and path-qualified
+includes fail to compile — no forwarding headers, no compatibility alias.
 
-Both legacy spellings keep working through compatibility forwarding headers (the
-install tree ships an `include/SARibbonBar/` directory whose files contain a
-single `#include <SARibbonWidgets/...>` line):
+| 2.x | 3.0 |
+|-----|-----|
+| `#include "SARibbonBar.h"` (flat; 2.x exported `include/SARibbonBar` as the include root) | `#include <SARibbonWidgets/SARibbonBar.h>` |
+| `#include <SARibbonBar/SARibbonBar.h>` | `#include <SARibbonWidgets/SARibbonBar.h>` |
+| `#include <SARibbonBar/colorWidgets/SAColorToolButton.h>` | `#include <SARibbonWidgets/colorWidgets/SAColorToolButton.h>` |
+| `#include <SARibbonBar/SARibbonBarVersionInfo.h>` | `#include <SARibbonWidgets/SARibbonBarVersionInfo.h>` |
+| (2.x mixed core headers into widgets) | `#include <SARibbonCore/...>` for enums, palette, metrics, layout engines |
 
-- path-qualified `<SARibbonBar/SARibbonBar.h>` resolves through the `include/` root;
-- flat `#include "SARibbonBar.h"` works because the `SARibbonBar::SARibbonBar`
-  compatibility target adds `include/SARibbonBar` to its interface include
-  directories, matching the 2.x export.
+Mechanical migration: replace every `#include "SARibbonXxx.h"` /
+`#include <SARibbonBar/SARibbonXxx.h>` with
+`#include <SARibbonWidgets/SARibbonXxx.h>`. Headers that moved to core in 3.0
+(`SARibbonEnums.h`, `SARibbonThemePalette.h`, `SARibbonMetrics.h`,
+`SARibbonQt5Compat.hpp`, ...) can also be included as `<SARibbonCore/...>`
+(the `SARibbonWidgets` target propagates the `include/` root, so both resolve).
 
-Both are removed after one release cycle. Configure with
-`-DSARIBBON_INSTALL_LEGACY_COMPAT=OFF` to skip the whole compatibility layer
-(`include/` then holds only `SARibbonCore/` and `SARibbonWidgets/`, `lib/cmake/`
-only `SARibbon/`).
-
-## CMake Consumption
+## CMake Consumption (must change)
 
 ```cmake
 # 2.x
 find_package(SARibbonBar REQUIRED)
 target_link_libraries(app PRIVATE SARibbonBar::SARibbonBar)
 
-# 3.0 (recommended)
+# 3.0
 find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # or Core / Qml
 target_link_libraries(app PRIVATE SARibbon::Widgets)
 ```
 
-The legacy package name `SARibbonBar` stays available as a compatibility shell
-for one release cycle (its version file accepts any newer version, so
-`find_package(SARibbonBar 2.9 REQUIRED)` still resolves); the in-tree bare target
-name `SARibbonBar` and the `SARibbonBar::SARibbonBar` alias are kept as well.
-
-| 2.x | 3.0 |
-|-----|-----|
-| `SARIBBON_BUILD_*` | unchanged |
-| — | `SARIBBON_INSTALL_LEGACY_COMPAT` (default ON) |
+- The only package name is `SARibbon`; `lib/cmake/SARibbonBar/` is no longer
+  installed and `find_package(SARibbonBar)` fails.
+- The only targets are `SARibbon::Core` / `SARibbon::Widgets` / `SARibbon::Qml`;
+  neither a bare `SARibbonBar` nor `SARibbonBar::SARibbonBar` exists (also in the
+  `add_subdirectory` in-tree build).
+- `SARibbon::Widgets` propagates `SARibbon::Core`, so normally it is enough to
+  link `SARibbon::Widgets`; pure computation modules that only need enums,
+  palette or metrics can link `SARibbon::Core` alone.
 
 ## Option Renames
 

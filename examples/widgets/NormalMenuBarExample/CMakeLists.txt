@@ -17,13 +17,13 @@ add_executable(NormalMenuBarExample
 if(WIN32)
     set_target_properties(NormalMenuBarExample PROPERTIES WIN32_EXECUTABLE TRUE)
 endif()
-if(NOT TARGET SARibbonBar)
-    # 说明这个例子是单独加载
-    message(STATUS "NOT TARGET SARibbonBar find_package(SARibbonBar REQUIRED)")
-    find_package(SARibbonBar REQUIRED)
+if(NOT TARGET SARibbon::Widgets)
+    # 说明这个例子是单独加载：先安装 SARibbon，再 find_package 组件化包
+    message(STATUS "NOT TARGET SARibbon::Widgets, find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)")
+    find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)
 endif()
 
-target_link_libraries(NormalMenuBarExample PRIVATE SARibbonBar::SARibbonBar)
+target_link_libraries(NormalMenuBarExample PRIVATE SARibbon::Widgets)
 target_link_libraries(NormalMenuBarExample PRIVATE
                                        Qt${QT_VERSION_MAJOR}::Core
                                        Qt${QT_VERSION_MAJOR}::Gui

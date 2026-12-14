@@ -45,17 +45,17 @@ else()
         )
     endif()
 endif()
-if(NOT TARGET SARibbonBar)
-    # 说明这个例子是单独加载
-    message(STATUS "NOT TARGET SARibbonBar find_package(SARibbonBar REQUIRED)")
-    find_package(SARibbonBar REQUIRED)
+if(NOT TARGET SARibbon::Widgets)
+    # 说明这个例子是单独加载：先安装 SARibbon，再 find_package 组件化包
+    message(STATUS "NOT TARGET SARibbon::Widgets, find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)")
+    find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)
 endif()
 target_link_libraries(uiform PRIVATE
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Gui
     Qt${QT_VERSION_MAJOR}::Widgets
 )
-target_link_libraries(uiform PRIVATE SARibbonBar::SARibbonBar)
+target_link_libraries(uiform PRIVATE SARibbon::Widgets)
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an
 # explicit, fixed bundle identifier manually though.

@@ -240,32 +240,6 @@ find_package(Qt${QT_VERSION_MAJOR}LinguistTools QUIET)
     endforeach()
 endif()
 
-# ---- 旧 target 名兼容（D2），过渡一个版本周期，计划 03 统一改 SARibbon::Widgets ----
-add_library(SARibbonBar ALIAS SARibbonWidgets)
-add_library(SARibbonBar::SARibbonBar ALIAS SARibbonWidgets)
-
-# 3.0 兼容转发头：include/SARibbonBar/<name>.h -> #include <SARibbonWidgets/<name>.h>
-#
-# 注意：这个目录是**有意的 2.x 兼容层**，不是残留的 2.x 头文件——里面每个文件都只有
-# 一行转发 include。与 lib/cmake/SARibbonBar 薄壳同属 SARIBBON_INSTALL_LEGACY_COMPAT，
-# 想要纯 3.0 布局（include 下只剩 SARibbonCore / SARibbonWidgets）时把它关掉。
-#
-# 转发头由 sa_sync_include 实际同步（= 实际安装）的头文件派生，而不是另抄一份显式清单：
-# 装了 <SARibbonWidgets/X.h> 就一定有 <SARibbonBar/X.h>（含 colorWidgets/ 子目录），
-# 后续新增头文件不会出现「新路径能编译、旧路径 404」的漂移。
-if(SARIBBON_INSTALL AND SARIBBON_INSTALL_LEGACY_COMPAT)
-    set(_compat_dir "${CMAKE_BINARY_DIR}/compat-include/SARibbonBar")
-    # 每次配置重新生成：删掉已从源码移除的头对应的旧转发头，避免安装树留下幽灵头
-    file(REMOVE_RECURSE "${_compat_dir}")
-    set(_widgets_include_root "${CMAKE_BINARY_DIR}/include/SARibbonWidgets")
-    foreach(_h IN LISTS SARibbonWidgets_SYNC_FILES)
-        file(RELATIVE_PATH _rel "${_widgets_include_root}" "${_h}")
-        get_filename_component(_rel_dir "${_rel}" DIRECTORY)
-        if(_rel_dir)
-            file(MAKE_DIRECTORY "${_compat_dir}/${_rel_dir}")
-        endif()
-        file(WRITE "${_compat_dir}/${_rel}"
-            "#pragma once\n#include <SARibbonWidgets/${_rel}>\n")
-    endforeach()
-    install(DIRECTORY "${_compat_dir}/" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/SARibbonBar")
-endif()
+# 3.0 不提供 2.x 兼容层：没有 SARibbonBar 转发头目录，也没有旧包名 target。
+# 旧工程按 <SARibbonBar/...> / 扁平 #include "SARibbonBar.h" / find_package(SARibbonBar)
+# 一律编译失败，迁移方式见 docs/zh/migration-3.0.md。

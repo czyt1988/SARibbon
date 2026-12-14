@@ -4,9 +4,10 @@
 
 ## 摘要
 
-3.0 是一次**源码级高度兼容**的大版本重构：所有控件类名、公共 API、信号与行为保持不变
-（布局算法经黄金几何测试证明与 2.9.5 逐字节一致）。绝大多数用户工程只需关注构建系统
-层面的少量改名。
+3.0 是一次**破坏性**大版本重构：控件类名、大部分公共 API、信号与行为保持不变（布局算法
+经黄金几何测试证明与 2.9.5 逐字节一致），但**构建系统入口全部改名，且不保留任何 2.x 兼容层**。
+迁移分两步：先按本文改 CMake 与 include 路径，再按
+[兼容性清单](compatibility/2.x-to-3.0.md) 处理被删除的类与 API。
 
 ## 构建要求
 
@@ -16,44 +17,42 @@
 | Qt | 5.12+ | **5.15+** |
 | C++ | C++14（frameless 时 C++17） | **C++17**（全模块统一） |
 
-## include 路径
+## include 路径（必须改）
 
-```cpp
-// 2.x（头搜索根就是 include/SARibbonBar，所以 2.x 工程普遍写扁平包含）
-#include "SARibbonBar.h"
-// 或路径式
-#include <SARibbonBar/SARibbonBar.h>
-// 3.0（推荐）
-#include <SARibbonWidgets/SARibbonBar.h>
-```
+3.0 安装树只有 `include/SARibbonCore/`、`include/SARibbonWidgets/`（构建 QML 时再加
+`include/SARibbonQml/`）。`include/SARibbonBar/` 目录不再存在，旧的扁平包含与路径式包含
+都会直接编译失败，没有转发头、没有兼容别名。
 
-旧路径通过**兼容转发头**继续可用（安装树含 `include/SARibbonBar/` 转发目录，
-每个文件只有一行 `#include <SARibbonWidgets/...>`）：
+| 2.x 写法 | 3.0 写法 |
+|----------|----------|
+| `#include "SARibbonBar.h"`（扁平，2.x 的导出 include 根） | `#include <SARibbonWidgets/SARibbonBar.h>` |
+| `#include <SARibbonBar/SARibbonBar.h>` | `#include <SARibbonWidgets/SARibbonBar.h>` |
+| `#include <SARibbonBar/colorWidgets/SAColorToolButton.h>` | `#include <SARibbonWidgets/colorWidgets/SAColorToolButton.h>` |
+| `#include <SARibbonBar/SARibbonBarVersionInfo.h>` | `#include <SARibbonWidgets/SARibbonBarVersionInfo.h>` |
+| —（core 头 2.x 与 widgets 混放） | `#include <SARibbonCore/...>`：枚举、palette、metrics、布局引擎等 |
 
-- 路径式 `<SARibbonBar/SARibbonBar.h>`：靠 `include/` 根解析；
-- 扁平 `#include "SARibbonBar.h"`：`SARibbonBar::SARibbonBar` 兼容目标的
-  `INTERFACE_INCLUDE_DIRECTORIES` 会带上 `include/SARibbonBar`，与 2.x 语义一致。
+迁移时的机械做法：把旧工程里所有 `#include "SARibbonXxx.h"` / `#include <SARibbonBar/SARibbonXxx.h>`
+统一替换为 `#include <SARibbonWidgets/SARibbonXxx.h>`；若头文件在 3.0 里属于 core
+（`SARibbonEnums.h`、`SARibbonThemePalette.h`、`SARibbonMetrics.h`、`SARibbonQt5Compat.hpp` 等），
+改成 `<SARibbonCore/...>` 亦可（`SARibbonWidgets` 的 target 会传递 `include/`，两种路径都能解析）。
 
-过渡一个版本周期后移除。安装时 `-DSARIBBON_INSTALL_LEGACY_COMPAT=OFF` 可**不生成**
-这层兼容物（`include/` 下只剩 `SARibbonCore/` 与 `SARibbonWidgets/`，`lib/cmake/` 下只剩
-`SARibbon/`）；该选项只管「本次安装生成什么」，`cmake --install` 不会删除目标前缀里
-已经装过的兼容文件，从 ON 改 OFF 请装到干净前缀。
-
-## CMake 消费
+## CMake 消费（必须改）
 
 ```cmake
 # 2.x
 find_package(SARibbonBar REQUIRED)
 target_link_libraries(app PRIVATE SARibbonBar::SARibbonBar)
 
-# 3.0（推荐）
+# 3.0
 find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # 或 Core / Qml
 target_link_libraries(app PRIVATE SARibbon::Widgets)
 ```
 
-旧包名 `SARibbonBar` 保留兼容薄壳一个版本周期（版本文件用 `AnyNewerVersion` 语义，
-`find_package(SARibbonBar 2.9 REQUIRED)` 这种带旧版本号的写法也能命中）；树内构建的裸
-target 名 `SARibbonBar` 与 `SARibbonBar::SARibbonBar` 别名同样保留。
+- 包名只有 `SARibbon`；`lib/cmake/SARibbonBar/` 不再安装，`find_package(SARibbonBar)` 直接失败。
+- 目标只有 `SARibbon::Core` / `SARibbon::Widgets` / `SARibbon::Qml`；
+  `SARibbonBar` 与 `SARibbonBar::SARibbonBar` 不再存在（包括树内 `add_subdirectory` 场景）。
+- 多模块：`SARibbon::Widgets` 会传递依赖 `SARibbon::Core`，一般只需链 `SARibbon::Widgets`；
+  只用枚举/palette/metrics 的纯计算模块可以只链 `SARibbon::Core`。
 
 ## 构建选项改名
 

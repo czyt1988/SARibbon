@@ -127,8 +127,7 @@ cmake --build build --config Release
 | `SARIBBON_ENABLE_SNAPLAYOUT` | OFF | 启用 Windows 11 Snap Layout（仅 frameless 模式有效） |
 | `SARIBBON_INSTALL` | ON | 生成安装/导出规则（add_subdirectory 嵌入场景可设 OFF） |
 | `SARIBBON_INSTALL_IN_CURRENT_DIR` | ON (Windows) | 安装到 `bin_qt{版本}_{编译器}_x{架构}/` |
-| `SARIBBON_INSTALL_LEGACY_COMPAT` | ON | 安装 2.x 兼容层：`include/SARibbonBar` 转发头 + `lib/cmake/SARibbonBar` 薄壳。OFF 时安装树只剩 3.0 的 `SARibbonCore`/`SARibbonWidgets`（旧工程的扁平 include 与 `find_package(SARibbonBar)` 随之失效）。注意：`cmake --install` 不会删除目标前缀里已装过的兼容文件，从 ON 改 OFF 请安装到干净前缀（或手工删掉旧 `include/SARibbonBar`、`lib/cmake/SARibbonBar`） |
-| `SARIBBON_BUILD_TESTS` | OFF | 启用单元测试（Qt Test 框架；旧名 `BUILD_TESTS` 兼容一版） |
+| `SARIBBON_BUILD_TESTS` | OFF | 启用单元测试（Qt Test 框架） |
 
 脚本对应参数：`-Examples <ON|OFF>`、`-Tests <ON|OFF>`、`-StaticLibs <ON|OFF>`、`-Frameless <ON|OFF>`、`-SnapLayout <ON|OFF>`。
 

@@ -1,7 +1,7 @@
 # Importing the SARibbon Library
 
 - ✅ **Static embedding**: Just copy `SARibbon.h` + `SARibbon.cpp` to integrate
-- ✅ **CMake find_package**: Build & install, then `find_package(SARibbon COMPONENTS Widgets)` to link the dynamic library (the 2.x `find_package(SARibbonBar)` still works during the transition period)
+- ✅ **CMake find_package**: Build & install, then `find_package(SARibbon COMPONENTS Widgets)` to link the dynamic library
 - ✅ **qmake pri inclusion**: One-line `importSARibbonBarLib.pri` completes integration
 - ✅ **Optional QWindowKit**: Enable borderless window & Windows 11 Snap Layout via preprocessor macros
 - ✅ **Static lib resource init**: `Q_INIT_RESOURCE` auto-loads resources when built as static library
@@ -52,10 +52,10 @@ find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # or Core / Qml
 
 This fills the imported targets, include directories and compile definitions.
 
-> **Migrating from 2.x**: the legacy `SARibbonBar` package name and the `SARibbonBar::SARibbonBar`
-> target keep working during the transition period. Use `<SARibbonWidgets/...>` includes (recommended),
-> or keep `<SARibbonBar/...>` / flat `#include "SARibbonBar.h"` through the compatibility forwarding
-> headers. Configure with `-DSARIBBON_INSTALL_LEGACY_COMPAT=OFF` for a clean 3.0-only install tree.
+> **Migrating from 2.x**: 3.0 only keeps the `SARibbon` package and the
+> `SARibbon::Core` / `SARibbon::Widgets` targets. The legacy `SARibbonBar`
+> package name and the old include paths are gone. See the
+> [3.0 migration guide](../migration-3.0.md) for the one-to-one replacements.
 
 ### 3. Link your target
 

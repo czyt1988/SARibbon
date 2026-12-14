@@ -1,7 +1,7 @@
 # SARibbon库的引入
 
 - ✅ **静态嵌入**：只需拷贝 `SARibbon.h` + `SARibbon.cpp` 两个文件即可集成
-- ✅ **CMake find_package**：编译安装后通过 `find_package(SARibbon COMPONENTS Widgets)` 引入动态库（2.x 的 `find_package(SARibbonBar)` 在过渡期内仍可用）
+- ✅ **CMake find_package**：编译安装后通过 `find_package(SARibbon COMPONENTS Widgets)` 引入动态库
 - ✅ **qmake pri引入**：提供 `importSARibbonBarLib.pri` 一行语句完成引入
 - ✅ **QWindowKit可选**：通过预定义宏启用无边框窗口和 Windows 11 Snap Layout
 - ✅ **静态库资源初始化**：静态编译时通过 `Q_INIT_RESOURCE` 自动加载资源
@@ -80,9 +80,9 @@ set(SARibbon_DIR "C:/src/Qt/SARibbon/bin_qt6.7.3_MSVC_x64/lib/cmake/SARibbon")
 find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # 或 Core / Qml
 ```
 
-> **2.x 工程迁移**：旧包名 `SARibbonBar` 与 `SARibbonBar::SARibbonBar` 目标在过渡期内仍可用，
-> 头文件可以用 `<SARibbonWidgets/...>`（推荐）或经兼容转发头继续用 `<SARibbonBar/...>`、
-> 扁平 `#include "SARibbonBar.h"`。安装时 `-DSARIBBON_INSTALL_LEGACY_COMPAT=OFF` 可得到纯 3.0 布局。
+> **2.x 工程迁移**：3.0 只保留 `SARibbon` 这一个包名与 `SARibbon::Core` /
+> `SARibbon::Widgets` 目标，旧包名 `SARibbonBar`、旧 include 路径都已删除。
+> 逐条替代写法见 [3.0 迁移指南](../migration-3.0.md)。
 
 ### 3. 链接到项目
 
