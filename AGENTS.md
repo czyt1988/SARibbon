@@ -151,6 +151,7 @@ vcpkg 的 `frameless` feature 会自动启用 `SARIBBON_USE_FRAMELESS_LIB`；`qm
 | `SARIBBON_BUILD_EXAMPLES` | ON | 控制是否编译示例程序 |
 | `SARIBBON_ENABLE_SNAPLAYOUT` | OFF | 启用 Windows 11 Snap Layout（仅 frameless 模式有效） |
 | `SARIBBON_INSTALL_IN_CURRENT_DIR` | ON (Windows) | 安装到 `bin_qt{版本}_{编译器}_x{架构}/` |
+| `SARIBBON_INSTALL_LEGACY_COMPAT` | ON | 安装 2.x 兼容层（`include/SARibbonBar` 转发头 + `lib/cmake/SARibbonBar` 薄壳）；OFF 得到纯 3.0 安装布局 |
 | `BUILD_TESTS` | OFF | 启用单元测试（Qt Test 框架） |
 
 > 根据实际 Qt 安装位置调整 `CMAKE_PREFIX_PATH`。

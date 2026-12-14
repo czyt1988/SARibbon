@@ -92,12 +92,12 @@ QTimer::singleShot(0, this, [ this ]() {
 如果你遇到这个问题，确认编译的库文件和头文件是否匹配，通常这个问题发生在局部更新上，也就是仅仅替换了dll，而没有替换h文件导致的，有些工程在拉取了最新的SARibbon版本后，更新完直接替换lib和dll文件，头文件没有替换就会发生此问题，修复此问题的方法是确保所有文件的版本一致性，你可以把原来涉及的文件都删除掉，如果你用cmake安装的话，将涉及如下文件/文件夹：
 
 ```txt
-bin/SARibbonBar.dll
-include/SARibbonBar[文件夹]
-lib/SARibbonBar.lib
-lib/qmake/SARibbonBar[文件夹]
-lib/cmake/SARibbonBar[文件夹]
-SARibbonBar_amalgamate
+bin/SARibbonCore.dll、bin/SARibbonWidgets.dll（Debug 下带 d 后缀）
+include/SARibbonCore[文件夹]、include/SARibbonWidgets[文件夹]
+include/SARibbonBar[文件夹]（2.x 兼容转发头，3.0 过渡期存在）
+lib/SARibbonCore.lib、lib/SARibbonWidgets.lib
+lib/cmake/SARibbon[文件夹]
+lib/cmake/SARibbonBar[文件夹]（2.x 兼容薄壳，3.0 过渡期存在）
 ```
 
 关于标题栏的更多配置，请参阅 [标题栏设置](./use-guide/titlebar-setting.md)。

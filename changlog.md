@@ -2,6 +2,12 @@
 
 ## 2026-12-07 -> 未发布
 
+- 修复（3.0 安装兼容层，接入方实测反馈）：2.x 兼容层此前只有转发头、没有头搜索路径——`include/SARibbonBar` 下的转发头写的是 `#include <SARibbonWidgets/...>`，而 `SARibbon::Widgets` 只暴露 `include/`，所以 2.x 的**扁平包含** `#include "SARibbonBar.h"`（2.9.x 导出目标 `INTERFACE_INCLUDE_DIRECTORIES` 就是 `include/SARibbonBar`，老工程都这么写）一律 404。现在 `SARibbonBar::SARibbonBar` 兼容目标补上 `INTERFACE_INCLUDE_DIRECTORIES = <prefix>/include/SARibbonBar`，路径式与扁平式两种旧写法都能编译；新增 `tools/test-find-package/legacy_flat.cpp` 固化该回归（旧包名 + `find_package(SARibbonBar 2.9 REQUIRED)` + 扁平 include 的端到端编译与运行）；
+- 修复：旧包名 `SARibbonBar` 的版本文件由 `SameMajorVersion` 改为 `AnyNewerVersion`——兼容薄壳服务的是「旧工程按旧版本号查找」，原来的规则让 `find_package(SARibbonBar 2.9 REQUIRED)` 直接判不兼容，薄壳形同虚设；
+- 变更：转发头清单改为由 `sa_sync_include` 实际同步（= 实际安装）的头文件派生，不再另抄一份显式清单——`SARibbonMdiControlsStyle.h`、`SARibbonQt5Compat.hpp` 这类未列入清单的头此前在 `include/SARibbonBar/` 下缺失，新增头文件也不会再出现「新路径能编译、旧路径 404」的漂移；每次配置重新生成，源码删除的头不会在安装树里留幽灵转发头；
+- 新增：安装选项 `SARIBBON_INSTALL_LEGACY_COMPAT`（默认 ON）。设为 OFF 时 `include/SARibbonBar` 转发头与 `lib/cmake/SARibbonBar` 薄壳都不再生成/安装，安装树只有纯 3.0 的 `include/SARibbonCore` + `include/SARibbonWidgets` 与 `lib/cmake/SARibbon`（需要干净 3.0 布局的 Toolchain 用这个开关）；
+- 文档：迁移指南（中/英）补充扁平 include 语义、兼容层开关与旧版本号查找规则；引入指南（中/英）更新为 3.0 的包名/target；FAQ 的「版本不一致」文件清单改为 `SARibbonCore`/`SARibbonWidgets`（并标注过渡期仍存在的兼容目录）；构建选项表补充新选项。
+
 - 修复：Gallery 弹出视口的布局、尺寸与底色（widgets 与 QML 前端一致）——弹窗默认与内联 Gallery **等宽、左缘对齐，且顶边紧贴 Gallery 上缘**（向下展开并覆盖 Gallery），高度按内容计算并夹到屏幕底边，内容多时由外层滚动区域滚动，而不是把各组压成一列（此前按过期网格度量定尺寸，`QVBoxLayout` 会把每个组压到 `QListView` 的 70px 最小高度）；浅色主题下弹窗内容区固定为白色（不再跟随面板的灰色 `content-bg`），深色主题沿用主题底色；右下角手柄拖出的尺寸在本次运行内记住并在下次弹出沿用（超出屏幕自动夹紧）。QML 侧新增 `resetViewportSize()` 回到默认尺寸；新增 `SARibbonGalleryViewport::userPopupSize()` / `setUserPopupSize()` / `clearUserPopupSize()` / `hasUserPopupSize()`，应用可据此自行持久化尺寸；
 
 - 变更：3.0 主题体系重组为 **8 个系列、23 套主题**——Modern（Modern Light/Blue/Green/Dark/Midnight，5 套）、Engineering（Light/Dark/Silver/Amber/Blueprint/Drafting，6 套）、High Contrast（Yellow/Cyan/White，3 套）、Windows 7（Aero，1 套）、Office 2013（White，1 套）、Office 2016（Blue/Green/Dark，3 套）、Classic（Blue/Silver，2 套）、Tonal（Light/Dark，2 套）；

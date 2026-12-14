@@ -1,7 +1,7 @@
 # SARibbon库的引入
 
 - ✅ **静态嵌入**：只需拷贝 `SARibbon.h` + `SARibbon.cpp` 两个文件即可集成
-- ✅ **CMake find_package**：编译安装后通过 `find_package(SARibbonBar)` 引入动态库
+- ✅ **CMake find_package**：编译安装后通过 `find_package(SARibbon COMPONENTS Widgets)` 引入动态库（2.x 的 `find_package(SARibbonBar)` 在过渡期内仍可用）
 - ✅ **qmake pri引入**：提供 `importSARibbonBarLib.pri` 一行语句完成引入
 - ✅ **QWindowKit可选**：通过预定义宏启用无边框窗口和 Windows 11 Snap Layout
 - ✅ **静态库资源初始化**：静态编译时通过 `Q_INIT_RESOURCE` 自动加载资源
@@ -63,29 +63,34 @@ DEFINES += SARIBBON_ENABLE_SNAP_LAYOUT=1
 
 ### 1. 指定SARibbon的安装目录
 
-把安装目录下的`lib/cmake/SARibbonBar`位置设置给`SARibbonBar_DIR`变量(CMake在执行`find_package(xx)`时，会先查看是否有`xx_DIR`变量，如果有，会先查询`xx_DIR`下是否有对应的`xxConfig.cmake`文件)
+把安装目录下的`lib/cmake/SARibbon`位置设置给`SARibbon_DIR`变量(CMake在执行`find_package(xx)`时，会先查看是否有`xx_DIR`变量，如果有，会先查询`xx_DIR`下是否有对应的`xxConfig.cmake`文件)
 
 例如:
 
 ```cmake
-set(SARibbonBar_DIR "C:\src\Qt\SARibbon\bin_qt5.14.2_MSVC_x64\lib\cmake\SARibbonBar")
+set(SARibbon_DIR "C:/src/Qt/SARibbon/bin_qt6.7.3_MSVC_x64/lib/cmake/SARibbon")
 ```
 
 ### 2. 使用find_package加载库
 
-使用`find_package`加载库，`find_package`会找到`SARibbonBar`的`Config`文件，这个函数实际上是调用`lib/cmake/SARibbonBar/SARibbonBarConfig.cmake`文件，这里会把需要include的路径、预定义的宏，和需要添加的库给指定好，此时`SARibbonBar_INCLUDE_DIR`就是SARibbonBar的include文件路径
+3.0 起包名组件化，`find_package(SARibbon ...)` 会加载 `lib/cmake/SARibbon/SARibbonConfig.cmake`，
+把 include 路径、预定义宏和依赖（Qt、可选的 QWindowKit）指定好：
 
 ```cmake
-find_package(SARibbonBar)
+find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # 或 Core / Qml
 ```
+
+> **2.x 工程迁移**：旧包名 `SARibbonBar` 与 `SARibbonBar::SARibbonBar` 目标在过渡期内仍可用，
+> 头文件可以用 `<SARibbonWidgets/...>`（推荐）或经兼容转发头继续用 `<SARibbonBar/...>`、
+> 扁平 `#include "SARibbonBar.h"`。安装时 `-DSARIBBON_INSTALL_LEGACY_COMPAT=OFF` 可得到纯 3.0 布局。
 
 ### 3. 链接到项目
 
-最后在`cmake`中调用`target_link_libraries`添加SARibbonBar库到自己的工程中,这里${myapp_target_name}是自己工程的target名字
+最后在`cmake`中调用`target_link_libraries`把 SARibbon 库加到自己的工程中,这里${myapp_target_name}是自己工程的target名字
 
 ```cmake
 target_link_libraries(${myapp_target_name} PUBLIC
-    SARibbonBar::SARibbonBar
+    SARibbon::Widgets
 )
 ```
 

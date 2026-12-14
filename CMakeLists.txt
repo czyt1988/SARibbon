@@ -25,6 +25,11 @@ option(SARIBBON_ENABLE_SNAPLAYOUT "Whether to enable the Snap Layout effect in W
 option(SARIBBON_QWK_AUTO_INIT_SUBMODULE "Initialize the QWindowKit submodule automatically when its source is missing" ON)
 # 是否产生安装/导出规则；add_subdirectory嵌入场景可设OFF避免污染宿主工程的install/export
 option(SARIBBON_INSTALL "Whether to generate install and export rules" ON)
+# 2.x 兼容层：安装 include/SARibbonBar 转发头 + lib/cmake/SARibbonBar 兼容薄壳。
+# 只保留一个版本周期；想要纯 3.0 安装布局（include 下只有 SARibbonCore / SARibbonWidgets）
+# 的用户/Toolchain 设 OFF。关闭后旧工程的 find_package(SARibbonBar) 与
+# <SARibbonBar/...> / 扁平 #include "SARibbonBar.h" 都不再可用。
+option(SARIBBON_INSTALL_LEGACY_COMPAT "Install the 2.x compatibility layer (include/SARibbonBar forwarding headers + SARibbonBar CMake package)" ON)
 # 在当前目录安装，此操作会让库安装在当前目录下，新建类似bin_qt5.14.2_msvc_x64这样的文件夹，否则就安装到默认位置，windows的默认位置一般位于C:\Program Files
 if(WIN32)
     option(SARIBBON_INSTALL_IN_CURRENT_DIR "Whether to install in the current directory" ON)

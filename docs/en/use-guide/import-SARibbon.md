@@ -1,7 +1,7 @@
 # Importing the SARibbon Library
 
 - ✅ **Static embedding**: Just copy `SARibbon.h` + `SARibbon.cpp` to integrate
-- ✅ **CMake find_package**: Build & install, then `find_package(SARibbonBar)` to link dynamic library
+- ✅ **CMake find_package**: Build & install, then `find_package(SARibbon COMPONENTS Widgets)` to link the dynamic library (the 2.x `find_package(SARibbonBar)` still works during the transition period)
 - ✅ **qmake pri inclusion**: One-line `importSARibbonBarLib.pri` completes integration
 - ✅ **Optional QWindowKit**: Enable borderless window & Windows 11 Snap Layout via preprocessor macros
 - ✅ **Static lib resource init**: `Q_INIT_RESOURCE` auto-loads resources when built as static library
@@ -38,24 +38,29 @@ If using a Visual Studio project:
 
 ### 1. Tell CMake where SARibbon was installed
 
-Point `SARibbonBar_DIR` to the folder that contains `SARibbonBarConfig.cmake`, e.g.
+Point `SARibbon_DIR` to the folder that contains `SARibbonConfig.cmake`, e.g.
 
 ```cmake
-set(SARibbonBar_DIR "C:/src/Qt/SARibbon/bin_qt5.14.2_MSVC_x64/lib/cmake/SARibbonBar")
+set(SARibbon_DIR "C:/src/Qt/SARibbon/bin_qt6.7.3_MSVC_x64/lib/cmake/SARibbon")
 ```
 
 ### 2. Load the package
 
 ```cmake
-find_package(SARibbonBar REQUIRED)
+find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # or Core / Qml
 ```
 
-This fills the variables `SARibbonBar_INCLUDE_DIRS`, compile definitions, etc.
+This fills the imported targets, include directories and compile definitions.
+
+> **Migrating from 2.x**: the legacy `SARibbonBar` package name and the `SARibbonBar::SARibbonBar`
+> target keep working during the transition period. Use `<SARibbonWidgets/...>` includes (recommended),
+> or keep `<SARibbonBar/...>` / flat `#include "SARibbonBar.h"` through the compatibility forwarding
+> headers. Configure with `-DSARIBBON_INSTALL_LEGACY_COMPAT=OFF` for a clean 3.0-only install tree.
 
 ### 3. Link your target
 
 ```cmake
-target_link_libraries(${YOUR_TARGET} PUBLIC SARibbonBar::SARibbonBar)
+target_link_libraries(${YOUR_TARGET} PUBLIC SARibbon::Widgets)
 ```
 
 That is all that is required.

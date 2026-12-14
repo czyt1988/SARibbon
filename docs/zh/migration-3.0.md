@@ -19,14 +19,25 @@
 ## include 路径
 
 ```cpp
-// 2.x
+// 2.x（头搜索根就是 include/SARibbonBar，所以 2.x 工程普遍写扁平包含）
+#include "SARibbonBar.h"
+// 或路径式
 #include <SARibbonBar/SARibbonBar.h>
 // 3.0（推荐）
 #include <SARibbonWidgets/SARibbonBar.h>
 ```
 
-旧路径 `<SARibbonBar/...>` 通过**兼容转发头**继续可用（安装树含 `include/SARibbonBar/`
-转发目录），过渡一个版本周期后移除。
+旧路径通过**兼容转发头**继续可用（安装树含 `include/SARibbonBar/` 转发目录，
+每个文件只有一行 `#include <SARibbonWidgets/...>`）：
+
+- 路径式 `<SARibbonBar/SARibbonBar.h>`：靠 `include/` 根解析；
+- 扁平 `#include "SARibbonBar.h"`：`SARibbonBar::SARibbonBar` 兼容目标的
+  `INTERFACE_INCLUDE_DIRECTORIES` 会带上 `include/SARibbonBar`，与 2.x 语义一致。
+
+过渡一个版本周期后移除。安装时 `-DSARIBBON_INSTALL_LEGACY_COMPAT=OFF` 可**不生成**
+这层兼容物（`include/` 下只剩 `SARibbonCore/` 与 `SARibbonWidgets/`，`lib/cmake/` 下只剩
+`SARibbon/`）；该选项只管「本次安装生成什么」，`cmake --install` 不会删除目标前缀里
+已经装过的兼容文件，从 ON 改 OFF 请装到干净前缀。
 
 ## CMake 消费
 
@@ -40,8 +51,9 @@ find_package(SARibbon 3.0 REQUIRED COMPONENTS Widgets)   # 或 Core / Qml
 target_link_libraries(app PRIVATE SARibbon::Widgets)
 ```
 
-旧包名 `SARibbonBar` 保留兼容薄壳一个版本周期；树内构建的裸 target 名 `SARibbonBar`
-与 `SARibbonBar::SARibbonBar` 别名同样保留。
+旧包名 `SARibbonBar` 保留兼容薄壳一个版本周期（版本文件用 `AnyNewerVersion` 语义，
+`find_package(SARibbonBar 2.9 REQUIRED)` 这种带旧版本号的写法也能命中）；树内构建的裸
+target 名 `SARibbonBar` 与 `SARibbonBar::SARibbonBar` 别名同样保留。
 
 ## 构建选项改名
 

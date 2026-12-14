@@ -20,15 +20,27 @@ Most user projects only need a handful of build-system renames.
 ## Include Paths
 
 ```cpp
-// 2.x
+// 2.x (the include root itself was include/SARibbonBar, so 2.x projects use flat includes)
+#include "SARibbonBar.h"
+// or path-qualified
 #include <SARibbonBar/SARibbonBar.h>
 // 3.0 (recommended)
 #include <SARibbonWidgets/SARibbonBar.h>
 ```
 
-The legacy path `<SARibbonBar/...>` keeps working through compatibility
-forwarding headers (the install tree ships an `include/SARibbonBar/` forwarding
-directory) for one release cycle.
+Both legacy spellings keep working through compatibility forwarding headers (the
+install tree ships an `include/SARibbonBar/` directory whose files contain a
+single `#include <SARibbonWidgets/...>` line):
+
+- path-qualified `<SARibbonBar/SARibbonBar.h>` resolves through the `include/` root;
+- flat `#include "SARibbonBar.h"` works because the `SARibbonBar::SARibbonBar`
+  compatibility target adds `include/SARibbonBar` to its interface include
+  directories, matching the 2.x export.
+
+Both are removed after one release cycle. Configure with
+`-DSARIBBON_INSTALL_LEGACY_COMPAT=OFF` to skip the whole compatibility layer
+(`include/` then holds only `SARibbonCore/` and `SARibbonWidgets/`, `lib/cmake/`
+only `SARibbon/`).
 
 ## CMake Consumption
 
@@ -43,8 +55,14 @@ target_link_libraries(app PRIVATE SARibbon::Widgets)
 ```
 
 The legacy package name `SARibbonBar` stays available as a compatibility shell
-for one release cycle; the in-tree bare target name `SARibbonBar` and the
-`SARibbonBar::SARibbonBar` alias are kept as well.
+for one release cycle (its version file accepts any newer version, so
+`find_package(SARibbonBar 2.9 REQUIRED)` still resolves); the in-tree bare target
+name `SARibbonBar` and the `SARibbonBar::SARibbonBar` alias are kept as well.
+
+| 2.x | 3.0 |
+|-----|-----|
+| `SARIBBON_BUILD_*` | unchanged |
+| — | `SARIBBON_INSTALL_LEGACY_COMPAT` (default ON) |
 
 ## Option Renames
 

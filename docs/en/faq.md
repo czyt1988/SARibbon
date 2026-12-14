@@ -102,12 +102,12 @@ If you encounter this issue, verify that your compiled library files (`.dll`, `.
 
 **Solution:** Ensure full version consistency by deleting and reinstalling all related files. If you use CMake to install SARibbonBar, the following files/directories should be updated together:
 
-- `bin/SARibbonBar.dll`
-- `include/SARibbonBar/` (directory)
-- `lib/SARibbonBar.lib`
-- `lib/qmake/SARibbonBar/` (directory)
-- `lib/cmake/SARibbonBar/` (directory)
-- `SARibbonBar_amalgamate`
+- `bin/SARibbonCore.dll`, `bin/SARibbonWidgets.dll` (`d` suffix in Debug)
+- `include/SARibbonCore/`, `include/SARibbonWidgets/` (directories)
+- `include/SARibbonBar/` (2.x compatibility forwarding headers, present during the 3.0 transition)
+- `lib/SARibbonCore.lib`, `lib/SARibbonWidgets.lib`
+- `lib/cmake/SARibbon/` (directory)
+- `lib/cmake/SARibbonBar/` (2.x compatibility shell, present during the 3.0 transition)
 
 For more title bar configuration, see [Title Bar Settings](use-guide/titlebar-setting.md).
 
