@@ -2,8 +2,9 @@
 
 When the ribbon is too narrow to show every panel, SARibbon (by default) uses **panel compression**: a panel that
 does not fit is replaced by one large button showing the panel icon and name. Clicking that button opens the original
-panel in a popup below the button. This matches Microsoft Office, MFC Ribbon and WPF Ribbon; horizontal scrolling is
-only used as a fallback when even fully compressed panels do not fit.
+panel in a popup below the button. The layout follows the **minimum-collapse** rule (see section 3): it keeps as many
+complete panels visible as possible; horizontal scrolling is only used as a fallback when even fully compressed
+panels do not fit.
 
 ## 1. Enabling and disabling
 
@@ -37,24 +38,33 @@ panel->setPanelIcon(QIcon(":/icons/clipboard.svg"));
 When no icon is set, `SARibbonPanel::effectivePanelIcon()` falls back to the icon of the first large button and then
 to the first action that has an icon, so existing panels never collapse into an empty button.
 
-## 3. Compression order
+## 3. Strategy and order
 
-The default order is **right to left**: the last panel is compressed first and expanded last, matching Office/WPF.
+The layout follows the **minimum-collapse** rule: it compresses only the smallest number of panels that makes the
+category fit, instead of walking from right to left until it fits; a second panel is collapsed only when a single
+one does not free enough width. This keeps as many complete panels visible as possible.
 
-Panels that should be compressed first can be listed explicitly:
+For example, with panels A=2, B=7, C=2 and D=2 (each collapsing to a width of 1) and 10 pixels available, the
+deficit is 3. Collapsing B alone (7 -> 1) already fits, so only B is compressed and C and D stay fully visible.
+The previous implementation collapsed D, then C, then B, hiding content that could have stayed on the ribbon.
+
+When the same number of panels must be collapsed, the default preference is **right to left**: the last panel is
+compressed first and expanded last, matching Office/WPF. Panels that should be preferred can be listed explicitly:
 
 ```cpp
 category->setPanelCollapseOrder({ category->panelByName(tr("Clipboard")),
                                   category->panelByName(tr("Font")) });
 ```
 
-Listed panels are compressed in the given order; the remaining panels follow from right to left. Panels that are not
-part of the category are ignored.
+Listed panels win in the given order when several choices collapse the same number of panels; the remaining panels
+follow from right to left. Panels that are not part of the category are ignored. The order never makes the layout
+collapse more panels than necessary — the minimum count is a hard constraint.
 
 ## 4. Interaction
 
-- The compressed representation is a **Large Button**: icon on top, panel name below, with a small drop-down
-  indicator in the lower corner.
+- The compressed button follows the current ribbon style: a large button with the icon on top and the panel name
+  below in three-row mode, a single-line caption in two-row mode, and icon-left / text-right in single-row mode.
+  In every mode it matches the neighbouring buttons and keeps a small drop-down indicator in the corner.
 - Clicking it opens the panel in a popup below the button. The popup hosts the original panel, so combo boxes,
   galleries and other custom widgets keep working exactly as in the ribbon.
 - The popup closes when an action inside the panel is triggered, when `Esc` is pressed or when the user clicks

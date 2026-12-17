@@ -1,4 +1,6 @@
 #include <SARibbonCore/SARibbonCategoryLayoutEngine.h>
+#include <algorithm>
+#include <functional>
 
 // 计划 02 S6 Step B：函数体自 src/widgets/SARibbonCategoryLayout.cpp 的
 // updateGeometryArr() 纯 move。机械替换表（其余一字不改）：
@@ -60,10 +62,16 @@ SARibbonCategoryLayoutEngine::Result SARibbonCategoryLayoutEngine::layout(QVecto
         separatorWidths[ i ]    = hints.separatorSizes.value(i).width();
     }
 
-    // == 面板压缩决策 ==
-    // 与 dev-2.0 的 SARibbonCategoryLayout 语义一致：按优先顺序逐个压缩到装得下，全部压缩仍
-    // 装不下时保留滚动；展开回弹需要额外死区，避免临界宽度抖动。决策阶段只写 resultCompressed，
-    // 显隐由前端在应用阶段处理。
+    // == 面板压缩决策（最少压缩原则）==
+    // 目标：用最少的面板换出足够宽度，让尽量多的完整面板留在丝带上。
+    // 1) 先求“最少要压几个面板”：按节省宽度从大到小累加，达到缺口所需的下标个数即最小值；
+    // 2) 再在“数量最少”的约束下按优先级挑选具体面板：compressionOrder 中列出的面板优先，
+    //    其余从右向左；挑选时只要把当前候选选上后、剩余候选仍能补足缺口就选它，从而在同样
+    //    数量的选择里保持既有的优先级语义。
+    // 旧实现按优先级前缀逐个压缩（从右往左能压就压），在“A=2、B=7、C=2、D=2，可用宽度 10”
+    // 这类布局中会一路压到 B/C/D 三个都收缩，而实际上只压最长的 B 就足够。
+    // 全部压缩仍装不下时保留滚动；展开回弹需要额外死区，避免临界宽度抖动。
+    // 决策阶段只写 resultCompressed，显隐由前端在应用阶段处理。
     if (input.compressionEnabled && (categoryWidth > 0) && (itemCount > 0)) {
         QVector< int > candidates;
         QVector< bool > used(itemCount, false);
@@ -97,33 +105,145 @@ SARibbonCategoryLayoutEngine::Result SARibbonCategoryLayoutEngine::layout(QVecto
         }
 
         if (!candidates.isEmpty()) {
-            auto collapsedCountForWidth = [ & ](int width) -> int {
-                int w = naturalTotal;
+            // 已应用的压缩集合（死区判断用）
+            QVector< bool > previous(itemCount, false);
+            int previousCount       = 0;
+            int previousTotalSaving = 0;
+            for (int index : candidates) {
+                if (items[ index ]->isCompressed) {
+                    previous[ index ] = true;
+                    ++previousCount;
+                    previousTotalSaving += compressionSavings[ index ];
+                }
+            }
+            const bool previousFits = ((naturalTotal - previousTotalSaving) <= categoryWidth);
+
+            auto countSelected = [ & ](const QVector< bool >& selection) -> int {
                 int n = 0;
-                for (int index : candidates) {
-                    if (w <= width) {
-                        break;
+                for (bool s : selection) {
+                    if (s) {
+                        ++n;
                     }
-                    w -= compressionSavings[ index ];
-                    ++n;
                 }
                 return n;
             };
-            int target = collapsedCountForWidth(categoryWidth);
-            // 已应用压缩态中位于候选顺序前缀的数量，用于回弹死区判断
-            int previous = 0;
-            for (int index : candidates) {
-                if (!items[ index ]->isCompressed) {
-                    break;
+            auto sameSelection = [ & ](const QVector< bool >& a, const QVector< bool >& b) -> bool {
+                for (int index : candidates) {
+                    if (a[ index ] != b[ index ]) {
+                        return false;
+                    }
                 }
-                ++previous;
+                return true;
+            };
+
+            // 在给定可用宽度下选出要压缩的面板（数量最少是硬约束，优先级只用于同数量的取舍）
+            auto chooseForWidth = [ & ](int width) -> QVector< bool > {
+                QVector< bool > selection(itemCount, false);
+                const int deficit = naturalTotal - width;
+                if (deficit <= 0) {
+                    return selection;
+                }
+                int totalSaving = 0;
+                for (int index : candidates) {
+                    totalSaving += compressionSavings[ index ];
+                }
+                if (totalSaving < deficit) {
+                    // 全部压缩仍放不下：全部选中，剩余部分交给滚动兜底
+                    for (int index : candidates) {
+                        selection[ index ] = true;
+                    }
+                    return selection;
+                }
+                // 最少数量：按节省宽度降序累加，达到缺口即可
+                QVector< int > bySaving = candidates;
+                std::stable_sort(bySaving.begin(), bySaving.end(), [ & ](int a, int b) {
+                    return compressionSavings[ a ] > compressionSavings[ b ];
+                });
+                int needed = 0;
+                int acc    = 0;
+                for (int index : bySaving) {
+                    acc += compressionSavings[ index ];
+                    ++needed;
+                    if (acc >= deficit) {
+                        break;
+                    }
+                }
+                // 从 candidates[from..] 中取 picks 个候选的最大可节省宽度（可行性上界）
+                auto maxCoverage = [ & ](int from, int picks) -> int {
+                    if (picks <= 0) {
+                        return 0;
+                    }
+                    QVector< int > savings;
+                    savings.reserve(candidates.size() - from);
+                    for (int j = from; j < candidates.size(); ++j) {
+                        savings.append(compressionSavings[ candidates[ j ] ]);
+                    }
+                    if (picks >= savings.size()) {
+                        int sum = 0;
+                        for (int s : savings) {
+                            sum += s;
+                        }
+                        return sum;
+                    }
+                    std::nth_element(savings.begin(),
+                                     savings.begin() + (savings.size() - picks),
+                                     savings.end(),
+                                     std::greater< int >());
+                    int sum = 0;
+                    for (int j = savings.size() - picks; j < savings.size(); ++j) {
+                        sum += savings[ j ];
+                    }
+                    return sum;
+                };
+                // 数量固定后按优先级挑选：能选就选，但必须保证剩下的候选还能补足剩余缺口
+                int remaining = needed;
+                int goal      = deficit;
+                for (int j = 0; (j < candidates.size()) && (remaining > 0); ++j) {
+                    const int index  = candidates[ j ];
+                    const int saving = compressionSavings[ index ];
+                    if ((candidates.size() - j - 1) < (remaining - 1)) {
+                        break;
+                    }
+                    if (maxCoverage(j + 1, remaining - 1) >= (goal - saving)) {
+                        selection[ index ] = true;
+                        goal -= saving;
+                        --remaining;
+                    }
+                }
+                // 兜底：正常路径不会走到这里（needed 由最大节省宽度推出，优先级挑选保证可完成），
+                // 若因异常输入提前退出，用节省宽度最大的剩余候选补齐，保证结果一定装得下
+                for (int index : bySaving) {
+                    if (remaining <= 0) {
+                        break;
+                    }
+                    if (!selection[ index ]) {
+                        selection[ index ] = true;
+                        --remaining;
+                    }
+                }
+                return selection;
+            };
+
+            QVector< bool > desired = chooseForWidth(categoryWidth);
+            const int desiredCount  = countSelected(desired);
+            if (!sameSelection(desired, previous)) {
+                if ((desiredCount > previousCount) || !previousFits) {
+                    // 收紧方向（或现有压缩态已经放不下）：立即生效
+                } else if (desiredCount < previousCount) {
+                    // 展开方向：只有再窄 hysteresis 像素仍允许更少的压缩态时才展开，避免临界抖动
+                    const QVector< bool > narrowed =
+                        chooseForWidth(qMax(0, categoryWidth - input.compressionHysteresis));
+                    if (countSelected(narrowed) < previousCount) {
+                        desired = narrowed;
+                    } else {
+                        desired = previous;
+                    }
+                }
+            } else {
+                desired = previous;
             }
-            if (target < previous) {
-                target = qMin(previous,
-                              collapsedCountForWidth(qMax(0, categoryWidth - input.compressionHysteresis)));
-            }
-            for (int i = 0; i < target; ++i) {
-                compressed[ candidates[ i ] ] = true;
+            for (int i = 0; i < itemCount; ++i) {
+                compressed[ i ] = desired[ i ];
             }
         }
     }

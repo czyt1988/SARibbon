@@ -16,10 +16,11 @@
  * @brief 面板压缩模式（宽度不足时压缩成图标按钮 + 弹出面板）测试
  *
  * 约定：
- * - 默认开启压缩；宽度不足时从右往左逐个把面板压缩成按钮，直到放得下
+ * - 默认开启压缩；宽度不足时压缩「放得下所需的最少数量」面板，同等数量下优先右侧
  * - 全部压缩仍放不下时才回退到水平滚动
  * - 关闭压缩后保持原来的纯滚动策略
  * - 点击压缩按钮弹出承载原面板的 Popup，关闭后原面板回到 category 并隐藏
+ * - 压缩按钮的按钮样式跟随 category 当前样式（两行模式单行文字、单行模式图标右文字）
  */
 namespace
 {
@@ -41,6 +42,15 @@ void addLargeActions(SARibbonPanel* panel, int count)
         panel->addLargeAction(act);
     }
 }
+
+// Exposes the style setters that SARibbonBar uses when applying a ribbon style
+class TestCategory : public SARibbonCategory
+{
+public:
+    using SARibbonCategory::SARibbonCategory;
+    using SARibbonCategory::setEnableIconRightText;
+    using SARibbonCategory::setEnableWordWrap;
+};
 
 void forceLayout(SARibbonCategory& category, int width, int height = kCategoryHeight)
 {
@@ -135,6 +145,8 @@ private slots:
     void testCompressUnderRTL();
     void testBarPropertyPropagation();
     void testDropdownIndicatorReserved();
+    void testCompressedButtonFollowsTwoRowStyle();
+    void testCompressedButtonStyleSwitchAtRuntime();
 };
 
 void SARibbonPanelCompressionTest::testCompressFromRight()
@@ -385,6 +397,88 @@ void SARibbonPanelCompressionTest::testDropdownIndicatorReserved()
         }
         QApplication::setLayoutDirection(oldDirection);
     }
+}
+
+/**
+ * @brief 两行模式下压缩按钮的文字必须是单行：与同丝带内的其他按钮保持一致
+ *
+ * 两行模式（SARibbonBar::setRibbonStyle 会下发 enableWordWrap=false、无面板标题）下压缩按钮
+ * 过去固定 setEnableWordWrap(true)，面板名被排成两行、文字区高度按两行预算，看起来像三行按钮
+ * 塞进两行丝带，与旁边的按钮格格不入。
+ */
+void SARibbonPanelCompressionTest::testCompressedButtonFollowsTwoRowStyle()
+{
+    QWidget host;
+    TestCategory category(&host);
+    category.layout()->setSizeConstraint(QLayout::SetNoConstraint);
+    host.resize(400, 80);
+    // 与两行紧凑样式下发的状态一致：无面板标题、文字不换行
+    category.setEnableShowPanelTitle(false);
+    category.setEnableWordWrap(false);
+    category.setPanelLayoutMode(SARibbonPanel::TwoRowMode);
+
+    SARibbonPanel* panel = category.addPanel(QStringLiteral("Clipboard"));
+    panel->setPanelIcon(makeIcon(Qt::darkCyan));
+    addLargeActions(panel, 2);
+    host.show();
+    QApplication::processEvents();
+    forceLayout(category, 40, 80);
+
+    SARibbonPanelCompressedButton* button = compressedButtonOf(category, panel);
+    QVERIFY2(button != nullptr, "compressed button not created");
+    QVERIFY2(!button->isEnableWordWrap(), "two-row ribbon must not wrap the compressed caption");
+    const QFontMetrics fm(button->font());
+    QVERIFY2(button->textRect().height() <= fm.lineSpacing() * 1.5,
+             qPrintable(QStringLiteral("compressed caption must stay on one line: text height %1, line spacing %2")
+                            .arg(button->textRect().height())
+                            .arg(fm.lineSpacing())));
+}
+
+/**
+ * @brief 运行期切换 ribbon 样式时，已存在的压缩按钮也要跟着换样式
+ *
+ * 压缩按钮是 category 的子控件、不在 panel 里，category 的样式下发（换行、图标右侧文字、
+ * 宽高比、图标尺寸）以前根本到不了它。布局在每次取压缩按钮宽度时重新同步样式，因此运行期
+ * setRibbonStyle 之后压缩按钮不会停留在旧样式上。
+ */
+void SARibbonPanelCompressionTest::testCompressedButtonStyleSwitchAtRuntime()
+{
+    QWidget host;
+    TestCategory category(&host);
+    category.layout()->setSizeConstraint(QLayout::SetNoConstraint);
+    host.resize(400, kCategoryHeight);
+
+    SARibbonPanel* panel = category.addPanel(QStringLiteral("Clipboard"));
+    panel->setPanelIcon(makeIcon(Qt::darkCyan));
+    addLargeActions(panel, 2);
+    host.show();
+    QApplication::processEvents();
+    forceLayout(category, 40);
+
+    SARibbonPanelCompressedButton* button = compressedButtonOf(category, panel);
+    QVERIFY2(button != nullptr, "compressed button not created");
+    QVERIFY2(button->isEnableWordWrap(), "three-row ribbon wraps the compressed caption by default");
+
+    // 切换到两行紧凑样式（与 SARibbonBar::setRibbonStyle 下发的顺序一致）
+    category.setEnableShowPanelTitle(false);
+    category.setPanelLayoutMode(SARibbonPanel::TwoRowMode);
+    category.setEnableWordWrap(false);
+    forceLayout(category, 40, 80);
+    QVERIFY2(!button->isEnableWordWrap(), "compressed button must follow the two-row word-wrap setting");
+
+    // 切到单行样式：图标右侧文字模式同样要同步
+    category.setPanelLayoutMode(SARibbonPanel::SingleRowMode);
+    category.setEnableIconRightText(true);
+    forceLayout(category, 40, 40);
+    QVERIFY2(button->isEnableIconRightText(), "compressed button must follow the single-row icon-right-text mode");
+
+    // 切回三行：压缩按钮恢复换行
+    category.setEnableIconRightText(false);
+    category.setEnableWordWrap(true);
+    category.setPanelLayoutMode(SARibbonPanel::ThreeRowMode);
+    category.setEnableShowPanelTitle(true);
+    forceLayout(category, 40, kCategoryHeight);
+    QVERIFY2(button->isEnableWordWrap(), "compressed button must wrap again in three-row mode");
 }
 
 QTEST_MAIN(SARibbonPanelCompressionTest)

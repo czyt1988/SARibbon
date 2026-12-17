@@ -1352,14 +1352,17 @@ bool SARibbonCategoryLayout::isPanelCompressionEnabled() const
 /**
  * \if ENGLISH
  * @brief Sets the order in which panels are compressed
- * @details Panels in the list are compressed first, in the given order; the remaining panels are
- *          compressed from right to left. Panels that are not part of the category are ignored.
+ * @details The layout always compresses the minimum number of panels that frees enough width. When
+ *          several choices collapse the same number of panels, panels in this list win in the given
+ *          order; the remaining panels are preferred from right to left. Panels that are not part of
+ *          the category are ignored.
  * @param order Panels in compression priority order
  * \endif
  *
  * \if CHINESE
  * @brief 设置面板压缩顺序
- * @details 列表中的面板按给定顺序优先压缩，其余面板从右向左压缩；不属于当前 category 的面板会被忽略。
+ * @details 布局始终只压缩「放得下所需的最少数量」的面板。若多种选择压缩的数量相同，列表中的面板
+ *          按给定顺序优先，其余面板从右向左优先；不属于当前 category 的面板会被忽略。
  * @param order 按压缩优先级排列的面板
  * \endif
  */
@@ -1474,7 +1477,67 @@ SARibbonPanelCompressedButton* SARibbonCategoryLayout::ensureCompressedButton(SA
     } else {
         item->compressedButton->setPanel(item->toPanelWidget());
     }
+    syncCompressedButtonStyle(item->compressedButton);
     return item->compressedButton;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Push the category's current button style onto a compressed panel button
+ * @details The compressed button is a child of the category, not of a panel, so the category style
+ *          propagation (word wrap, icon-right-text, aspect ratios, icon sizes) never reaches it on
+ *          its own. Without this sync a two-row ribbon keeps a two-line wrapped caption on the
+ *          compressed button, which looks like a three-row button squeezed into a two-row ribbon.
+ *          The style is re-applied on every layout pass (compressedButtonWidth() goes through
+ *          ensureCompressedButton()), so switching the ribbon style at runtime also updates the
+ *          compressed buttons. Setters are called only when the value actually differs: each of
+ *          them invalidates the size hint and posts a LayoutRequest.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把 category 当前的按钮样式同步到压缩面板按钮
+ * @details 压缩按钮挂在 category 下，不是 panel 的子控件，category 的样式下发（换行、图标右侧文字、
+ *          宽高比、图标尺寸）不会自动到达它。缺少这步同步时，两行模式下的压缩按钮仍按两行文字排版，
+ *          看起来像一个三行按钮塞进了两行丝带。样式在每次布局时重新同步（compressedButtonWidth()
+ *          经由 ensureCompressedButton()），因此运行期切换 ribbon 样式也会更新已存在的压缩按钮。
+ *          只在取值不同时调用 setter：setter 会使 sizeHint 失效并投递 LayoutRequest。
+ * @param button 要同步的压缩按钮
+ * \endif
+ */
+void SARibbonCategoryLayout::syncCompressedButtonStyle(SARibbonPanelCompressedButton* button)
+{
+    if (nullptr == button) {
+        return;
+    }
+    SARibbonCategory* category = ribbonCategory();
+    if (nullptr == category) {
+        return;
+    }
+    if (button->isEnableWordWrap() != category->isEnableWordWrap()) {
+        button->setEnableWordWrap(category->isEnableWordWrap());
+    }
+    if (button->isEnableIconRightText() != category->isEnableIconRightText()) {
+        button->setEnableIconRightText(category->isEnableIconRightText());
+    }
+    if (!qFuzzyCompare(button->buttonMaximumAspectRatio(), category->buttonMaximumAspectRatio())) {
+        button->setButtonMaximumAspectRatio(category->buttonMaximumAspectRatio());
+    }
+    if (!qFuzzyCompare(button->largeButtonMinimumWidthRatio(), category->largeButtonMinimumWidthRatio())) {
+        button->setLargeButtonMinimumWidthRatio(category->largeButtonMinimumWidthRatio());
+    }
+    bool iconSizeChanged = false;
+    if (button->largeIconSize() != category->panelLargeIconSize()) {
+        button->setLargeIconSize(category->panelLargeIconSize());
+        iconSizeChanged = true;
+    }
+    if (button->smallIconSize() != category->panelSmallIconSize()) {
+        button->setSmallIconSize(category->panelSmallIconSize());
+        iconSizeChanged = true;
+    }
+    if (iconSizeChanged) {
+        // setLargeIconSize() 不刷新缓存，统一在这里让下一次 sizeHint() 重算
+        button->invalidateSizeHint();
+    }
 }
 
 int SARibbonCategoryLayout::compressedButtonWidth(SARibbonCategoryLayoutItem* item)

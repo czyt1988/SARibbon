@@ -1360,14 +1360,17 @@ bool SARibbonCategory::isPanelCompressionEnabled() const
 /**
  * \if ENGLISH
  * @brief Sets the order in which panels are compressed
- * @details Panels in the list are compressed first, in the given order; the remaining panels are
- *          compressed from right to left. Panels that are not part of the category are ignored.
+ * @details The layout always compresses the minimum number of panels that frees enough width. When
+ *          several choices collapse the same number of panels, panels in this list win in the given
+ *          order; the remaining panels are preferred from right to left. Panels that are not part of
+ *          the category are ignored.
  * @param order Panels in compression priority order
  * \endif
  *
  * \if CHINESE
  * @brief 设置面板压缩顺序
- * @details 列表中的面板按给定顺序优先压缩，其余面板从右向左压缩；不属于当前 category 的面板会被忽略。
+ * @details 布局始终只压缩「放得下所需的最少数量」的面板。若多种选择压缩的数量相同，列表中的面板
+ *          按给定顺序优先，其余面板从右向左优先；不属于当前 category 的面板会被忽略。
  * @param order 按压缩优先级排列的面板
  * \endif
  */

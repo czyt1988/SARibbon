@@ -331,8 +331,9 @@ public:
         bool compressionEnabled { false };
         /// Extra width required before a compressed panel is expanded again (flicker dead band)
         int compressionHysteresis { 24 };
-        /// Item indices in compression priority order (listed panels first). Items not listed are
-        /// compressed afterwards from right to left, matching Office/MFC/WPF behaviour.
+        /// Item indices in compression priority order (listed panels first, the rest right to left).
+        /// The engine always compresses the minimum number of panels that frees enough width; this
+        /// order only decides which panels win when several choices compress the same number of panels.
         QVector< int > compressionOrder;
     };
 

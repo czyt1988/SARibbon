@@ -150,6 +150,8 @@ private:
     void showCompressedPanelPopup(SARibbonPanel* panel);
     // Create the compressed button of an item on demand
     SARibbonPanelCompressedButton* ensureCompressedButton(SARibbonCategoryLayoutItem* item);
+    // Apply the category's button style to a compressed button
+    void syncCompressedButtonStyle(SARibbonPanelCompressedButton* button);
     // Refresh the compressed button from its panel and return its width
     int compressedButtonWidth(SARibbonCategoryLayoutItem* item);
 };

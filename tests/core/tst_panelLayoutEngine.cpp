@@ -82,6 +82,68 @@ SARibbon::Core::SARibbonCategorySizeHints collectFakeCategoryHints(const QVector
     return hints;
 }
 
+/**
+ * @brief Run the category engine with synthetic compression inputs
+ * @details Builds FakeCategoryItems (separator width 0, no margins) so the collapse decision only
+ *          depends on the injected widths; previous state is fed through isCompressed because the
+ *          real front end applies resultCompressed after every pass.
+ * @return resultCompressed per item, in item order
+ */
+QVector< bool > runCategoryCompression(const QVector< int >& naturalWidths,
+                                       const QVector< int >& compressedWidths,
+                                       int categoryWidth,
+                                       int hysteresis,
+                                       const QVector< int >& order,
+                                       const QVector< bool >& previous)
+{
+    using namespace SARibbon::Core;
+    QVector< SARibbonAbstractCategoryItem* > items;
+    for (int w : naturalWidths) {
+        items << new FakeCategoryItem(w);
+    }
+    SARibbonCategoryLayoutEngine::Input input;
+    input.categoryWidth = categoryWidth;
+    input.height        = 90;
+    input.alignment     = SARibbonAlignment::AlignLeft;
+    input.isRTL         = false;
+    input.xBase         = 0;
+    input.sizeHints.panelSizes.resize(naturalWidths.size());
+    input.sizeHints.separatorSizes.resize(naturalWidths.size());
+    input.sizeHints.compressedPanelWidths.resize(naturalWidths.size());
+    input.sizeHints.canCompress.resize(naturalWidths.size());
+    for (int i = 0; i < naturalWidths.size(); ++i) {
+        input.sizeHints.panelSizes[ i ]              = QSize(naturalWidths[ i ], 90);
+        input.sizeHints.separatorSizes[ i ]          = QSize(0, 0);
+        input.sizeHints.compressedPanelWidths[ i ]   = compressedWidths.value(i, 0);
+        input.sizeHints.canCompress[ i ]             = compressedWidths.value(i, 0) > 0;
+        input.sizeHints.totalWidth += naturalWidths[ i ];
+        items[ i ]->isCompressed = previous.value(i, false);
+    }
+    input.compressionEnabled    = true;
+    input.compressionHysteresis = hysteresis;
+    input.compressionOrder      = order;
+
+    SARibbonCategoryLayoutEngine engine;
+    engine.layout(items, input);
+
+    QVector< bool > result;
+    result.reserve(items.size());
+    for (SARibbonAbstractCategoryItem* item : items) {
+        result.append(item->resultCompressed);
+    }
+    qDeleteAll(items);
+    return result;
+}
+
+QString compressionSignature(const QVector< bool >& states)
+{
+    QString s;
+    for (bool compressed : states) {
+        s += compressed ? QLatin1Char('1') : QLatin1Char('0');
+    }
+    return s;
+}
+
 }  // namespace
 
 class TestPanelLayoutEngine : public QObject
@@ -95,6 +157,8 @@ private Q_SLOTS:
     void categoryScrollFlagsAndClamp();
     void categoryLayoutKeepsScrollBaseWhenScrolling();
     void categoryLayoutResetsScrollBaseWhenContentFits();
+    void categoryCompressionCompressesMinimumCount();
+    void categoryCompressionHysteresis();
     void barTitleRectCompactLtr();
 };
 
@@ -369,6 +433,82 @@ void TestPanelLayoutEngine::categoryLayoutResetsScrollBaseWhenContentFits()
     QVERIFY(!r.scrollFlags.showLeft && !r.scrollFlags.showRight);
 
     qDeleteAll(items);
+}
+
+/**
+ * @brief Regression: panel compression must collapse the FEWEST panels that free enough width
+ * @details The old greedy prefix walk collapsed the right-most panel, then its left neighbour and
+ *          so on until the category fit. With widths A=2, B=7, C=2, D=2 and a category width of 10
+ *          it collapsed B, C and D even though collapsing B alone (7 -> 1) is enough. The engine
+ *          must minimise the collapse count first; the priority order (explicit list, then right to
+ *          left) only breaks ties between equally small choices.
+ */
+void TestPanelLayoutEngine::categoryCompressionCompressesMinimumCount()
+{
+    // A=2, B=7, C=2, D=2, every panel collapses to width 1 (the reported layout)
+    const QVector< int > widths { 2, 7, 2, 2 };
+    const QVector< int > compressedWidths { 1, 1, 1, 1 };
+    const QVector< bool > none { false, false, false, false };
+
+    // Natural width is 13: no collapse at all
+    QCOMPARE(compressionSignature(runCategoryCompression(widths, compressedWidths, 13, 0, {}, none)),
+             QStringLiteral("0000"));
+
+    // Width 12: deficit 1, the right-most panel is the cheapest single collapse
+    QCOMPARE(compressionSignature(runCategoryCompression(widths, compressedWidths, 12, 0, {}, none)),
+             QStringLiteral("0001"));
+
+    // Width 11 / 10 (the reported case): deficit 2 / 3, a single 1px collapse is not enough, but
+    // collapsing B alone frees 6px, so B is the only minimal-count choice — C and D stay visible
+    QCOMPARE(compressionSignature(runCategoryCompression(widths, compressedWidths, 11, 0, {}, none)),
+             QStringLiteral("0100"));
+    QCOMPARE(compressionSignature(runCategoryCompression(widths, compressedWidths, 10, 0, {}, none)),
+             QStringLiteral("0100"));
+
+    // Explicit order breaks ties between minimal-count choices: A wins over D at width 12
+    QCOMPARE(compressionSignature(runCategoryCompression(widths, compressedWidths, 12, 0, QVector< int > { 0 }, none)),
+             QStringLiteral("1000"));
+
+    // Equal-sized panels (3 -> 1, saving 2 each), natural total 12, width 8 (deficit 4):
+    // one collapse is not enough, two are needed and the right-most pair wins the tie
+    const QVector< int > equalWidths { 3, 3, 3, 3 };
+    QCOMPARE(compressionSignature(runCategoryCompression(equalWidths, compressedWidths, 8, 0, {}, none)),
+             QStringLiteral("0011"));
+
+    // Even collapsing everything does not fit (compressed total 4 > width 3): collapse all and scroll
+    QCOMPARE(compressionSignature(runCategoryCompression(widths, compressedWidths, 3, 0, {}, none)),
+             QStringLiteral("1111"));
+}
+
+/**
+ * @brief Regression: the expansion dead band must apply to the new selection algorithm too
+ * @details A panel must not pop back the moment the category grows by one pixel; expansion waits
+ *          until the category is wider than the content by the hysteresis. Shrinking is immediate
+ *          and a currently applied set that no longer fits is replaced at once.
+ */
+void TestPanelLayoutEngine::categoryCompressionHysteresis()
+{
+    const QVector< int > widths { 2, 7, 2, 2 };
+    const QVector< int > compressedWidths { 1, 1, 1, 1 };
+    const QVector< bool > none { false, false, false, false };
+
+    QVector< bool > state = runCategoryCompression(widths, compressedWidths, 12, 24, {}, none);
+    QCOMPARE(compressionSignature(state), QStringLiteral("0001"));
+
+    // Growing but still inside the dead band keeps the applied collapse
+    state = runCategoryCompression(widths, compressedWidths, 20, 24, {}, state);
+    QCOMPARE(compressionSignature(state), QStringLiteral("0001"));
+    state = runCategoryCompression(widths, compressedWidths, 36, 24, {}, state);
+    QCOMPARE(compressionSignature(state), QStringLiteral("0001"));
+
+    // 13 + 24: even at width - hysteresis everything fits, so the panel expands
+    state = runCategoryCompression(widths, compressedWidths, 37, 24, {}, state);
+    QCOMPARE(compressionSignature(state), QStringLiteral("0000"));
+
+    // Shrinking is immediate even at the same collapse count: the applied D no longer fits at 11
+    state                 = runCategoryCompression(widths, compressedWidths, 12, 24, {}, none);
+    state                 = runCategoryCompression(widths, compressedWidths, 11, 24, {}, state);
+    QCOMPARE(compressionSignature(state), QStringLiteral("0100"));
 }
 
 void TestPanelLayoutEngine::barTitleRectCompactLtr()

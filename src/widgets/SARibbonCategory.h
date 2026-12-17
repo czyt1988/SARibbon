@@ -137,7 +137,7 @@ public:
     void setPanelCompressionEnabled(bool on);
     // Check whether panel compression is enabled
     bool isPanelCompressionEnabled() const;
-    // Set the order in which panels are compressed, listed panels are compressed first
+    // Set the compression priority used when several panels would collapse the same way
     void setPanelCollapseOrder(const QList< SARibbonPanel* >& order);
     // Get the order in which panels are compressed
     QList< SARibbonPanel* > panelCollapseOrder() const;

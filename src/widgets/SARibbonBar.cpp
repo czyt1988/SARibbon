@@ -3983,9 +3983,11 @@ int SARibbonBar::panelSpacing() const
  * @brief Enable or disable panel compression
  * @details When enabled (the default), a panel that does not fit in the category width is replaced by a
  *          large button showing the panel icon (see SARibbonPanel::panelIcon) and name; clicking the
- *          button opens the panel in a popup. Panels are compressed from right to left until they fit,
- *          which mirrors the behaviour of Office, MFC and WPF ribbons. Horizontal scrolling remains the
- *          fallback when even compressed panels do not fit. When disabled, only scrolling is used.
+ *          button opens the panel in a popup. The minimum number of panels needed to make the category
+ *          fit is compressed (several panels may be compressed when no single one frees enough width);
+ *          among equally small choices the right-most panel wins, unless an explicit collapse order
+ *          says otherwise. Horizontal scrolling remains the fallback when even compressed panels do
+ *          not fit. When disabled, only scrolling is used.
  * @param on True to enable panel compression
  * \endif
  *
@@ -3993,7 +3995,8 @@ int SARibbonBar::panelSpacing() const
  * @brief 启用或关闭面板压缩
  * @details 开启（默认）时，在 category 宽度内显示不下的面板会被替换为一个显示面板图标
  *          （见 SARibbonPanel::panelIcon）和名称的大按钮，点击按钮以弹出窗口显示面板内容。
- *          面板从右向左逐个压缩直到放得下，与 Office、MFC、WPF 的 ribbon 行为一致。
+ *          引擎只压缩「让 category 放得下所需的最少数量」的面板（单个面板节省的宽度不够时才会
+ *          压多个）；同等数量下优先压缩更靠右的面板，除非用户通过压缩顺序另行指定。
  *          即使全部压缩仍放不下时，仍回退到原有的水平滚动策略。关闭时只使用滚动。
  * @param on 传入 true 开启面板压缩
  * \endif
