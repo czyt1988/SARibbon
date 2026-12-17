@@ -62,9 +62,38 @@ SARibbonToolButtonLayout::SizeHintResult SARibbonToolButtonLayout::calcSizeHint(
         // 估算字体的宽度作为宽度
         w = estimateLargeButtonTextWidth(in, h, textHeight, &res.isTextNeedWrap);
         w += (2 * in.spacing);
-        // 判断是否需要加上indicator
-        if (in.enableWordWrap && res.isTextNeedWrap) {
-            w += in.indicatorLen;
+        // 指示器只在图标+文字同时存在时才会与文字排在同一行；IconOnly/TextOnly 的指示器
+        // 独占底部一条，不从文字区里扣宽，也就不能让按钮为它加宽。
+        const bool indicatorBesideText = in.hasIndicator && (in.toolButtonStyle != Qt::ToolButtonIconOnly)
+                                         && (in.toolButtonStyle != Qt::ToolButtonTextOnly);
+        const int indicatorLen = indicatorBesideText ? in.indicatorLen : 0;
+        if (in.enableWordWrap) {
+            // 换行模式：只有标题真的折成两行时指示器才与文字并排（位于文字右侧），
+            // 此时需要为指示器额外留宽；单行标题的指示器落在文字下方第二行的空位里，不占宽度。
+            if (res.isTextNeedWrap) {
+                w += indicatorLen;
+            }
+        } else {
+            // 不换行模式（两行/单行紧凑样式）：文字超过宽高比上限时 sizeHint 宽度会被夹到
+            // hintMaxWidth，绘制阶段再按 textRect 宽度用省略号截断。这里有两处会白吃字数的
+            // 宽度，必须在按钮尺寸里补回来：
+            // 1) 下拉指示器与文字并排在同一行，若只从 textRect 里扣除指示器宽度，有菜单的按钮
+            //    会比无菜单少显示一个甚至两个字（CJK 字体里 PM_MenuButtonIndicator 常为
+            //    12px，正好是一个汉字的宽度）；
+            // 2) 省略号“…”在 CJK 字体中是全角字符。被夹到 hintMaxWidth 的文字若不补偿省略号
+            //    宽度，能容纳 N 个字的宽度只能显示 N-1 个字加“…”。补偿后可见字数达到该宽度
+            //    理论上能容纳的字数，省略号不再挤占正文。
+            const int hintMaxWidth = qMin(qRound(h * in.factors.buttonMaximumAspectRatio), in.maximumWidth);
+            int naturalWidth       = 0;
+            if (!in.text.isEmpty()) {
+                const QString plainText = simplifiedText(in.text);
+                const int space         = SA::compat::horizontalAdvance(in.fontMetrics, QLatin1Char(' ')) * 2;
+                naturalWidth            = in.fontMetrics.size(Qt::TextShowMnemonic, plainText).width() + space;
+            }
+            if (naturalWidth > hintMaxWidth) {
+                w += in.fontMetrics.horizontalAdvance(QChar(0x2026));
+            }
+            w += indicatorLen;
         }
         //! Qt6.4 取消了QApplication::globalStrut
         res.sizeHint = QSize(w, h)
@@ -412,9 +441,11 @@ SARibbonToolButtonLayout::DrawRectResult SARibbonToolButtonLayout::calcLargeButt
             // 文字不换行，indicator放在最右边
             int y = in.rect.bottom() - spacing - textHeight;
             if (hIndicator) {
-                // 先布置indicator
-                indicatorArrowRect = QRect(in.rect.right() - indicatorLen - spacing, y, indicatorLen, textHeight);
-                textRect           = QRect(spacing, y, indicatorArrowRect.x() - spacing, textHeight);
+                // indicator 右缘贴到 right - spacing，文字区宽度正好等于
+                // rect.width() - 2*spacing - indicatorLen，与 sizeHint 的预算一致；
+                // 原来的 -spacing 少算 1px，会在临界宽度让多出来的 1px 吃掉一个字。
+                indicatorArrowRect = QRect(in.rect.right() + 1 - indicatorLen - spacing, y, indicatorLen, textHeight);
+                textRect = QRect(in.rect.left() + spacing, y, indicatorArrowRect.x() - in.rect.left() - spacing, textHeight);
             } else {
                 textRect = QRect(in.rect.left() + spacing, y, in.rect.width() - 2 * spacing, textHeight);
             }

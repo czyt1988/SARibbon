@@ -1517,12 +1517,16 @@ void SARibbonPanel::setCanCompress(bool on)
  */
 int SARibbonPanel::largeButtonHeight() const
 {
-    const QMargins& mag = contentsMargins();
-    const int widgetHeight = qMax(0, height() - mag.top() - mag.bottom() - titleHeight());
-    if (SARibbonPanelLayout* lay = d_ptr->panelLayout()) {
-        if (lay->hasLayoutGeometry()) {
-            return qMin(widgetHeight, lay->largeButtonHeight());
-        }
+    const QMargins& mag      = contentsMargins();
+    SARibbonPanelLayout* lay = d_ptr->panelLayout();
+    // 只有面板标题真正显示时才占用高度。两行/单行样式会隐藏面板标题（布局引擎此时同样
+    // 不扣标题高度），若这里仍无条件减去 titleHeight()，大按钮的宽高比上限就会按被少算
+    // 十几像素的高度推算，按钮被压窄，紧凑模式下的长标题只能显示两三个字加省略号。
+    const bool titleShown  = lay && lay->isEnableShowPanelTitle();
+    const int titleH       = titleShown ? titleHeight() : 0;
+    const int widgetHeight = qMax(0, height() - mag.top() - mag.bottom() - titleH);
+    if (lay && lay->hasLayoutGeometry()) {
+        return qMin(widgetHeight, lay->largeButtonHeight());
     }
     return widgetHeight;
 }

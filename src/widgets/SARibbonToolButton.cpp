@@ -481,6 +481,18 @@ SARibbonToolButtonLayout::Input SARibbonToolButton::PrivateData::layoutInput(con
     in.fontMetrics            = opt.fontMetrics;
     in.spacing                = mSpacing;
     in.indicatorLen           = mIndicatorLen;
+    if (in.hasIndicator) {
+        // 与 updateDrawRect() 同口径取当前样式的指示器长度。mIndicatorLen 只在布局绘制矩形时
+        // 才从样式刷新，若 sizeHint 仍按默认值 8 计算，而样式实际给出 12（Windows 常见），
+        // 面板按 8px 留宽、绘制却按 12px 扣除，文字区白白少掉 4px。尺寸计算与绘制必须使用
+        // 同一个指示器宽度。
+        int indicatorLen = q_ptr->style()->pixelMetric(QStyle::PM_MenuButtonIndicator, &opt, q_ptr);
+        if (indicatorLen < 3) {
+            indicatorLen = in.isLargeButton ? SARibbonToolButtonConstants::DEFAULT_INDICATOR_LEN_LARGE
+                                            : SARibbonToolButtonConstants::DEFAULT_INDICATOR_LEN_SMALL;
+        }
+        in.indicatorLen = indicatorLen;
+    }
     in.panelLargeButtonHeight = panelLargeButtonHeight();
     in.maximumWidth           = q_ptr->maximumWidth();
     in.factors.twoLineHeightFactor         = layoutFactor.twoLineHeightFactor;

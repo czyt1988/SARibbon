@@ -112,4 +112,5 @@ add_saribbon_test(SARibbonPanelCompressionTest SARibbonPanelCompressionTest.cpp)
 # QStyleSheetStyle whose base dangles once the private data is destroyed. Destroying such a
 # button (and its children) must not crash.
 add_saribbon_test(SARibbonToolButtonStyleLifetimeTest SARibbonToolButtonStyleLifetimeTest.cpp)
+add_saribbon_test(SARibbonLargeButtonTextLayoutTest SARibbonLargeButtonTextLayoutTest.cpp)
 

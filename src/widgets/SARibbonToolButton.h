@@ -83,13 +83,16 @@ public:
         /**
          * @brief Maximum aspect ratio (width/height) for the button / 按钮最大宽高比
          *
-         * The maximum width of the button is determined by its height multiplied by this coefficient.
-         * For example, if the button height is `h`, then the maximum width is `maxw = h * buttonMaximumAspectRatio`.
-         * If the text cannot be fully displayed within this width, the button will not expand further horizontally,
-         * and ellipsis (...) will be used to indicate truncated text.
+         * The maximum width of the button text is determined by its height multiplied by this coefficient.
+         * For example, if the button height is `h`, then the maximum caption width is `maxw = h * buttonMaximumAspectRatio`.
+         * If the text cannot be fully displayed, an ellipsis (...) is appended and the button reserves its width, so the
+         * visible width can exceed `h * ratio` by the ellipsis width. When a menu indicator shares the caption row, its
+         * width is added to the button as well instead of shrinking the text area.
          *
-         * 按钮的最大宽度为按钮高度*此系数，例如按钮高度为h，那么按钮最大宽度maxw=h*buttonMaximumAspectRatio
-         * 如果在此宽度下文字还无法完全显示，那么按钮将不会继续横向扩展，将使用...替代未完全显示的文字
+         * 按钮文字部分的最大宽度为按钮高度*此系数，例如按钮高度为h，那么文字的最大宽度maxw=h*buttonMaximumAspectRatio。
+         * 如果在此宽度下文字还无法完整显示，将使用省略号“…”截断；按钮会为省略号额外留出宽度，因此可见宽度最多比
+         * h*ratio 多出一个省略号的宽度。当标题与菜单下拉指示器位于同一行时，按钮还会额外加宽一个指示器的宽度，
+         * 而不是压缩文字区域。
          *
          * @default 1.4
          */
