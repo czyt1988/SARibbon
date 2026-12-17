@@ -157,8 +157,14 @@ void SARibbonGalleryGroupItemDelegate::paintIconOnly(QPainter* painter,
     // Bypass QVariant conversion: directly access the item via internalPointer
     SARibbonGalleryItem* item = static_cast< SARibbonGalleryItem* >(index.internalPointer());
     QIcon ico                 = item ? item->icon() : QIcon();
+    // Checkable actions (multi-select galleries) carry their selected look in the
+    // QIcon On state so the same action renders correctly in the inline mirror
+    // and in the popup viewport.
+    QAction* act = item ? item->action() : nullptr;
+    QIcon::State iconState = (act && act->isCheckable() && !act->isChecked()) ? QIcon::Off : QIcon::On;
+    QIcon::Mode iconMode   = (item && !item->isEnable()) ? QIcon::Disabled : QIcon::Normal;
 
-    ico.paint(painter, iconRect, Qt::AlignCenter, QIcon::Normal, QIcon::On);
+    ico.paint(painter, iconRect, Qt::AlignCenter, iconMode, iconState);
     painter->restore();
 }
 
@@ -655,6 +661,7 @@ void SARibbonGalleryGroup::setGalleryGroupStyle(SARibbonGalleryGroup::GalleryGro
     d_ptr->mPreStyle = style;
     setWordWrap(style == IconWithWordWrapText);
     recalcGridSize();
+    Q_EMIT galleryGroupStyleChanged(d_ptr->mPreStyle);
 }
 
 /**
@@ -894,6 +901,7 @@ void SARibbonGalleryGroup::setDisplayRow(DisplayRow r)
 {
     d_ptr->mDisplayRow = r;
     recalcGridSize();
+    Q_EMIT displayRowChanged(d_ptr->mDisplayRow);
 }
 
 /**
@@ -926,6 +934,8 @@ SARibbonGalleryGroup::DisplayRow SARibbonGalleryGroup::displayRow() const
 void SARibbonGalleryGroup::setGridMinimumWidth(int w)
 {
     d_ptr->mGridMinimumWidth = w;
+    recalcGridSize();
+    Q_EMIT gridMinimumWidthChanged(d_ptr->mGridMinimumWidth);
 }
 
 /**
@@ -958,6 +968,8 @@ int SARibbonGalleryGroup::gridMinimumWidth() const
 void SARibbonGalleryGroup::setGridMaximumWidth(int w)
 {
     d_ptr->mGridMaximumWidth = w;
+    recalcGridSize();
+    Q_EMIT gridMaximumWidthChanged(d_ptr->mGridMaximumWidth);
 }
 
 /**

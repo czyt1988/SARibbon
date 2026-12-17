@@ -38,6 +38,8 @@ public:
     SARibbonGalleryViewport* mPopupWidget { nullptr };
 #endif
     SARibbonGalleryGroup* mCurrentViewportGroup { nullptr };
+    const SARibbonGalleryGroup* mSourceViewGroup { nullptr };
+    QList< QMetaObject::Connection > mSourceViewConnections;
     QBoxLayout* mButtonLayout { nullptr };
     QBoxLayout* mLayout { nullptr };
     bool mSingleRowMode { false };
@@ -102,22 +104,71 @@ public:
 
     void setViewPort(const SARibbonGalleryGroup* v)
     {
+        if (nullptr == v) {
+            return;
+        }
         if (nullptr == mCurrentViewportGroup) {
             mCurrentViewportGroup = RibbonSubElementFactory->createRibbonGalleryGroup(q_ptr);
             mLayout->addWidget(mCurrentViewportGroup, 1);
         }
+        // 换组时断开上一个源组的显示属性通知，避免旧组继续改写内联镜像
+        for (const QMetaObject::Connection& c : mSourceViewConnections) {
+            QObject::disconnect(c);
+        }
+        mSourceViewConnections.clear();
+        mSourceViewGroup = v;
 
+        applyViewPortProperties(v);
+        auto sync = [ this, v ]() {
+            if (mCurrentViewportGroup && (mSourceViewGroup == v)) {
+                applyViewPortProperties(v);
+            }
+        };
+        // 源组的显示属性（样式/行数/网格宽度）通常是在 addCategoryActions 之后设置的，
+        // 内联镜像必须跟随，否则 inline 永远停留在创建时的默认单行+纯文字样式
+        mSourceViewConnections.append(QObject::connect(
+            v, &SARibbonGalleryGroup::galleryGroupStyleChanged, q_ptr, [ sync ](SARibbonGalleryGroup::GalleryGroupStyle) {
+                sync();
+            }));
+        mSourceViewConnections.append(QObject::connect(
+            v, &SARibbonGalleryGroup::displayRowChanged, q_ptr, [ sync ](SARibbonGalleryGroup::DisplayRow) {
+                sync();
+            }));
+        mSourceViewConnections.append(QObject::connect(
+            v, &SARibbonGalleryGroup::gridMinimumWidthChanged, q_ptr, [ sync ](int) {
+                sync();
+            }));
+        mSourceViewConnections.append(QObject::connect(
+            v, &SARibbonGalleryGroup::gridMaximumWidthChanged, q_ptr, [ sync ](int) {
+                sync();
+            }));
+
+        mCurrentViewportGroup->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        mCurrentViewportGroup->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        mCurrentViewportGroup->setModel(v->model());
+        mCurrentViewportGroup->show();
+    }
+
+    /**
+     * \if ENGLISH
+     * @brief Copy the source group's display properties onto the inline mirror
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 把源组的显示属性同步到内联镜像组
+     * \endif
+     */
+    void applyViewPortProperties(const SARibbonGalleryGroup* v)
+    {
+        if (nullptr == mCurrentViewportGroup || nullptr == v) {
+            return;
+        }
         mCurrentViewportGroup->setGalleryGroupStyle(v->galleryGroupStyle());
         mCurrentViewportGroup->setDisplayRow(v->displayRow());
         mCurrentViewportGroup->setSpacing(v->spacing());
         mCurrentViewportGroup->setGridMaximumWidth(v->gridMaximumWidth());
         mCurrentViewportGroup->setGridMinimumWidth(v->gridMinimumWidth());
-
         mCurrentViewportGroup->recalcGridSize(mCurrentViewportGroup->height());
-        mCurrentViewportGroup->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        mCurrentViewportGroup->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        mCurrentViewportGroup->setModel(v->model());
-        mCurrentViewportGroup->show();
     }
 };
 

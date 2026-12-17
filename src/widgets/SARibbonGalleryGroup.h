@@ -225,6 +225,58 @@ Q_SIGNALS:
      */
     void hovered(QAction* action);
 
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the gallery group display style changes
+     * @param style New display style
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 图库组显示样式改变时发出
+     * @param style 新的显示样式
+     * \endif
+     */
+    void galleryGroupStyleChanged(SARibbonGalleryGroup::GalleryGroupStyle style);
+
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the inline display row count changes
+     * @param row New display row count
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 内联显示行数改变时发出
+     * @param row 新的显示行数
+     * \endif
+     */
+    void displayRowChanged(SARibbonGalleryGroup::DisplayRow row);
+
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the grid minimum width changes
+     * @param w New minimum width
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 网格最小宽度改变时发出
+     * @param w 新的最小宽度
+     * \endif
+     */
+    void gridMinimumWidthChanged(int w);
+
+    /**
+     * \if ENGLISH
+     * @brief Emitted when the grid maximum width changes
+     * @param w New maximum width
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 网格最大宽度改变时发出
+     * @param w 新的最大宽度
+     * \endif
+     */
+    void gridMaximumWidthChanged(int w);
+
 private:
     // Setup group model
     SARibbonGalleryGroupModel* setupGroupModel();
