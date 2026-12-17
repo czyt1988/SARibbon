@@ -720,6 +720,8 @@ void SARibbonMainWindow::updateWindowFlag(Qt::WindowFlags flags)
  */
 void SARibbonMainWindow::setRibbonTheme(SARibbonTheme theme)
 {
+    // 应用层持久化下来的主题值可能来自库的旧版本，无法识别的值统一回退默认主题
+    theme = SA::sanitizeRibbonTheme(theme);
     if (d_ptr->mCurrentRibbonTheme != theme) {
         d_ptr->mCurrentRibbonTheme       = theme;
         d_ptr->mThemeBorderColorResolved = false;  // 主题变了，边框色缓存失效

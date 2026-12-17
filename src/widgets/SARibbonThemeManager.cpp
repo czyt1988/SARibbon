@@ -16,6 +16,45 @@
 namespace SA
 {
 
+/**
+ * \if ENGLISH
+ * @brief Resolve the theme that can actually be applied
+ * @details Theme values are persisted by applications (configuration files, settings), so they
+ *          outlive the library revision that defined them: when a release reshuffles the enum
+ *          (the 3.0 reorganisation moved every theme value), a stored value can name a theme this
+ *          build does not know. Applying such a value used to leave the widget with the base QSS
+ *          only - an unstyled ribbon. This helper maps anything unknown back to
+ *          SARibbon::Core::SARibbonThemeData::defaultTheme() and reports it through qWarning.
+ *          RibbonThemeUserDefine passes through unchanged: its palette is supplied by the caller.
+ * @param theme The requested theme
+ * @return The requested theme when it is supported, otherwise the library default theme
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 解析出真正可以应用的主题
+ * @details 主题值由应用持久化（配置文件、设置），其生命周期长于定义它的库版本：一次重排
+ *          （3.0 的主题体系重组移动了所有主题数值）之后，存下来的值可能指向当前版本并不存在的
+ *          主题。此前应用这种值只会留下基础 QSS，表现为 ribbon 没有样式。此函数把无法识别的值
+ *          回退到 SARibbon::Core::SARibbonThemeData::defaultTheme() 并用 qWarning 记录。
+ *          RibbonThemeUserDefine 原样返回：它的调色板由调用方提供。
+ * @param theme 请求的主题
+ * @return 受支持时返回请求的主题，否则返回库默认主题
+ * \endif
+ */
+SARibbonTheme sanitizeRibbonTheme(SARibbonTheme theme)
+{
+    if (theme == SARibbonTheme::RibbonThemeUserDefine) {
+        return theme;
+    }
+    if (SARibbon::Core::SARibbonThemeData::isBuiltInTheme(theme)) {
+        return theme;
+    }
+    const SARibbonTheme fallback = SARibbon::Core::SARibbonThemeData::defaultTheme();
+    qWarning() << "sanitizeRibbonTheme: unsupported ribbon theme" << static_cast< int >(theme)
+               << "- falling back to the default theme" << static_cast< int >(fallback);
+    return fallback;
+}
+
 // ===================================================
 // applyRibbonTheme
 // ===================================================
@@ -93,6 +132,7 @@ static QString loadResourceText(const QString& path)
 
 void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme)
 {
+    theme = sanitizeRibbonTheme(theme);
     SARibbonThemePalette palette;
     QString palettePath = SARibbon::Core::SARibbonThemeData::themePalettePath(theme);
     if (!palettePath.isEmpty()) {
@@ -160,6 +200,7 @@ static QString themeToTemplatePath(SARibbonTheme theme)
 void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme,
                       const SARibbonThemePalette& palette)
 {
+    theme = sanitizeRibbonTheme(theme);
     // If palette is provided and a template exists, use template-based approach
     QString templatePath = themeToTemplatePath(theme);
     if (palette.variables().size() > 0 && !templatePath.isEmpty() && w) {

@@ -11,6 +11,9 @@ namespace SA
 
 class SARibbonThemePalette;
 
+// Resolve the theme actually applied: unknown values fall back to the library default theme
+SA_RIBBON_EXPORT SARibbonTheme sanitizeRibbonTheme(SARibbonTheme theme);
+
 // Apply a built-in ribbon theme with fixed QSS to the widget and configure ribbon bar properties
 SA_RIBBON_EXPORT void applyRibbonTheme(QWidget* w, SARibbonBar* bar, SARibbonTheme theme);
 

@@ -146,6 +146,8 @@ void SARibbonWidget::setRibbonBar(SARibbonBar* bar)
  */
 void SARibbonWidget::setRibbonTheme(SARibbonTheme theme)
 {
+	// 应用层持久化下来的主题值可能来自库的旧版本，无法识别的值统一回退默认主题
+	theme = SA::sanitizeRibbonTheme(theme);
 	if (d_ptr->mCurrentRibbonTheme != theme) {
 		d_ptr->mCurrentRibbonTheme = theme;
 		SA::applyRibbonTheme(this, ribbonBar(), theme);

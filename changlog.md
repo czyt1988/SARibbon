@@ -2,6 +2,7 @@
 
 ## 2026-12-07 -> 未发布
 
+- 修复：应用持久化下来的主题值若来自旧版本、指向本版本已不存在的主题（3.0 重排了全部主题编号），应用主题时只会留下基础 QSS，表现为丝带没有样式。现在 `SA::applyRibbonTheme()`、`SARibbonMainWindow::setRibbonTheme()` 与 `SARibbonWidget::setRibbonTheme()` 一律把无法识别的主题回退到默认主题（`SARibbonThemeData::defaultTheme()`）并用 `qWarning` 记录，`RibbonThemeUserDefine` 原样保留（调色板由调用方提供）；新增 `SA::sanitizeRibbonTheme()`（`SARibbonThemeManager.h`）供应用侧在写入配置前复用；
 - 破坏性变更：**3.0 完全移除 qmake 支持**——删除 2.x 遗留的 `cmake/common.pri`、`cmake/SARibbonBar.pri`，SARibbon 自身不再有任何 `.pro` / `.pri` 构建或引入文件（`src/widgets/colorWidgets/tst/` 的第三方历史 qmake 测试工程不属于 SARibbon 构建，保持原样）；qmake 工程若必须使用 SARibbon，只能把合并文件 `SARibbonWidgets.h/.cpp` 加入自己的 `HEADERS`/`SOURCES`（需 C++17 与 moc），不再有官方 qmake 构建/引入路径；文档的 qmake 章节同步删除，并明确声明 3.0 不提供 qmake 支持；
 - 变更：合并文件生成脚本适配 3.0——`tools/Amalgamate.sh` 可在任意目录运行（从仓库根目录或 `tools/` 均可），新增 Windows 原生 `tools/Amalgamate.ps1`，两者都生成 `SARibbonCore.h/.cpp` 与 `SARibbonWidgets.h/.cpp` 四个产物、先写临时目录再原子替换、统一 CRLF 并做产物完整性检查；`tools/Amalgamate.md` 按 3.0 的双模块模板重写；
 - 变更：发布流程在打 tag 后由 `release-amalgamated` / `sync-gitee` 工作流重新生成 4 个合并文件，并作为 GitHub/Gitee Release 附件提供（另附 `SARibbon-vX.Y.Z-amalgamated.zip` 打包件），与 2.x 的附件体验一致；
