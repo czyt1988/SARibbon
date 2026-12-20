@@ -238,12 +238,14 @@ void MainWindow::initUI()
 
     SARibbonCategory* categoryMain = ribbonBar->addCategoryPage(tr("&Main"));
     categoryMain->setObjectName(("categoryMain"));
+    categoryMain->setKeyTip("H");
     createCategoryMain(categoryMain);
     PRINT_COST("new main page");
 
     SARibbonCategory* categoryOther = new SARibbonCategory();
     categoryOther->setCategoryName(tr("Other"));
     categoryOther->setObjectName(("categoryOther"));
+    categoryOther->setKeyTip("O");
     createCategoryOther(categoryOther);
     ribbonBar->addCategoryPage(categoryOther);
     PRINT_COST("add other page");
@@ -251,6 +253,7 @@ void MainWindow::initUI()
     SARibbonCategory* categoryDelete = new SARibbonCategory();
     categoryDelete->setCategoryName(("Delete"));
     categoryDelete->setObjectName(("categoryDelete"));
+    categoryDelete->setKeyTip("D");
     ribbonBar->addCategoryPage(categoryDelete);
     createCategoryDelete(categoryDelete);
     PRINT_COST("add category delete page");
@@ -258,6 +261,7 @@ void MainWindow::initUI()
     SARibbonCategory* categorySize = new SARibbonCategory();
     categorySize->setCategoryName(("Size(example long category)"));
     categorySize->setObjectName(("categorySize"));
+    categorySize->setKeyTip("Z");
     ribbonBar->addCategoryPage(categorySize);
     createCategorySize(categorySize);
     PRINT_COST("add category size page");
@@ -265,6 +269,7 @@ void MainWindow::initUI()
     SARibbonCategory* categoryColor = new SARibbonCategory();
     categoryColor->setCategoryName(("Color"));
     categoryColor->setObjectName(("categoryColor"));
+    categoryColor->setKeyTip("C");
     ribbonBar->addCategoryPage(categoryColor);
     createCategoryColor(categoryColor);
     PRINT_COST("add category color page");
@@ -272,6 +277,7 @@ void MainWindow::initUI()
     SARibbonCategory* categoryMdi = new SARibbonCategory();
     categoryMdi->setCategoryName(tr("MDI"));
     categoryMdi->setObjectName(("categoryMdi"));
+    categoryMdi->setKeyTip("M");
     ribbonBar->addCategoryPage(categoryMdi);
     createCategoryMdi(categoryMdi);
     PRINT_COST("add category mdi page");
@@ -279,6 +285,7 @@ void MainWindow::initUI()
     SARibbonCategory* categoryCompress = new SARibbonCategory();
     categoryCompress->setCategoryName(tr("Compress"));
     categoryCompress->setObjectName(("categoryCompress"));
+    categoryCompress->setKeyTip("P");
     ribbonBar->addCategoryPage(categoryCompress);
     createCategoryCompression(categoryCompress);
     PRINT_COST("add category compression page");
@@ -479,6 +486,7 @@ void MainWindow::createRibbonApplicationButton()
     if (!currentRibbonBar) {
         return;
     }
+    currentRibbonBar->setApplicationButtonKeyTip("F");
     QAbstractButton* applicationButton = currentRibbonBar->applicationButton();
     if (!applicationButton) {
         applicationButton = new SARibbonApplicationButton(this);
@@ -2071,11 +2079,13 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     QAction* actionSave = createAction(tr("Save"), ":/icon/icon/save.svg");
     connect(actionSave, &QAction::triggered, this, &MainWindow::onSaveActionTriggered);
     actionSave->setShortcut(QKeySequence(QLatin1String("Ctrl+S")));
+    ribbonBar()->setActionKeyTip(actionSave, "S");
     addAction(actionSave);
     panelStyle->addLargeAction(actionSave);
 
     QAction* actionHideRibbon = createAction(tr("hide ribbon"), ":/icon/icon/hideRibbon.svg", "actHideRibbon");
     actionHideRibbon->setCheckable(true);
+    ribbonBar()->setActionKeyTip(actionHideRibbon, "R");
     panelStyle->addSmallAction(actionHideRibbon);
     connect(actionHideRibbon, &QAction::triggered, this, &MainWindow::onHideRibbonActionTriggered);
     connect(ribbonBar(), &SARibbonBar::ribbonModeChanged, this, [ actionHideRibbon ](SARibbonBar::RibbonMode currentMode) {
@@ -2090,6 +2100,7 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     connect(actionShowHideButton, &QAction::triggered, this, &MainWindow::onShowHideButtonActionTriggered);
 
     mActionWordWrap = createAction(tr("word wrap"), ":/icon/icon/wordwrap.svg");
+    ribbonBar()->setActionKeyTip(mActionWordWrap, "W");
     mActionWordWrap->setCheckable(true);
     mActionWordWrap->setChecked(ribbonBar()->isEnableWordWrap());
     panelStyle->addSmallAction(mActionWordWrap);
@@ -3147,9 +3158,11 @@ void MainWindow::createContextCategory1()
     mContextCategory              = currentRibbonBar->addContextCategory(tr("context"), QColor(), 1);
 
     SARibbonCategory* contextCategoryPage1 = mContextCategory->addCategoryPage(tr("Page1"));
+    contextCategoryPage1->setKeyTip("L");
     createContextCategoryPage1(contextCategoryPage1);
 
     SARibbonCategory* contextCategoryPage2 = mContextCategory->addCategoryPage(tr("Page2"));
+    contextCategoryPage2->setKeyTip("T");
     createContextCategoryPage2(contextCategoryPage2);
 }
 
@@ -3168,8 +3181,10 @@ void MainWindow::createContextCategory2()
 {
     SARibbonBar* currentRibbonBar = ribbonBar();
     mContextCategory2             = currentRibbonBar->addContextCategory(("context2"), QColor(), 2);
-    mContextCategory2->addCategoryPage(("context2 Page1"));
-    mContextCategory2->addCategoryPage(("context2 Page2"));
+    SARibbonCategory* contextPage1 = mContextCategory2->addCategoryPage(("context2 Page1"));
+    contextPage1->setKeyTip("K");
+    SARibbonCategory* contextPage2 = mContextCategory2->addCategoryPage(("context2 Page2"));
+    contextPage2->setKeyTip("Q");
 }
 
 /**

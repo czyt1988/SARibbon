@@ -188,6 +188,8 @@ class SA_RIBBON_EXPORT SARibbonBar : public QMenuBar
     Q_PROPERTY(bool tabOnTitle READ isTabOnTitle WRITE setTabOnTitle)
     Q_PROPERTY(SARibbonPanel::PanelLayoutMode panelLayoutMode READ panelLayoutMode WRITE setPanelLayoutMode NOTIFY
                    panelLayoutModeChanged)
+    Q_PROPERTY(bool keyTipsEnabled READ isKeyTipsEnabled WRITE setKeyTipsEnabled NOTIFY keyTipsEnabledChanged)
+    Q_PROPERTY(bool keyTipsActive READ isKeyTipsActive NOTIFY keyTipsActiveChanged)
 
 public:
 enum RibbonStyleFlag
@@ -256,6 +258,19 @@ public:
 
     // Install the application button (bar takes ownership); nullptr removes it
     void setApplicationButton(QAbstractButton* btn);
+
+    // Check whether Key Tips are enabled (default true)
+    bool isKeyTipsEnabled() const;
+    // Enable or disable Key Tips for this bar
+    void setKeyTipsEnabled(bool on);
+    // Check whether Key Tips are currently active
+    bool isKeyTipsActive() const;
+    // Set the Key Tip for an action in this bar; empty clears and invalid returns false
+    bool setActionKeyTip(QAction* action, const QString& keyTip);
+    // Set the application button's Key Tip; empty clears and invalid text is ignored
+    void setApplicationButtonKeyTip(const QString& keyTip);
+    // Get the application button's Key Tip
+    QString applicationButtonKeyTip() const;
 
     // Get ribbon tab bar
     SARibbonTabBar* ribbonTabBar();
@@ -600,6 +615,32 @@ Q_SIGNALS:
 
     /**
      * \if ENGLISH
+     * @brief Emitted when Key Tips are enabled or disabled
+     * @param on New enabled state
+     * \endif
+     *
+     * \if CHINESE
+     * @brief Key Tips 启用状态变化时发射
+     * @param on 新的启用状态
+     * \endif
+     */
+    void keyTipsEnabledChanged(bool on);
+
+    /**
+     * \if ENGLISH
+     * @brief Emitted when Key Tips become active or inactive
+     * @param active New active state
+     * \endif
+     *
+     * \if CHINESE
+     * @brief Key Tips 激活状态变化时发射
+     * @param active 新的激活状态
+     * \endif
+     */
+    void keyTipsActiveChanged(bool active);
+
+    /**
+     * \if ENGLISH
      * @brief Signal triggered when tab page changes
      * @param index New tab index
      * \endif
@@ -741,6 +782,9 @@ protected Q_SLOTS:
     void onTabMoved(int from, int to);
 
 private:
+    friend class SARibbonKeyTipController;
+    QString keyTipForAction(QAction* action) const;
+    void setKeyTipsActiveInternal(bool active);
     int tabIndex(SARibbonCategory* obj);
     // Push the current style state (row mode / word wrap / panel title / icon-right-text ...) to one category
     void applyRibbonStyleToCategory(SARibbonCategory* category);

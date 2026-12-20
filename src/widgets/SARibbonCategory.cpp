@@ -11,6 +11,7 @@
 #include "SARibbonCategoryLayout.h"
 #include "SARibbonElementManager.h"
 #include "SARibbonPanelPopup.h"
+#include <SARibbonCore/SARibbonKeyTip.h>
 #include <QHideEvent>
 
 #ifndef SARIBBONCATEGORY_DEBUG_PRINT
@@ -71,6 +72,7 @@ public:
     SARibbonPanel::PanelLayoutMode defaultPanelLayoutMode { SARibbonPanel::ThreeRowMode };
     bool panelCompressionEnabled { true };          ///< 面板宽度不足时是否压缩成按钮
     QList< SARibbonPanel* > panelCollapseOrder;     ///< 用户指定的优先压缩顺序
+    QString keyTip;                                 ///< 页签按键提示（ascii 1-3 位，视图放置元数据）
 };
 SARibbonCategory::PrivateData::PrivateData(SARibbonCategory* p) : q_ptr(p)
 {
@@ -337,6 +339,48 @@ QString SARibbonCategory::categoryName() const
 void SARibbonCategory::setCategoryName(const QString& title)
 {
     setWindowTitle(title);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Get this category's Key Tip label
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取此 category 的 Key Tip 标签
+ * \endif
+ */
+QString SARibbonCategory::keyTip() const
+{
+    return d_ptr->keyTip;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set this category's Key Tip label
+ * @details Empty (after trimming) clears the label. Invalid text is rejected
+ * with a warning and leaves the previous label intact.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置此 category 的 Key Tip 标签
+ * @details 去空白后为空即清除；非法文本会告警并保留旧值。
+ * \endif
+ */
+void SARibbonCategory::setKeyTip(const QString& keyTip)
+{
+    QString normalized;
+    if (!SARibbon::Core::SARibbonKeyTip::normalize(keyTip, &normalized)) {
+        qWarning().noquote() << "SARibbonCategory::setKeyTip: invalid Key Tip" << keyTip
+                             << "- expected 1-3 ASCII letters or digits";
+        return;
+    }
+    SA_D(d);
+    if (d->keyTip == normalized) {
+        return;
+    }
+    d->keyTip = normalized;
+    Q_EMIT keyTipChanged();
 }
 
 /**

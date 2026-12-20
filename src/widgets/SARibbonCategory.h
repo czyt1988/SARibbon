@@ -37,6 +37,7 @@ class SA_RIBBON_EXPORT SARibbonCategory : public QFrame
     Q_PROPERTY(bool isCanCustomize READ isCanCustomize WRITE setCanCustomize)
     Q_PROPERTY(QString categoryName READ categoryName WRITE setCategoryName NOTIFY categoryNameChanged)
     Q_PROPERTY(bool panelCompressionEnabled READ isPanelCompressionEnabled WRITE setPanelCompressionEnabled)
+    Q_PROPERTY(QString keyTip READ keyTip WRITE setKeyTip NOTIFY keyTipChanged)
 public:
     using FpPanelIterate = std::function< bool(SARibbonPanel*) >;
 
@@ -53,6 +54,12 @@ public:
 
     // Set the category name
     void setCategoryName(const QString& title);
+
+    // Get this category's Key Tip label
+    QString keyTip() const;
+
+    // Set this category's Key Tip label; empty clears it and invalid text is ignored
+    void setKeyTip(const QString& keyTip);
 
     // Get the panel layout mode
     SARibbonPanel::PanelLayoutMode panelLayoutMode() const;
@@ -209,6 +216,17 @@ Q_SIGNALS:
      * \endif
      */
     void categoryNameChanged(const QString& n);
+
+    /**
+     * \if ENGLISH
+     * @brief Emitted when this category's Key Tip label changes
+     * \endif
+     *
+     * \if CHINESE
+     * @brief 此 category 的 Key Tip 标签变化时发射
+     * \endif
+     */
+    void keyTipChanged();
 
     /**
      * \if ENGLISH

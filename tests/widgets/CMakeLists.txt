@@ -114,3 +114,7 @@ add_saribbon_test(SARibbonPanelCompressionTest SARibbonPanelCompressionTest.cpp)
 add_saribbon_test(SARibbonToolButtonStyleLifetimeTest SARibbonToolButtonStyleLifetimeTest.cpp)
 add_saribbon_test(SARibbonLargeButtonTextLayoutTest SARibbonLargeButtonTextLayoutTest.cpp)
 
+# Plan ribbon-keytips S2: widgets Key Tips controller/overlay event semantics.
+add_saribbon_test(SARibbonKeyTipTest SARibbonKeyTipTest.cpp)
+set_tests_properties(SARibbonKeyTipTest PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

@@ -116,6 +116,8 @@ SET(SARIBBON_SOURCE_FILES
     SARibbonColorToolButton.cpp
     SARibbonApplicationWidget.cpp
     SARibbonTitleIconWidget.cpp
+    SARibbonKeyTipOverlay_p.cpp
+    SARibbonKeyTipController_p.cpp
 )
 
 # resource files

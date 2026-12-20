@@ -32,6 +32,8 @@
 #include "SARibbonMdiControlsStyle.h"
 #include "SARibbonSystemButtonBar.h"
 #include "SARibbonQt5Compat.hpp"
+#include "SARibbonKeyTipController_p.h"
+#include <SARibbonCore/SARibbonKeyTip.h>
 
 #ifndef SARIBBONBAR_DEBUG_PRINT
 #define SARIBBONBAR_DEBUG_PRINT 0
@@ -134,6 +136,11 @@ public:
     bool mDoingBarLayout { false };                                ///< re-entrancy guard for doBarLayout()
     bool mForceCategoryStyle { false };                            ///< setRibbonStyle pushes the style to all categories exactly once
     QList< QPointer< SARibbonButtonRow > > mUserRows[ 4 ];         ///< user rows per region, visual order
+    QHash< QAction*, QString > mActionKeyTips;                     ///< per-bar action placement tips (never written to QAction)
+    QString mApplicationButtonKeyTip;                              ///< application button placement tip
+    bool mKeyTipsEnabled { true };                                 ///< Key Tips feature switch
+    bool mKeyTipsActive { false };                                 ///< whether Key Tips are currently displayed
+    QPointer< SARibbonKeyTipController > mKeyTipController;        ///< app event filter + overlay owner
 public:
     PrivateData(SARibbonBar* par) : q_ptr(par)
     {
@@ -735,6 +742,7 @@ void SARibbonBar::PrivateData::init()
 
     q_ptr->setRibbonStyle(RibbonStyleLooseThreeRow);
     q_ptr->ensurePolished();
+    mKeyTipController = new SARibbonKeyTipController(q_ptr);
 }
 
 SARibbonQuickAccessBar* SARibbonBar::PrivateData::createQuickAccessBar()
@@ -1075,6 +1083,9 @@ SARibbonBar::SARibbonBar(QWidget* parent) : QMenuBar(parent), d_ptr(new SARibbon
 
 SARibbonBar::~SARibbonBar()
 {
+    if (d_ptr && d_ptr->mKeyTipController) {
+        d_ptr->mKeyTipController->detach();
+    }
 }
 
 /**
@@ -1294,8 +1305,157 @@ QAbstractButton* SARibbonBar::applicationButton()
  */
 void SARibbonBar::setApplicationButton(QAbstractButton* btn)
 {
+    if (d_ptr->mKeyTipController) {
+        d_ptr->mKeyTipController->dismiss();
+    }
     d_ptr->setApplicationButton(btn);
     d_ptr->relayout();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Check whether Key Tips are enabled for this bar
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 检查此 bar 是否启用 Key Tips
+ * \endif
+ */
+bool SARibbonBar::isKeyTipsEnabled() const
+{
+    return d_ptr->mKeyTipsEnabled;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Enable or disable Key Tips for this bar
+ * @details Disabling cancels any pending or active Key Tip state immediately.
+ * With no root candidates the bar never claims Alt even while enabled.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 启用或禁用此 bar 的 Key Tips
+ * @details 禁用时立即取消挂起或活动的 Key Tip 状态；启用但根层无候选项时同样不认领 Alt。
+ * \endif
+ */
+void SARibbonBar::setKeyTipsEnabled(bool on)
+{
+    SA_D(d);
+    if (d->mKeyTipsEnabled == on) {
+        return;
+    }
+    d->mKeyTipsEnabled = on;
+    if (d->mKeyTipController) {
+        d->mKeyTipController->onEnabledChanged();
+    }
+    Q_EMIT keyTipsEnabledChanged(on);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Check whether Key Tips are currently displayed
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 检查当前是否正在显示 Key Tips
+ * \endif
+ */
+bool SARibbonBar::isKeyTipsActive() const
+{
+    return d_ptr->mKeyTipsActive;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set the Key Tip label of an action in this bar's own placement table
+ * @details The normalized label is stored on the bar, never on the QAction.
+ * An empty label clears the mapping; invalid text returns false and leaves
+ * the previous mapping intact.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 在此 bar 自己的放置表中设置 action 的 Key Tip 标签
+ * @details 规范化后的标签存储在 bar 上，绝不写入 QAction。空串清除映射；
+ * 非法文本返回 false 并保留旧映射。
+ * \endif
+ */
+bool SARibbonBar::setActionKeyTip(QAction* action, const QString& keyTip)
+{
+    if (!action) {
+        qWarning() << "SARibbonBar::setActionKeyTip: action is null";
+        return false;
+    }
+    QString normalized;
+    if (!SARibbon::Core::SARibbonKeyTip::normalize(keyTip, &normalized)) {
+        qWarning().noquote() << "SARibbonBar::setActionKeyTip: invalid Key Tip" << keyTip
+                             << "- expected 1-3 ASCII letters or digits";
+        return false;
+    }
+    SA_D(d);
+    if (normalized.isEmpty()) {
+        d->mActionKeyTips.remove(action);
+        return true;
+    }
+    if (d->mActionKeyTips.value(action) == normalized) {
+        return true;
+    }
+    d->mActionKeyTips.insert(action, normalized);
+    QObject::connect(action, &QObject::destroyed, this, [ d, action ]() {
+        d->mActionKeyTips.remove(action);
+    });
+    return true;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set the application button's placement Key Tip
+ * @details Empty clears it; invalid text is rejected with a warning and the
+ * previous value stays in effect.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置应用按钮的放置 Key Tip
+ * @details 空串清除；非法文本告警拒绝并保留旧值。
+ * \endif
+ */
+void SARibbonBar::setApplicationButtonKeyTip(const QString& keyTip)
+{
+    QString normalized;
+    if (!SARibbon::Core::SARibbonKeyTip::normalize(keyTip, &normalized)) {
+        qWarning().noquote() << "SARibbonBar::setApplicationButtonKeyTip: invalid Key Tip" << keyTip
+                             << "- expected 1-3 ASCII letters or digits";
+        return;
+    }
+    d_ptr->mApplicationButtonKeyTip = normalized;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Get the application button's placement Key Tip
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取应用按钮的放置 Key Tip
+ * \endif
+ */
+QString SARibbonBar::applicationButtonKeyTip() const
+{
+    return d_ptr->mApplicationButtonKeyTip;
+}
+
+QString SARibbonBar::keyTipForAction(QAction* action) const
+{
+    return d_ptr->mActionKeyTips.value(action);
+}
+
+void SARibbonBar::setKeyTipsActiveInternal(bool active)
+{
+    SA_D(d);
+    if (d->mKeyTipsActive == active) {
+        return;
+    }
+    d->mKeyTipsActive = active;
+    Q_EMIT keyTipsActiveChanged(active);
 }
 
 /**
@@ -2140,6 +2300,9 @@ void SARibbonBar::setMinimumMode(bool isMinimum)
         d_ptr->setMinimumMode();
     } else {
         d_ptr->setNormalMode();
+    }
+    if (isMinimum && d_ptr->mKeyTipController) {
+        d_ptr->mKeyTipController->dismiss();
     }
     // 任何途径（按钮、双击tab、代码调用）切换模式都更新按钮图标
     d_ptr->updateMinimumModeButtonIcon();
