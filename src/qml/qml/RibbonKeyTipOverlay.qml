@@ -18,18 +18,8 @@ Item {
     activeFocusOnTab: false
     visible: entries.length > 0
 
-    readonly property color badgeBackground: {
-        var brand = RibbonTheme.tokenColor("brand")
-        if (brand && brand.a > 0)
-            return brand
-        return RibbonTheme.accent
-    }
-    readonly property color badgeForeground: {
-        var brandText = RibbonTheme.tokenColor("brand-text")
-        if (brandText && brandText.a > 0)
-            return brandText
-        return RibbonTheme.tokenColor("accent-text")
-    }
+    readonly property color badgeBackground: RibbonTheme.accent
+    readonly property color badgeForeground: RibbonTheme.tokenColor("accent-text")
 
     Repeater {
         model: root.entries

@@ -20,6 +20,7 @@
 #include <QKeyEvent>
 #include <QMenu>
 #include <QToolButton>
+#include <QToolTip>
 #include <QWidgetAction>
 #include <QWindow>
 #include <algorithm>
@@ -128,7 +129,6 @@ bool SARibbonKeyTipController::isActive() const
 
 void SARibbonKeyTipController::detach()
 {
-    mActiveFlag = false;
     exitToOff();
     mState         = State::Off;
     mSuppressedKey = 0;
@@ -296,14 +296,11 @@ bool SARibbonKeyTipController::handleShortcutOverride(QObject* watched, QKeyEven
             event->accept();
             return true;
         }
-        if (!pureAlt) {
+        if (!pureAlt || !canEnterBase()) {
             return false;
         }
         const Collected root = collectRoot(false);
         if (root.items.isEmpty()) {
-            return false;
-        }
-        if (!canEnterBase() && !(isImeVisible() && canEnterIgnoringIme())) {
             return false;
         }
         event->accept();
@@ -383,17 +380,7 @@ bool SARibbonKeyTipController::handleKeyPress(QObject* watched, QKeyEvent* event
         if (key != Qt::Key_Alt || event->isAutoRepeat()) {
             return false;
         }
-        if (!isPureAltModifiers(event->modifiers())) {
-            return false;
-        }
-        if (!canEnterBase()) {
-            if (isImeVisible() && canEnterIgnoringIme()) {
-                const Collected root = collectRoot(false);
-                if (!root.items.isEmpty()) {
-                    mState = State::AltCancelLatch;
-                    return true;
-                }
-            }
+        if (!isPureAltModifiers(event->modifiers()) || !canEnterBase()) {
             return false;
         }
         const Collected root = collectRoot(false);
@@ -1113,20 +1100,6 @@ QWindow* SARibbonKeyTipController::targetWindow() const
 
 bool SARibbonKeyTipController::canEnterBase() const
 {
-    if (isImeVisible()) {
-        return false;
-    }
-    return canEnterIgnoringIme();
-}
-
-bool SARibbonKeyTipController::isImeVisible() const
-{
-    QInputMethod* im = QGuiApplication::inputMethod();
-    return im && im->isVisible();
-}
-
-bool SARibbonKeyTipController::canEnterIgnoringIme() const
-{
     if (!mBar || !mBar->isKeyTipsEnabled() || !mBar->isEnabled() || !mBar->isVisible() || mBar->isMinimumMode()) {
         return false;
     }
@@ -1146,6 +1119,11 @@ bool SARibbonKeyTipController::canEnterIgnoringIme() const
     }
     if (QApplication::activeModalWidget() || QApplication::activePopupWidget()) {
         return false;
+    }
+    if (QInputMethod* im = QGuiApplication::inputMethod()) {
+        if (im->isVisible()) {
+            return false;
+        }
     }
     return true;
 }
@@ -1244,6 +1222,7 @@ void SARibbonKeyTipController::updateOverlay()
         hideOverlay();
         return;
     }
+    QToolTip::hideText();
     QWidget* top = topWidget();
     if (!top || !top->isVisible()) {
         dismiss();

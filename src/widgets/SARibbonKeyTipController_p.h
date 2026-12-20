@@ -96,8 +96,6 @@ private:
     QWidget* topWidget() const;
     QWindow* targetWindow() const;
     bool canEnterBase() const;
-    bool canEnterIgnoringIme() const;
-    bool isImeVisible() const;
     bool belongsToTargetWindow(QObject* watched) const;
     bool isPureAltModifiers(Qt::KeyboardModifiers modifiers) const;
     char tipCharForEvent(QKeyEvent* event) const;

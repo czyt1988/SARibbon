@@ -43,7 +43,7 @@ RibbonBar {
 }
 ```
 
-QML 模块还提供只读属性 `keyTipsActive`，以及 `keyTipsEnabledChanged(bool)` / `keyTipsActiveChanged(bool)` 信号。`setActionKeyTip(QAction*, const QString&)` 返回文本是否被接受。
+QML 模块还提供只读属性 `keyTipsActive`，以及无参数的通知信号 `keyTipsEnabledChanged` / `keyTipsActiveChanged`（在处理器里读取属性）。`setActionKeyTip(QAction*, const QString&)` 返回文本是否被接受。
 
 ### 标签规则
 

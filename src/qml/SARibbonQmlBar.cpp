@@ -210,7 +210,13 @@ bool RibbonBar::setActionKeyTip(QAction* action, const QString& keyTip)
         return true;
     }
     mActionKeyTips.insert(action, normalized);
-    connect(action, &QObject::destroyed, this, [ this, action ]() { mActionKeyTips.remove(action); });
+    if (!mKeyTipConnectedActions.contains(action)) {
+        mKeyTipConnectedActions.insert(action);
+        connect(action, &QObject::destroyed, this, [ this, action ]() {
+            mActionKeyTips.remove(action);
+            mKeyTipConnectedActions.remove(action);
+        });
+    }
     return true;
 }
 

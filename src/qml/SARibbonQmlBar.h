@@ -24,6 +24,7 @@
 #include <QPointer>
 #include <QQmlListProperty>
 #include <QRectF>
+#include <QSet>
 #include <QVariantList>
 #include <QVector>
 
@@ -431,6 +432,7 @@ private:
     RibbonShortcutMatcher* mShortcutMatcher = nullptr;  ///< plan-05 S5: QAction shortcut real triggering
     RibbonKeyTipController* mKeyTipController = nullptr;  ///< Key Tips application filter + overlay owner
     QHash< QAction*, QString > mActionKeyTips;            ///< per-bar action placement tips (never on QAction)
+    QSet< QAction* > mKeyTipConnectedActions;             ///< actions with one destroyed connection
     QString mApplicationButtonKeyTip;                    ///< application button placement tip
     bool mKeyTipsEnabled = true;                         ///< Key Tips feature switch
     bool mKeyTipsActive = false;                         ///< whether Key Tips are currently displayed

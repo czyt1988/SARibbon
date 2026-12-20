@@ -154,7 +154,7 @@ bool RibbonKeyTipController::isActive() const
 
 void RibbonKeyTipController::detach()
 {
-    mActiveFlag = false;
+    setActiveFlag(false);
     cancelPendingScope();
     mSession.leave();
     mTargets.clear();
@@ -468,20 +468,6 @@ bool RibbonKeyTipController::hasBlockingPopup() const
 
 bool RibbonKeyTipController::canEnterBase() const
 {
-    if (isImeVisible()) {
-        return false;
-    }
-    return canEnterIgnoringIme();
-}
-
-bool RibbonKeyTipController::isImeVisible() const
-{
-    QInputMethod* im = QGuiApplication::inputMethod();
-    return im && im->isVisible();
-}
-
-bool RibbonKeyTipController::canEnterIgnoringIme() const
-{
     if (!mBar || !mWindow || !mBar->isKeyTipsEnabled() || !mBar->isEnabled() || !mBar->isVisible() || mBar->width() <= 0
         || mBar->height() <= 0 || mBar->isMinimumMode() || mBar->isMinimumModeExpanded()) {
         return false;
@@ -492,7 +478,30 @@ bool RibbonKeyTipController::canEnterIgnoringIme() const
     if (QGuiApplication::focusWindow() != mWindow.data()) {
         return false;
     }
+    if (QInputMethod* im = QGuiApplication::inputMethod()) {
+        if (im->isVisible()) {
+            return false;
+        }
+    }
     return !hasBlockingPopup();
+}
+
+void RibbonKeyTipController::hideToolTips()
+{
+    if (!mWindow) {
+        return;
+    }
+    const QList< QObject* > objects = mWindow->findChildren< QObject* >();
+    for (QObject* object : objects) {
+        if (!object || !object->metaObject()->className()
+            || !QByteArray(object->metaObject()->className()).contains("ToolTip")) {
+            continue;
+        }
+        const QVariant visible = object->property("visible");
+        if (visible.isValid() && visible.toBool()) {
+            QMetaObject::invokeMethod(object, "close");
+        }
+    }
 }
 
 bool RibbonKeyTipController::isPureAltModifiers(Qt::KeyboardModifiers modifiers) const
@@ -556,14 +565,11 @@ bool RibbonKeyTipController::handleShortcutOverride(QObject* watched, QKeyEvent*
             event->accept();
             return true;
         }
-        if (!pureAlt) {
+        if (!pureAlt || !canEnterBase()) {
             return false;
         }
         const Collected root = collectRoot(false);
         if (root.items.isEmpty()) {
-            return false;
-        }
-        if (!canEnterBase() && !(isImeVisible() && canEnterIgnoringIme())) {
             return false;
         }
         event->accept();
@@ -638,17 +644,7 @@ bool RibbonKeyTipController::handleKeyPress(QObject* watched, QKeyEvent* event)
         if (key != Qt::Key_Alt || event->isAutoRepeat()) {
             return false;
         }
-        if (!isPureAltModifiers(event->modifiers())) {
-            return false;
-        }
-        if (!canEnterBase()) {
-            if (isImeVisible() && canEnterIgnoringIme()) {
-                const Collected root = collectRoot(false);
-                if (!root.items.isEmpty()) {
-                    mState = State::AltCancelLatch;
-                    return true;
-                }
-            }
+        if (!isPureAltModifiers(event->modifiers()) || !canEnterBase()) {
             return false;
         }
         const Collected root = collectRoot(false);
@@ -1291,6 +1287,7 @@ void RibbonKeyTipController::updateOverlay()
         hideOverlay();
         return;
     }
+    hideToolTips();
     const QVector< SARibbon::Core::SARibbonKeyTipItem >& items = mSession.visibleItems();
     if (items.isEmpty()) {
         hideOverlay();

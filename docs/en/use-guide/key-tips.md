@@ -43,7 +43,7 @@ RibbonBar {
 }
 ```
 
-The QML module also exposes the read-only `keyTipsActive` property and the `keyTipsEnabledChanged(bool)` / `keyTipsActiveChanged(bool)` signals. `setActionKeyTip(QAction*, const QString&)` returns whether the text was accepted.
+The QML module also exposes the read-only `keyTipsActive` property and the parameterless `keyTipsEnabledChanged` / `keyTipsActiveChanged` notification signals (read the property in the handler). `setActionKeyTip(QAction*, const QString&)` returns whether the text was accepted.
 
 ### Label Rules
 

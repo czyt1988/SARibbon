@@ -137,6 +137,7 @@ public:
     bool mForceCategoryStyle { false };                            ///< setRibbonStyle pushes the style to all categories exactly once
     QList< QPointer< SARibbonButtonRow > > mUserRows[ 4 ];         ///< user rows per region, visual order
     QHash< QAction*, QString > mActionKeyTips;                     ///< per-bar action placement tips (never written to QAction)
+    QSet< QAction* > mKeyTipConnectedActions;                      ///< actions with one destroyed connection
     QString mApplicationButtonKeyTip;                              ///< application button placement tip
     bool mKeyTipsEnabled { true };                                 ///< Key Tips feature switch
     bool mKeyTipsActive { false };                                 ///< whether Key Tips are currently displayed
@@ -1400,9 +1401,13 @@ bool SARibbonBar::setActionKeyTip(QAction* action, const QString& keyTip)
         return true;
     }
     d->mActionKeyTips.insert(action, normalized);
-    QObject::connect(action, &QObject::destroyed, this, [ d, action ]() {
-        d->mActionKeyTips.remove(action);
-    });
+    if (!d->mKeyTipConnectedActions.contains(action)) {
+        d->mKeyTipConnectedActions.insert(action);
+        QObject::connect(action, &QObject::destroyed, this, [ d, action ]() {
+            d->mActionKeyTips.remove(action);
+            d->mKeyTipConnectedActions.remove(action);
+        });
+    }
     return true;
 }
 

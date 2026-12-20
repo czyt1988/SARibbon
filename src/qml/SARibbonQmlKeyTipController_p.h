@@ -98,10 +98,9 @@ private:
     void syncApplicationFilter(bool install);
     bool isAttached() const;
     bool canEnterBase() const;
-    bool canEnterIgnoringIme() const;
-    bool isImeVisible() const;
     bool belongsToTargetWindow(QObject* watched) const;
     bool hasBlockingPopup() const;
+    void hideToolTips();
     bool isPureAltModifiers(Qt::KeyboardModifiers modifiers) const;
     char tipCharForEvent(QKeyEvent* event) const;
     static bool isModifierKey(int key);
