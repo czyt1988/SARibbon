@@ -36,6 +36,12 @@ sa_add_library(SARibbonCore
         SARibbonBarRegion.cpp
         SARibbonToolButtonLayout.h
         SARibbonToolButtonLayout.cpp
+        SARibbonKeyTip.h
+        SARibbonKeyTip.cpp
+        SARibbonKeyTipSession.h
+        SARibbonKeyTipSession.cpp
+        SARibbonKeyTipLayout.h
+        SARibbonKeyTipLayout.cpp
         "${CMAKE_BINARY_DIR}/include/SARibbonCore/SARibbonCoreConfig.h"
     PREFIX SA_RIBBON_CORE
     QT_LINKS Core Gui

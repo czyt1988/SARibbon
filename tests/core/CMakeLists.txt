@@ -129,6 +129,28 @@ endif()
 add_test(NAME core_BarRegionsSolver COMMAND core_BarRegionsSolver)
 set_tests_properties(core_BarRegionsSolver PROPERTIES LABELS core TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# Key Tip pure rules/state/layout (plan ribbon-keytips S1): no widgets.
+add_executable(core_KeyTip tst_keyTip.cpp)
+target_link_libraries(core_KeyTip PRIVATE
+    SARibbonCore
+    Qt${QT_VERSION_MAJOR}::Test
+    Qt${QT_VERSION_MAJOR}::Core
+    Qt${QT_VERSION_MAJOR}::Gui
+)
+if(NOT SARIBBON_BUILD_STATIC_LIBS)
+    add_custom_command(TARGET core_KeyTip POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:SARibbonCore> $<TARGET_FILE_DIR:core_KeyTip>
+        COMMENT "Copy SARibbonCore next to core_KeyTip"
+    )
+endif()
+add_test(NAME core_KeyTip COMMAND core_KeyTip)
+set_tests_properties(core_KeyTip PROPERTIES LABELS core TIMEOUT 120)
+set_target_properties(core_KeyTip PROPERTIES
+    AUTOMOC ON
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
+)
 set_target_properties(core_BarRegionsSolver PROPERTIES
     AUTOMOC ON
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
