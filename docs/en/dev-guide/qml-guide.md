@@ -399,6 +399,44 @@ RibbonBar { ribbonStyle: Ribbon.RibbonStyleCompactTwoRow }
   carry no QObject parent — C++ tests must walk the `childItems()` item tree;
   `findChild` cannot reach them.
 
+## Key Tips (Alt navigation)
+
+`RibbonBar` exposes `keyTipsEnabled`, read-only `keyTipsActive`,
+`applicationButtonKeyTip` and `Q_INVOKABLE bool setActionKeyTip(QAction*, const QString&)`.
+`RibbonCategory` exposes `keyTip`. Normalization, prefix/conflict resolution and QAT
+numbering come from `SARibbonCore` (`SARibbonKeyTip`, `SARibbonKeyTipSession`,
+`SARibbonKeyTipLayout`), shared with widgets; the QML frontend only collects candidates
+and draws badges.
+
+- The controller is a child of `RibbonBar` and installs one application event filter
+  after the bar has a visible window with non-zero size. It claims pure-Alt
+  `ShortcutOverride` first (so `QMenuBar` never steals focus), then handles
+  `KeyPress`/`KeyRelease`, all limited to the target window. The existing
+  `RibbonShortcutMatcher` stays after this filter, so unmatched Alt combinations and
+  Ctrl shortcuts still work.
+- `RibbonKeyTipOverlay.qml` is an independent `Item` parented to
+  `QQuickWindow::contentItem()` at a high z-order, not to the bar. It has no
+  `MouseArea`, never takes focus and only renders the `entries` model. Runtime
+  coordinates come from `mapRectToScene`/`mapRectFromScene`; geometry and badge
+  inset math use core.
+- Opening the current tab is synchronous. Switching to another tab records a pending
+  category, bumps a generation counter and waits for `RibbonBar::layoutChanged`
+  plus a zero-timer retry; cancelled, hidden, resized or superseded scopes invalidate
+  the generation and can never install stale command badges.
+- The application button has one C++ entry point, `activateApplicationButton()`.
+  Both the QML mouse path and Key Tips call it: it opens the backstage or menu once
+  and emits `applicationButtonClicked` once. Existing application
+  menus/backstages, `RibbonToolButton` menus and visible `QQuickPopup` children
+  block Alt entry.
+- On Windows a targeted native event filter clears pending/active state when that
+  window enters a native menu loop or receives a `WM_SYSKEYDOWN` for
+  Space/Tab/Esc/F4. This covers `Alt+Space` where a decorated window enters the
+  native menu loop (and vanilla QML windows where Qt may later see the Alt release)
+  without swallowing the system messages.
+
+The user-facing behaviour, examples and the IME limitation of this first release are
+documented in the [Key Tips guide](../use-guide/key-tips.md).
+
 ## Iron Rule
 
 Needing to "copy" a widgets algorithm on the QML side means the core is missing

@@ -51,6 +51,7 @@ int main(int argc, char* argv[])
 | UI Creation | [Creating the Ribbon UI](./create-ribbon-ui.md) | Category, Panel, Action, Gallery, etc. |
 | Layout | [Ribbon Layout Options](./layout-of-SARibbon.md) | Loose/Compact, 2-row/3-row/SingleRow modes |
 | Theming | [Ribbon Themes](./SARibbon-theme.md) | Built-in themes and custom QSS styling |
+| Keyboard navigation | [Key Tips](./key-tips.md) | Alt badges, automatic QAT numbers, direct Alt combinations |
 | Customization | [User-Configurable Ribbon](./persistence-configuration-ribbon.md) | Runtime customization and XML persistence |
 
 ## Differences between Ribbon interface and traditional menubar+toolbar

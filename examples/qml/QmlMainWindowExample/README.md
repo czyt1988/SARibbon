@@ -13,6 +13,17 @@ cmake --build build
 
 依赖 Qt 5.12+（Qml/Quick/QuickControls2/Svg）与 SARibbonCore/SARibbonQml。
 
+## Key Tips（Alt 键盘导航）
+
+示例为全部页签、应用按钮和若干命令配置了 Key Tips：
+
+- 单独按下并松开 **Alt** 显示根层徽标：`F` 打开应用按钮（本示例为后台窗口），`H`/`I`/`D`/`O`/`L` 切换到对应页签；上下文页签另有 `C`/`N`/`K`/`Q`。
+- 在页签里按 `H` 进入 Home 命令层，按 `S`（保存）、`U`（撤销）、`R`（重做）、`W`（自动换行）触发对应 `QAction`。快速访问栏按钮自动编号为 `1`、`2`、……，显示后直接按数字即可。
+- `Esc` 回退一层或退出，`Backspace` 删除一个前缀字符，再按 `Alt` 取消。直接 `Alt+H`、`Alt+1` 等组合也可用。
+- 也可以在示例里直接查代码：页签的 `keyTip: "H"`、`applicationButtonKeyTip: "F"`，以及末尾 `Component.onCompleted` 中的 `ribbonBar.setActionKeyTip(backend.actionSave, "S")` 等调用。
+
+完整行为、禁用/隐藏规则和已知平台限制见[Key Tips 指南](../../../docs/zh/use-guide/key-tips.md)。
+
 ## 功能清单（对应 widgets 示例）
 
 | 区域 | 功能 | 对应 widgets |

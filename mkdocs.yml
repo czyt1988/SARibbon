@@ -79,6 +79,7 @@ plugins:
                 - JSON Theme Configuration: en/use-guide/json-theme-config.md
                 - Customize Your Theme: en/use-guide/design-your-theme.md
                 - QML Theme Integration: en/use-guide/qml-theme-integration.md
+                - Key Tips: en/use-guide/key-tips.md
                 - User-Configurable Ribbon: en/use-guide/persistence-configuration-ribbon.md
                 - SARibbonWidget Guide: en/use-guide/SARibbonWidget-guide.md
                 - Color Widgets: en/use-guide/color-widgets.md
@@ -132,6 +133,7 @@ plugins:
                 - JSON主题配置: zh/use-guide/json-theme-config.md
                 - 自定义Ribbon主题: zh/use-guide/design-your-theme.md
                 - QML主题集成: zh/use-guide/qml-theme-integration.md
+                - Key Tips（Alt 键盘导航）: zh/use-guide/key-tips.md
                 - Ribbon的用户配置化: zh/use-guide/persistence-configuration-ribbon.md
                 - SARibbonWidget详细指南: zh/use-guide/SARibbonWidget-guide.md
                 - Color Widgets: zh/use-guide/color-widgets.md

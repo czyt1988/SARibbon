@@ -28,6 +28,21 @@ all) and can switch the area to tabbed view. Maximizing a sub window moves Qt's
 minimize/restore/close controls into the ribbon bar corner; SARibbon paints them with vector
 glyphs (`SARibbonMdiControlsStyle`) so they stay sharp on high-DPI screens.
 
+## Key Tips (Alt keyboard navigation)
+
+The example assigns Key Tips to all ribbon tabs, the application button and a few commands:
+tap and release **Alt** alone to show the badges, then press `F` for the application button
+(backstage), `H` for Home, `S` for Save, `R` for Hide ribbon and `W` for Word wrap. Quick access
+bar buttons are numbered automatically (`1`, `2`, ...); press the number directly after the
+badges appear. `Esc` goes back one scope or leaves the mode, `Backspace` edits a prefix, and
+`Alt` cancels the mode. Direct combinations such as `Alt+H` and `Alt+S` work while the window is
+active. The search field in the quick access bar keeps focus when Key Tips are cancelled.
+
+The wiring is ordinary public API: `category->setKeyTip("H")`,
+`bar->setApplicationButtonKeyTip("F")` and `bar->setActionKeyTip(action, "S")` (see
+`MainWindow::initUI()`, `createRibbonApplicationButton()` and `createCategoryMain()`). See the
+[Key Tips guide](../../../docs/en/use-guide/key-tips.md) for the full behaviour and limits.
+
 ## Theme gallery
 
 The example can render every built-in theme into one stacked PNG, which is handy for

@@ -322,6 +322,22 @@ RibbonBar { ribbonStyle: Ribbon.RibbonStyleCompactTwoRow }
   RibbonTheme token；**注意 Repeater 代理没有 QObject 父级**，C++ 测试须经
   `childItems()` item 树查找，`findChild` 找不到。
 
+## Key Tips（Alt 键盘导航）
+
+`RibbonBar` 暴露 `keyTipsEnabled`、只读 `keyTipsActive`、`applicationButtonKeyTip` 以及
+`Q_INVOKABLE bool setActionKeyTip(QAction*, const QString&)`；`RibbonCategory` 暴露
+`keyTip`。规范化、前缀/冲突裁决与快速访问栏编号全部来自 `SARibbonCore` 的
+`SARibbonKeyTip`、`SARibbonKeyTipSession`、`SARibbonKeyTipLayout`，与 widgets 前端共用；
+QML 侧只负责采集候选与绘制徽标。
+
+- 控制器是 `RibbonBar` 的子对象，在 bar 已关联可见且尺寸非零的窗口后安装一个应用级事件过滤器。它先认领纯 Alt 的 `ShortcutOverride`（避免 `QMenuBar` 抢走焦点），再处理 `KeyPress`/`KeyRelease`，都只针对目标窗口；既有的 `RibbonShortcutMatcher` 排在其后，未匹配的 Alt 组合与 Ctrl 快捷键照常生效。
+- `RibbonKeyTipOverlay.qml` 是独立的 `Item`，父项为 `QQuickWindow::contentItem()` 的高 z 层，不是 bar 的子项；它没有 `MouseArea`、从不取得焦点，只渲染 `entries` 模型。运行期坐标经 `mapRectToScene`/`mapRectFromScene` 换算，几何和徽标内缩计算走 core。
+- 打开当前页签是同步的。切换其他页签时记录 pending category、递增 generation，等待 `RibbonBar::layoutChanged` 后再用零延时定时器兜底重试；取消、隐藏、缩放或被新作用域覆盖都会使旧 generation 失效，不能安装过期命令徽标。
+- 应用按钮只有一个 C++ 入口 `activateApplicationButton()`；QML 鼠标路径与 Key Tips 都调用它，只打开一次后台视图/菜单并只发射一次 `applicationButtonClicked`。已打开的应用菜单/后台视图、`RibbonToolButton` 菜单以及可见的 `QQuickPopup` 子对象会阻止 Alt 进入。
+- Windows 上还有一个只针对目标窗口的原生事件过滤器：该窗口进入原生菜单循环，或收到 Space/Tab/Esc/F4 的 `WM_SYSKEYDOWN` 时清除 Pending/Active；不吞系统消息，并覆盖 `Alt+Space`（有系统菜单的窗口进入原生菜单循环，普通 QML 窗口则可能在之后让 Qt 收到 Alt 松开）。
+
+用户用法、示例及首版 IME 限制见 [Key Tips 指南](../use-guide/key-tips.md)。
+
 ## 铁律
 
 QML 侧发现需要"复制"widgets 的一段算法 = core 缺口 = 停下来补 core，
