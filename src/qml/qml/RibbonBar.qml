@@ -25,6 +25,8 @@ Rectangle {
     readonly property var bands: cppHost ? cppHost.contextBands : []
     readonly property bool hasAppMenu: cppHost ? cppHost.hasApplicationMenu : false
     readonly property bool hasAppWindow: cppHost ? cppHost.hasApplicationWindow : false
+    readonly property bool keyTipBlockingPopupOpen: (appMenuLoader.item ? appMenuLoader.item.visible : false)
+                                                    || (appWindowLoader.item ? appWindowLoader.item.visible : false)
     readonly property Item appWindowItem: cppHost ? cppHost.applicationWindowItem : null
     // frameless state mirrors (published by the C++ host on agent changes)
     readonly property bool framelessActive: cppHost ? cppHost.framelessActive : false
@@ -48,6 +50,12 @@ Rectangle {
         }
         if (appMenuLoader.item && !appMenuLoader.item.visible) {
             appMenuLoader.item.open();
+        }
+    }
+    function closeAppMenu()
+    {
+        if (appMenuLoader.item) {
+            appMenuLoader.item.close();
         }
     }
     function openApplicationWindow()
@@ -230,16 +238,8 @@ Rectangle {
             anchors.fill: parent
             hoverEnabled: true
             onClicked: {
-                // widgets ApplicationWidget mode first (the example default),
-                // then the menu mode (USE_APPLICATION_NORMAL_MENU); the
-                // clicked signal always fires
-                if (root.hasAppWindow) {
-                    root.openApplicationWindow();
-                } else if (root.hasAppMenu) {
-                    root.openAppMenu();
-                }
                 if (root.cppHost) {
-                    root.cppHost.applicationButtonClicked();
+                    root.cppHost.activateApplicationButton();
                 }
             }
         }

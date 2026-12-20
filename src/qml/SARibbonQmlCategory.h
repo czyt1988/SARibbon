@@ -45,6 +45,7 @@ class SA_RIBBON_QML_EXPORT RibbonCategory : public RibbonQuickHost
 {
     Q_OBJECT
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
+    Q_PROPERTY(QString keyTip READ keyTip WRITE setKeyTip NOTIFY keyTipChanged)
     Q_PROPERTY(int scrollPosition READ scrollPosition WRITE setScrollPosition NOTIFY scrollPositionChanged)
     Q_PROPERTY(QVariantList separatorXs READ separatorXs NOTIFY separatorXsChanged)
     Q_PROPERTY(QVariantMap scrollButtonFlags READ scrollButtonFlags NOTIFY scrollButtonFlagsChanged)
@@ -59,6 +60,11 @@ public:
 
     QString title() const;
     void setTitle(const QString& t);
+
+    // Get this category's Key Tip label
+    QString keyTip() const;
+    // Set this category's Key Tip label; empty clears, invalid text is ignored
+    void setKeyTip(const QString& keyTip);
 
     int scrollPosition() const;
     void setScrollPosition(int pos);
@@ -132,6 +138,7 @@ public:
 
 Q_SIGNALS:
     void titleChanged();
+    void keyTipChanged();
     void scrollPositionChanged();
     void separatorXsChanged();
     void scrollButtonFlagsChanged();
@@ -162,6 +169,7 @@ private:
     void publishScrollState(const SARibbon::Core::SARibbonScrollFlags& flags);
 
     QString mTitle;
+    QString mKeyTip;
     int mScrollXBase = 0;
     int mTotalWidth = 0;
     int mStyleRowCount = 3;       ///< last pushed bar style rows (default LooseThreeRow)

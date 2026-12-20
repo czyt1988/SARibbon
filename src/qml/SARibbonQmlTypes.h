@@ -201,6 +201,8 @@ inline QUrl customizeDialogLeaf() { return QUrl(QStringLiteral("qrc:/SARibbon/Ri
 // Frameless system button row rendered inside the bar leaf (not a host leaf
 // either): loaded by RibbonBar.qml when the frameless agent is active
 inline QUrl windowButtonRowLeaf() { return QUrl(QStringLiteral("qrc:/SARibbon/RibbonWindowButtonRow.qml")); }
+// Pure window-level rendering leaf of Key Tips (owned by the bar's private controller)
+inline QUrl keyTipOverlayLeaf() { return QUrl(QStringLiteral("qrc:/SARibbon/RibbonKeyTipOverlay.qml")); }
 }
 
 // Uniform handshake contract: every leaf root declares `property QtObject

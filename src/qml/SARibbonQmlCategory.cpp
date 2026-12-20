@@ -5,6 +5,7 @@
 #include "SARibbonQmlTheme.h"
 #include "SARibbonQmlTypes.h"
 #include <SARibbonCore/SARibbonCoreUtil.h>
+#include <SARibbonCore/SARibbonKeyTip.h>
 #include <QPropertyAnimation>
 #include <QVariantList>
 #include <QWheelEvent>
@@ -162,6 +163,47 @@ void RibbonCategory::setTitle(const QString& t)
     mTitle = t;
     Q_EMIT titleChanged();
     polish();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Get this category's Key Tip label
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取此 category 的 Key Tip 标签
+ * \endif
+ */
+QString RibbonCategory::keyTip() const
+{
+    return mKeyTip;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set this category's Key Tip label
+ * @details Invalid text is rejected with a warning and leaves the previous
+ * label intact; empty clears it.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置此 category 的 Key Tip 标签
+ * @details 非法文本告警拒绝并保留旧值；空串清除。
+ * \endif
+ */
+void RibbonCategory::setKeyTip(const QString& keyTip)
+{
+    QString normalized;
+    if (!SARibbon::Core::SARibbonKeyTip::normalize(keyTip, &normalized)) {
+        qWarning().noquote() << "RibbonCategory::setKeyTip: invalid Key Tip" << keyTip
+                             << "- expected 1-3 ASCII letters or digits";
+        return;
+    }
+    if (mKeyTip == normalized) {
+        return;
+    }
+    mKeyTip = normalized;
+    Q_EMIT keyTipChanged();
 }
 
 int RibbonCategory::scrollPosition() const

@@ -31,6 +31,7 @@ sa_add_library(SARibbonQml
         SARibbonQmlIconProvider.cpp
         SARibbonQmlShortcutMatcher.h
         SARibbonQmlShortcutMatcher.cpp
+        SARibbonQmlKeyTipController_p.cpp
         SARibbonQmlQuickHost.h
         SARibbonQmlQuickHost.cpp
         SARibbonQmlLayoutItemHost.h

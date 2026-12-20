@@ -6,6 +6,7 @@
 #include "SARibbonQmlAccessoryBar.h"
 #include "SARibbonQmlApplicationWindow.h"
 #include "SARibbonQmlShortcutMatcher.h"
+#include "SARibbonQmlKeyTipController_p.h"
 #include "SARibbonQmlTab.h"
 #include "SARibbonQmlMetrics.h"
 #include "SARibbonQmlTheme.h"
@@ -13,6 +14,7 @@
 #include "SARibbonQmlWindowAgent.h"
 #include <SARibbonCore/SARibbonBarRegion.h>
 #include <SARibbonCore/SARibbonCoreUtil.h>
+#include <SARibbonCore/SARibbonKeyTip.h>
 #include <SARibbonCore/SARibbonThemeData.h>
 #include <QFontMetrics>
 #include <QMouseEvent>
@@ -44,10 +46,14 @@ RibbonBar::RibbonBar(QQuickItem* parent) : RibbonQuickHost(parent)
         Q_EMIT applicationMenuModelChanged();
         polish();  // the hasApplicationMenu indicator affects the title layout
     });
+    mKeyTipController = new RibbonKeyTipController(this);
 }
 
 RibbonBar::~RibbonBar()
 {
+    if (mKeyTipController) {
+        mKeyTipController->detach();
+    }
     // 子对象（应用窗口项、windowAgent、命令）在基类析构里才删除，那时本类成员已销毁；
     // 它们 destroyed 回调会写成员，所以必须在本类析构体里先把这些连接断掉
     const QList< QObject* > childObjects = findChildren< QObject* >();
@@ -68,6 +74,9 @@ void RibbonBar::componentComplete()
     // lists are already filled here
     ensureQmlLeaf();
     attachWindowAgent();
+    if (mKeyTipController) {
+        mKeyTipController->syncAttachment();
+    }
     polish();
 }
 
@@ -117,6 +126,144 @@ void RibbonBar::setApplicationLabel(const QString& label)
     mApplicationLabel = label;
     Q_EMIT applicationLabelChanged();
     polish();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Check whether Key Tips are enabled for this bar
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 检查此 bar 是否启用 Key Tips
+ * \endif
+ */
+bool RibbonBar::isKeyTipsEnabled() const
+{
+    return mKeyTipsEnabled;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Enable or disable Key Tips for this bar
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 启用或禁用此 bar 的 Key Tips
+ * \endif
+ */
+void RibbonBar::setKeyTipsEnabled(bool on)
+{
+    if (mKeyTipsEnabled == on) {
+        return;
+    }
+    mKeyTipsEnabled = on;
+    if (mKeyTipController) {
+        mKeyTipController->onEnabledChanged();
+    }
+    Q_EMIT keyTipsEnabledChanged();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Check whether Key Tips are currently displayed
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 检查当前是否正在显示 Key Tips
+ * \endif
+ */
+bool RibbonBar::isKeyTipsActive() const
+{
+    return mKeyTipsActive;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set the Key Tip label of an action in this bar's own placement table
+ * @details The normalized text lives on the bar, never on QAction. Empty
+ * clears the mapping; invalid input returns false and keeps the old value.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 在此 bar 自己的放置表中设置 action 的 Key Tip 标签
+ * @details 规范化文本存储在 bar 上，绝不写入 QAction。空串清除映射；
+ * 非法输入返回 false 并保留旧值。
+ * \endif
+ */
+bool RibbonBar::setActionKeyTip(QAction* action, const QString& keyTip)
+{
+    if (!action) {
+        qWarning() << "RibbonBar::setActionKeyTip: action is null";
+        return false;
+    }
+    QString normalized;
+    if (!SARibbon::Core::SARibbonKeyTip::normalize(keyTip, &normalized)) {
+        qWarning().noquote() << "RibbonBar::setActionKeyTip: invalid Key Tip" << keyTip
+                             << "- expected 1-3 ASCII letters or digits";
+        return false;
+    }
+    if (normalized.isEmpty()) {
+        mActionKeyTips.remove(action);
+        return true;
+    }
+    if (mActionKeyTips.value(action) == normalized) {
+        return true;
+    }
+    mActionKeyTips.insert(action, normalized);
+    connect(action, &QObject::destroyed, this, [ this, action ]() { mActionKeyTips.remove(action); });
+    return true;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Get the application button's placement Key Tip
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 获取应用按钮的放置 Key Tip
+ * \endif
+ */
+QString RibbonBar::applicationButtonKeyTip() const
+{
+    return mApplicationButtonKeyTip;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Set the application button's placement Key Tip
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置应用按钮的放置 Key Tip
+ * \endif
+ */
+void RibbonBar::setApplicationButtonKeyTip(const QString& keyTip)
+{
+    QString normalized;
+    if (!SARibbon::Core::SARibbonKeyTip::normalize(keyTip, &normalized)) {
+        qWarning().noquote() << "RibbonBar::setApplicationButtonKeyTip: invalid Key Tip" << keyTip
+                             << "- expected 1-3 ASCII letters or digits";
+        return;
+    }
+    if (mApplicationButtonKeyTip == normalized) {
+        return;
+    }
+    mApplicationButtonKeyTip = normalized;
+    Q_EMIT applicationButtonKeyTipChanged();
+}
+
+QString RibbonBar::keyTipForAction(QAction* action) const
+{
+    return mActionKeyTips.value(action);
+}
+
+void RibbonBar::setKeyTipsActiveInternal(bool active)
+{
+    if (mKeyTipsActive == active) {
+        return;
+    }
+    mKeyTipsActive = active;
+    Q_EMIT keyTipsActiveChanged();
 }
 
 RibbonEnums::RibbonStyle RibbonBar::ribbonStyle() const
@@ -178,6 +325,9 @@ void RibbonBar::setMinimumMode(bool on)
         return;
     }
     mMinimumMode = on;
+    if (on && mKeyTipController) {
+        mKeyTipController->dismiss();
+    }
     // leaving minimum mode shows the category row in place: the preview has
     // nothing left to preview (widgets drops the popup the same way, the
     // stacked container returns to inline mode)
@@ -1103,6 +1253,35 @@ void RibbonBar::requestApplicationWindowClose()
     if (mApplicationWindow) {
         mApplicationWindow->setPopupVisible(false);
     }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Open the application window/menu if configured, then emit applicationButtonClicked once
+ * \details Shared by the leaf's mouse path and Key Tip activation, so both
+ * routes open the same presentation exactly once.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 若已配置则打开应用窗口/应用菜单，然后仅发射一次 applicationButtonClicked
+ * @details 叶子鼠标路径与 Key Tip 激活共用此入口，两条路径都只打开一次同一呈现。
+ * \endif
+ */
+void RibbonBar::activateApplicationButton()
+{
+    QQuickItem* leaf = qmlLeaf();
+    bool invoked = false;
+    if (leaf) {
+        if (mApplicationWindow) {
+            invoked = QMetaObject::invokeMethod(leaf, "openApplicationWindow");
+        } else if (!mAppMenuActions.isEmpty()) {
+            invoked = QMetaObject::invokeMethod(leaf, "openAppMenu");
+        }
+    }
+    if (!invoked && mApplicationWindow) {
+        mApplicationWindow->setPopupVisible(true);
+    }
+    Q_EMIT applicationButtonClicked();
 }
 
 

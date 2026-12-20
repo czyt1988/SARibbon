@@ -38,6 +38,7 @@ class RibbonMenuModel;
 class RibbonApplicationWindow;
 class RibbonWindowAgent;
 class RibbonShortcutMatcher;
+class RibbonKeyTipController;
 
 /**
  * \if ENGLISH
@@ -67,6 +68,9 @@ class SA_RIBBON_QML_EXPORT RibbonBar : public RibbonQuickHost
     Q_OBJECT
     Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY currentIndexChanged)
     Q_PROPERTY(QString applicationLabel READ applicationLabel WRITE setApplicationLabel NOTIFY applicationLabelChanged)
+    Q_PROPERTY(bool keyTipsEnabled READ isKeyTipsEnabled WRITE setKeyTipsEnabled NOTIFY keyTipsEnabledChanged)
+    Q_PROPERTY(bool keyTipsActive READ isKeyTipsActive NOTIFY keyTipsActiveChanged)
+    Q_PROPERTY(QString applicationButtonKeyTip READ applicationButtonKeyTip WRITE setApplicationButtonKeyTip NOTIFY applicationButtonKeyTipChanged)
     Q_PROPERTY(RibbonEnums::RibbonStyle ribbonStyle READ ribbonStyle WRITE setRibbonStyle NOTIFY ribbonStyleChanged)
     Q_PROPERTY(RibbonEnums::Alignment tabAlignment READ tabAlignment WRITE setTabAlignment NOTIFY tabAlignmentChanged)
     Q_PROPERTY(bool minimumMode READ isMinimumMode WRITE setMinimumMode NOTIFY minimumModeChanged)
@@ -99,6 +103,19 @@ public:
 
     QString applicationLabel() const;
     void setApplicationLabel(const QString& label);
+
+    // Check whether Key Tips are enabled (default true)
+    bool isKeyTipsEnabled() const;
+    // Enable or disable Key Tips for this bar
+    void setKeyTipsEnabled(bool on);
+    // Check whether Key Tips are currently active
+    bool isKeyTipsActive() const;
+    // Set the Key Tip for an action in this bar; empty clears and invalid returns false
+    Q_INVOKABLE bool setActionKeyTip(QAction* action, const QString& keyTip);
+    // Get the application button's Key Tip
+    QString applicationButtonKeyTip() const;
+    // Set the application button's Key Tip; empty clears and invalid text is ignored
+    void setApplicationButtonKeyTip(const QString& keyTip);
 
     // Six styles (Loose/Compact x 3/2/1 rows) mirroring the widgets
     // SARibbonBar::RibbonStyleFlag values; propagation follows widgets
@@ -297,10 +314,15 @@ public:
     QQuickItem* applicationWindowItem() const;
     bool hasApplicationWindow() const;
     Q_INVOKABLE void requestApplicationWindowClose();
+    // Open the application window/menu (if present) and emit applicationButtonClicked once
+    Q_INVOKABLE void activateApplicationButton();
 
 Q_SIGNALS:
     void currentIndexChanged();
     void applicationLabelChanged();
+    void keyTipsEnabledChanged();
+    void keyTipsActiveChanged();
+    void applicationButtonKeyTipChanged();
     void ribbonStyleChanged();
     void tabAlignmentChanged();
     void minimumModeChanged();
@@ -339,6 +361,9 @@ protected:
     void itemChange(ItemChange change, const ItemChangeData& data) override;
 
 private:
+    friend class RibbonKeyTipController;
+    QString keyTipForAction(QAction* action) const;
+    void setKeyTipsActiveInternal(bool active);
     void relayout();
     void syncTabCount();
     RibbonTab* createAutoTab(int index);
@@ -404,6 +429,11 @@ private:
     RibbonApplicationWindow* mApplicationWindow = nullptr;  ///< declared app window (single)
     RibbonWindowAgent* mWindowAgent = nullptr;  ///< declared frameless agent (single)
     RibbonShortcutMatcher* mShortcutMatcher = nullptr;  ///< plan-05 S5: QAction shortcut real triggering
+    RibbonKeyTipController* mKeyTipController = nullptr;  ///< Key Tips application filter + overlay owner
+    QHash< QAction*, QString > mActionKeyTips;            ///< per-bar action placement tips (never on QAction)
+    QString mApplicationButtonKeyTip;                    ///< application button placement tip
+    bool mKeyTipsEnabled = true;                         ///< Key Tips feature switch
+    bool mKeyTipsActive = false;                         ///< whether Key Tips are currently displayed
     QString mWindowTitle;  ///< mirrored window title for the leaf
     RibbonMenuModel* mAppMenuModel = nullptr;  ///< plan-06 S3: QAction application menu derivation
     QVector< QAction* > mAppMenuActions;

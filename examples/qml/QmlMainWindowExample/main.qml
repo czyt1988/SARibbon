@@ -42,6 +42,7 @@ ApplicationWindow {
         }
 
         applicationLabel: "File"
+        applicationButtonKeyTip: "F"
         onApplicationButtonClicked: log(qsTr("application button clicked"))
         // ApplicationWidget mode (widgets example default): an office-backstage
         // window over the main window after the File button; the menu entries
@@ -224,6 +225,7 @@ ApplicationWindow {
         // ---- Home ----
         RibbonCategory {
             title: "Home"
+            keyTip: "H"
 
             // Mirrors the widgets "ribbon style" panel: six exclusive style
             // radios (RibbonStyle* flag values), a theme combobox and the
@@ -930,6 +932,7 @@ ApplicationWindow {
         // ---- Insert ----
         RibbonCategory {
             title: "Insert"
+            keyTip: "I"
 
             RibbonPanel {
                 panelTitle: "File"
@@ -961,6 +964,7 @@ ApplicationWindow {
         // ---- Design ----
         RibbonCategory {
             title: "Design"
+            keyTip: "D"
 
             RibbonPanel {
                 panelTitle: "Save"
@@ -1006,6 +1010,7 @@ ApplicationWindow {
         // ---- Other ----
         RibbonCategory {
             title: "Other"
+            keyTip: "O"
 
             // Mirrors the widgets "panel one" gallery: two groups (Files +
             // Apps), stretchFactor lets the gallery absorb the panel's extra
@@ -1241,6 +1246,7 @@ ApplicationWindow {
         // ---- Delete (dynamic panel add/remove, widgets Delete category parity) ----
         RibbonCategory {
             title: "Delete"
+            keyTip: "L"
 
             // dynamic panels ride a ListModel + Repeater: insertions and
             // removals flow through the bar/category registration chain
@@ -1323,6 +1329,7 @@ ApplicationWindow {
 
             RibbonCategory {
                 title: "context Page1"
+                keyTip: "C"
 
                 RibbonPanel {
                     panelTitle: "show and hide test"
@@ -1370,6 +1377,7 @@ ApplicationWindow {
 
             RibbonCategory {
                 title: "context Page2"
+                keyTip: "N"
 
                 RibbonPanel {
                     panelTitle: "popup zoo"
@@ -1408,6 +1416,7 @@ ApplicationWindow {
 
             RibbonCategory {
                 title: "context2 Page1"
+                keyTip: "K"
 
                 RibbonPanel {
                     panelTitle: "page one"
@@ -1423,6 +1432,7 @@ ApplicationWindow {
 
             RibbonCategory {
                 title: "context2 Page2"
+                keyTip: "Q"
 
                 RibbonPanel {
                     panelTitle: "page two"
@@ -1708,5 +1718,12 @@ ApplicationWindow {
                 onClicked: RibbonTheme.currentTheme = Ribbon.RibbonThemeTonalDark
             }
         }
+    }
+
+    Component.onCompleted: {
+        ribbonBar.setActionKeyTip(backend.actionSave, "S")
+        ribbonBar.setActionKeyTip(backend.actionUndo, "U")
+        ribbonBar.setActionKeyTip(backend.actionRedo, "R")
+        ribbonBar.setActionKeyTip(backend.actionAutoWrap, "W")
     }
 }

@@ -100,6 +100,33 @@ if(TARGET SARibbonQml)
     add_test(NAME qml_ToolButton COMMAND qml_ToolButton)
     set_tests_properties(qml_ToolButton PROPERTIES LABELS qml TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic")
+
+    add_executable(qml_KeyTip tst_keytip_qml.cpp)
+    target_link_libraries(qml_KeyTip PRIVATE
+        SARibbonQml
+        SARibbonCore
+        Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Gui
+        Qt${QT_VERSION_MAJOR}::Qml
+        Qt${QT_VERSION_MAJOR}::Quick
+    )
+    if(QT_VERSION_MAJOR EQUAL 5)
+        target_link_libraries(qml_KeyTip PRIVATE Qt5::Widgets)
+    endif()
+    set_target_properties(qml_KeyTip PROPERTIES AUTOMOC ON)
+    if(NOT SARIBBON_BUILD_STATIC_LIBS)
+        set_target_properties(qml_KeyTip PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+        )
+    else()
+        set_target_properties(qml_KeyTip PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests
+        )
+    endif()
+    add_test(NAME qml_KeyTip COMMAND qml_KeyTip)
+    set_tests_properties(qml_KeyTip PROPERTIES LABELS qml TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic")
 endif()
 
 # QML ↔ widgets 布局一致性测试：需要同时链接两个前端（core 布局算法的唯一消费者），
