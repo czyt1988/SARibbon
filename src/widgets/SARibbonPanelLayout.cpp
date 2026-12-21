@@ -887,6 +887,25 @@ void SARibbonPanelLayout::updateGeomArray(const QRect& setrect)
         items.append(i);
     }
 
+    // 大按钮的宽度上限取自 panel->largeButtonHeight()，而它在布局结果回写前读的是本对象
+    // 上一轮的 mLargeHeight。隐藏标签页里的面板只按默认小高度排过一次，首次切换到该页
+    // （或面板高度变化）时，必须先发布本轮将采用的大按钮高度，再让引擎询问按钮 sizeHint：
+    // 否则按钮仍按旧小高度把文字宽度夹成最小宽度，并被永久写进本轮列几何，切到该页后
+    // 按钮仍只有最窄宽度，标题只能显示两三个字加省略号。
+    const int pendingLayoutHeight = (setrect.height() > 0) ? setrect.height() : qMax(input.fallbackHeight, 0);
+    int pendingTitleH             = (input.titleHeight >= 0) ? input.titleHeight : 0;
+    int pendingTitleSpace         = (input.titleHeight >= 0) ? input.titleSpace : 0;
+    if (!input.showPanelTitle) {
+        pendingTitleH     = 0;
+        pendingTitleSpace = 0;
+    }
+    mLargeHeight = qMax(pendingLayoutHeight - input.contentsMargins.bottom() - input.contentsMargins.top() - pendingTitleH
+                            - pendingTitleSpace,
+                        2);
+    if ((setrect.width() > 0) && (setrect.height() > 0)) {
+        mHasLayoutGeometry = true;
+    }
+
     SARibbon::Core::SARibbonPanelLayoutEngine::Result r = mPanelLayoutEngine.layout(items, setrect, input);
 
     // 回写 2.x 的全量输出（外部刷新路径 SARibbonPanel::updateItemGeometry 依赖这些副作用）

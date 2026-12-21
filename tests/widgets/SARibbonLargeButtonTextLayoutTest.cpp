@@ -108,6 +108,8 @@ private Q_SLOTS:
     void testMenuIndicatorWidensCompactButton();
     /// 换行的大按钮同样要为并排在文字右侧的指示器加宽，而不是挤占两行文字
     void testMenuIndicatorWidensWrappedButton();
+    /// 动作文本在隐藏标签页里后设（retranslateUi 场景）时，切到该页后按钮必须按新文字重排宽度
+    void testHiddenTabPicksUpWiderButtonsAfterTextSet();
 };
 
 void SARibbonLargeButtonTextLayoutTest::testHiddenPanelTitleDoesNotShrinkHeightBudget()
@@ -284,6 +286,96 @@ void SARibbonLargeButtonTextLayoutTest::testMenuIndicatorWidensWrappedButton()
                  qPrintable(QStringLiteral("wrapped indicator left=%1 overlaps text right=%2")
                                 .arg(b->indicatorRect().left())
                                 .arg(b->textRect().right())));
+    }
+}
+
+void SARibbonLargeButtonTextLayoutTest::testHiddenTabPicksUpWiderButtonsAfterTextSet()
+{
+    // 复现真实应用（DAWorkbench 的「数据」标签页）：动作在创建按钮时文本为空
+    // （文字由之后的 retranslateUi 写入），隐藏标签页的面板先以小高度排过一次；
+    // 文本写入后首次切到该标签页，按钮必须按真实大按钮高度重新计算宽度，
+    // 不能停留在空文本时的最小宽度（修复前按钮 48px 宽而 sizeHint 已是 58px，
+    // 4 个汉字的标题只显示成“添加…”）。
+    SARibbonBar bar;
+    bar.setRibbonStyle(SARibbonBar::RibbonStyleCompactTwoRow);
+    bar.setPanelCompressionEnabled(false);
+    bar.resize(1400, 180);
+
+    SARibbonCategory* first      = bar.addCategoryPage(QStringLiteral("start"));
+    SARibbonPanel* firstPanel    = first->addPanel(QStringLiteral("p"));
+    QAction* firstAct            = new QAction(testIcon(), QString(), firstPanel);
+    firstPanel->addLargeAction(firstAct);
+
+    SARibbonCategory* data  = new SARibbonCategory();
+    SARibbonPanel* operate  = new SARibbonPanel(data);
+    const QStringList labels = { QStringLiteral("添加数据"), QStringLiteral("移除数据"), QStringLiteral("重命名\n数据"),
+                                 QStringLiteral("导出\n单个数据"), QStringLiteral("导出\n多个数据"),
+                                 QStringLiteral("导出Excel") };
+    QList< QAction* > acts;
+    for (const QString& label : labels) {
+        QAction* act = new QAction(testIcon(), QString(), operate);
+        acts.append(act);
+        operate->addLargeAction(act);
+    }
+    data->addPanel(operate);
+    SARibbonPanel* exportPanel = new SARibbonPanel(data);
+    QAction* exportAct         = new QAction(testIcon(), QString(), exportPanel);
+    exportAct->setMenu(new QMenu(exportPanel));
+    exportPanel->addLargeAction(exportAct, QToolButton::MenuButtonPopup);
+    data->addPanel(exportPanel);
+    bar.addCategoryPage(data);
+
+    bar.show();
+    QApplication::processEvents();
+    // 窗口已显示、数据标签页从未激活时写入文本
+    firstAct->setText(QStringLiteral("添加数据"));
+    for (int i = 0; i < labels.size(); ++i) {
+        acts[ i ]->setText(labels[ i ]);
+    }
+    exportAct->setText(QStringLiteral("导出数据"));
+    QApplication::processEvents();
+
+    bar.setCurrentIndex(1);
+    QApplication::processEvents();
+
+    const QList< SARibbonToolButton* > buttons = largeButtonsOf(operate);
+    QCOMPARE(buttons.size(), labels.size());
+    for (int i = 0; i < buttons.size(); ++i) {
+        SARibbonToolButton* btn = buttons.at(i);
+        QVERIFY2(btn->width() == btn->sizeHint().width(),
+                 qPrintable(QStringLiteral("hidden-tab button \"%1\" kept stale laid-out width %2 (sizeHint now %3)")
+                                .arg(btn->text())
+                                .arg(btn->width())
+                                .arg(btn->sizeHint().width())));
+        QVERIFY2(btn->height() == btn->sizeHint().height(),
+                 qPrintable(QStringLiteral("hidden-tab button \"%1\" height %2 != sizeHint height %3")
+                                .arg(btn->text())
+                                .arg(btn->height())
+                                .arg(btn->sizeHint().height())));
+    }
+    const QList< SARibbonToolButton* > menuButtons = largeButtonsOf(exportPanel);
+    QCOMPARE(menuButtons.size(), 1);
+    SARibbonToolButton* exportBtn = menuButtons.first();
+    QVERIFY2(exportBtn->width() == exportBtn->sizeHint().width(),
+             qPrintable(QStringLiteral("menu button kept stale width %1 (sizeHint %2)")
+                            .arg(exportBtn->width())
+                            .arg(exportBtn->sizeHint().width())));
+    QVERIFY2(exportBtn->indicatorRect().isValid() && exportBtn->indicatorRect().width() > 0,
+             "menu button lost its indicator");
+
+    // 若字体含该汉字字形：4 字标题必须完整显示（修复前为“添加…”两个汉字加省略号）
+    const QFontMetrics fm(buttons.first()->fontMetrics());
+    if (fm.horizontalAdvance(QStringLiteral("数")) > 0) {
+        for (SARibbonToolButton* btn : buttons) {
+            QString plain = btn->text();
+            plain.remove(QLatin1Char('\n'));
+            const QString shown = fm.elidedText(plain, Qt::ElideRight, btn->textRect().width());
+            QVERIFY2(shown == plain,
+                     qPrintable(QStringLiteral("button text \"%1\" still elided to \"%2\" (text width=%3)")
+                                    .arg(plain)
+                                    .arg(shown)
+                                    .arg(btn->textRect().width())));
+        }
     }
 }
 
