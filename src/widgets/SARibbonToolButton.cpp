@@ -273,6 +273,7 @@ public:
     mutable QSize mCachedIconSize;                          ///< 缓存的图标尺寸
     mutable QIcon::Mode mCachedIconMode { QIcon::Normal };  ///< 缓存的图标模式
     mutable QIcon::State mCachedIconState { QIcon::Off };   ///< 缓存的图标状态
+    mutable qreal mCachedIconDpr { 0.0 };                   ///< 缓存对应的devicePixelRatio
     mutable bool mIconCacheValid { false };                 ///< 图标缓存是否有效
 
     void invalidateIconCache()
@@ -595,16 +596,19 @@ QPixmap SARibbonToolButton::PrivateData::createIconPixmap(const QStyleOptionTool
         mode = QIcon::Normal;
     }
 
-    // 检查缓存是否有效
-    if (mIconCacheValid && mCachedIconSize == iconsize && mCachedIconMode == mode && mCachedIconState == state) {
+    const qreal dpr = SA::widgetDevicePixelRatio(q_ptr);
+    // 检查缓存是否有效（dpr 也是渲染结果的一部分，跨屏后不能复用旧物理像素的位图）
+    if (mIconCacheValid && mCachedIconSize == iconsize && mCachedIconMode == mode && mCachedIconState == state
+        && qFuzzyCompare(mCachedIconDpr + 1.0, dpr + 1.0)) {
         return mCachedIconPixmap;
     }
 
     // 生成新的pixmap并缓存
-    mCachedIconPixmap = SA::iconToPixmap(opt.icon, iconsize, SA::widgetDevicePixelRatio(q_ptr), mode, state);
+    mCachedIconPixmap = SA::iconToPixmap(opt.icon, iconsize, dpr, mode, state);
     mCachedIconSize   = iconsize;
     mCachedIconMode   = mode;
     mCachedIconState  = state;
+    mCachedIconDpr    = dpr;
     mIconCacheValid   = true;
 
     return mCachedIconPixmap;
@@ -1182,6 +1186,7 @@ void SARibbonToolButton::changeEvent(QEvent* e)
         case QEvent::DevicePixelRatioChange:
 #endif
         {
+            d_ptr->invalidateIconCache();
             invalidateSizeHint();
             break;
         }
