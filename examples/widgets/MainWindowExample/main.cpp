@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "keytipaudit.h"
 #include "themegallery.h"
 #include <QApplication>
 #include <QCommandLineOption>
@@ -74,8 +75,13 @@ int main(int argc, char* argv[])
         QStringLiteral("px"),
         QStringLiteral("1600")
     );
+    QCommandLineOption auditKeyTipsOption(
+        QStringList{ QStringLiteral("audit-keytips") },
+        QStringLiteral("Print the Key Tip coverage report for every ribbon page and exit (non-zero on failure).")
+    );
     parser.addOption(captureOption);
     parser.addOption(captureWidthOption);
+    parser.addOption(auditKeyTipsOption);
     parser.process(a);
 
     if (parser.isSet(captureOption)) {
@@ -83,6 +89,13 @@ int main(int argc, char* argv[])
         const int width      = parser.value(captureWidthOption).toInt();
         const bool ok        = ThemeGallery::captureAll(output, width);
         fprintf(stdout, "theme gallery: %s\n", ok ? qPrintable(output) : "failed");
+        fflush(stdout);
+        return ok ? 0 : 1;
+    }
+
+    if (parser.isSet(auditKeyTipsOption)) {
+        MainWindow w;
+        const bool ok = KeyTipAudit::run(&w, stdout);
         fflush(stdout);
         return ok ? 0 : 1;
     }

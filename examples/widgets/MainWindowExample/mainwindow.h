@@ -21,6 +21,8 @@ class QCloseEvent;
 class QLineEdit;
 class QMdiArea;
 class QMdiSubWindow;
+class QAction;
+class QMenu;
 
 namespace Ui
 {
@@ -83,6 +85,9 @@ public:
 
     // Destructor that cleans up resources
     ~MainWindow();
+
+    // Returns the Key Tip assigned by this example to one command action
+    QString keyTipForAction(const QAction* action) const;
 
 private:
     // Creates the application button (top-left corner button) with dropdown menu
@@ -149,6 +154,30 @@ private:
 
     // Tints action icons for dark themes (and restores them for light themes)
     void applyThemeIconTint(SARibbonTheme theme);
+
+    // Installs the central Key Tip map, action logging and menu logging
+    void configureKeyTips();
+
+    // Applies the assignment table to the command buttons of one ribbon page
+    void configurePageKeyTips(SARibbonCategory* category);
+
+    // Assigns Key Tips to the root-scope commands (accessory and window caption buttons)
+    void configureRootKeyTips();
+
+    // Assigns one Key Tip through the bar and records the accepted mapping
+    void assignKeyTip(QAction* action, const QString& keyTip);
+
+    // Connects one action's triggered signal to the unified example log once
+    void observeAction(QAction* action);
+
+    // Connects every action and popup menu currently owned by the window to the example log
+    void observeAllActionsAndMenus();
+
+    // Appends one triggered-action line to the log view
+    void logActionTriggered(QAction* action, bool checked, const QString& source);
+
+    // Appends one opened-menu line to the log view
+    void logMenuOpened(QMenu* menu);
 
 private Q_SLOTS:
     // Test the checkable function in menu button popup mode
@@ -443,6 +472,8 @@ private:
     QAction* mActionStyleCompactSingleRow { nullptr };     ///< Action for setting style to Compact Single Row
     QHash<QWidget*, QIcon> mOriginalButtonIcons;           ///< Original (pre-tint) view icons, keyed by button
     QHash<QAction*, QIcon> mOriginalActionIcons;           ///< Original (pre-tint) command icons, keyed by action
+    QHash<QAction*, QString> mAssignedKeyTips;             ///< Key Tips accepted by the bar, keyed by command action
+    int mInsertedPanelSequence { 0 };                      ///< Sequence for dynamically inserted Delete-page panels
     Ui::MainWindow* ui;                                   ///< UI form pointer (Qt Designer generated)
 };
 

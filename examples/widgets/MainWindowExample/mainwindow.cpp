@@ -148,6 +148,182 @@ bool isHeaderRowButton(const QWidget* button)
     return name == QLatin1String("objSARibbonQuickAccessBar") || name == QLatin1String("objSARibbonAccessoryBar")
            || name == QLatin1String("SASystemButtonGroup");
 }
+
+// Dynamic properties that make the logging hooks and accepted Key Tip mappings idempotent.
+const char* const kObservedActionProperty = "saribbonExampleObserved";
+const char* const kObservedMenuProperty   = "saribbonExampleMenuObserved";
+
+// One page command assignment: page objectName -> QAction objectName -> Key Tip.
+struct KeyTipAssignment
+{
+    const char* category;
+    const char* action;
+    const char* keyTip;
+};
+
+// The single source of truth for the page-scope Key Tips. Labels of one page never repeat,
+// are never prefixes of each other and are 1-3 ASCII letters/digits (see the Key Tips guide).
+// Root labels are separate: see configureRootKeyTips() and the category setKeyTip() calls.
+const KeyTipAssignment kKeyTipAssignments[] = {
+    // Main (H): the original S / W survive; the rest mixes single letters with two-letter pairs.
+    // ribbon style
+    { "categoryMain", "Save", "S" },
+    { "categoryMain", "actHideRibbon", "HR" },
+    { "categoryMain", "show hide button", "HB" },
+    { "categoryMain", "word wrap", "W" },
+    { "categoryMain", "show hide title icon", "TI" },
+    { "categoryMain", "actionAppBtnExpand", "AE" },
+    { "categoryMain", "Switch to RTL", "RT" },
+    // sa ribbon toolbutton style
+    { "categoryMain", "test 1", "T1" },
+    { "categoryMain", "test 2", "T2" },
+    { "categoryMain", "actionDelayedPopup", "DP" },
+    { "categoryMain", "Menu Button Popup", "MP" },
+    { "categoryMain", "Instant Popup", "IP" },
+    { "categoryMain", "Delayed Popup checkable", "DC" },
+    { "categoryMain", "Menu Button Popup checkable", "MC" },
+    { "categoryMain", "disable action", "DA" },
+    // panel 2
+    { "categoryMain", "actionShowContext", "C" },
+    { "categoryMain", "actionDeleteContext", "X" },
+    { "categoryMain", "actionWordWrapDemo", "DW" },
+    { "categoryMain", "actionWordWrapWithMenu", "MW" },
+    { "categoryMain", "ToolButtonIconOnly", "OI" },
+    { "categoryMain", "ToolButtonTextOnly", "OT" },
+
+    // Other (O): all two-letter labels, apart from a single U for "use qss".
+    // panel one (SARibbonButtonRow)
+    { "categoryOther", "Decrease Margin", "DM" },
+    { "categoryOther", "Decrease Indent", "DI" },
+    { "categoryOther", "Wrap Image Left", "WL" },
+    { "categoryOther", "Wrap Image Right", "WR" },
+    { "categoryOther", "Align Right", "AR" },
+    { "categoryOther", "Align Left", "AL" },
+    { "categoryOther", "Align Center", "AC" },
+    // panel two
+    { "categoryOther", "remove application button", "RB" },
+    { "categoryOther", "long-text", "LT" },
+    // style
+    { "categoryOther", "use qss", "U" },
+    { "categoryOther", "load customize from xml file", "LX" },
+    { "categoryOther", "window frame border", "FB" },
+    { "categoryOther", "window frame shadow", "FS" },
+    { "categoryOther", "window normal button", "NB" },
+    // UTF-8 panel
+    { "categoryOther", "actionChangeText", "CT" },
+    // Context Category panel
+    { "categoryOther", "Context Category 1", "C1" },
+    { "categoryOther", "Context Category 2", "C2" },
+
+    // Delete (D): static labels use A and R only. Inserted panels take two-letter labels
+    // starting with I..Z (see insertedPanelKeyTip()), so the two sets never collide.
+    { "categoryDelete", "actionRemovePanel", "RP" },
+    { "categoryDelete", "actionRemoveCategory", "RC" },
+    { "categoryDelete", "actionInsertPanelAt0", "A0" },
+    { "categoryDelete", "actionInsertPanelAtEnd", "AE" },
+    { "categoryDelete", "actionInsertPanelAtNegativeOne", "AN" },
+
+    // Size (Z): B / I stay single; every other command is a two-letter pair.
+    { "categorySize", "actLargerFontSize", "LG" },
+    { "categorySize", "actSmallFontSize", "SM" },
+    // groupFontTools (SARibbonButtonRow)
+    { "categorySize", "Bold", "B" },
+    { "categorySize", "Italic", "I" },
+    { "categorySize", "left alignment", "AL" },
+    { "categorySize", "center alignment", "AC" },
+    { "categorySize", "right alignment", "AR" },
+    { "categorySize", "line up on both sides", "AJ" },
+    { "categorySize", "actLargeFontText", "FT" },
+
+    // MDI (M)
+    { "categoryMdi", "actionMdiNewWindow", "NW" },
+    { "categoryMdi", "actionMdiCloseAll", "CA" },
+    { "categoryMdi", "actionMdiCascade", "CS" },
+    { "categoryMdi", "actionMdiTile", "TL" },
+
+    // Compress (P): every command is a two-letter pair derived from its panel.
+    { "categoryCompress", "panelCompressClipboardActionA", "CA" },
+    { "categoryCompress", "panelCompressClipboardActionB", "CB" },
+    { "categoryCompress", "actionTogglePanelCompression", "PC" },
+    { "categoryCompress", "panelCompressFontActionA", "FA" },
+    { "categoryCompress", "panelCompressFontActionB", "FB" },
+    { "categoryCompress", "panelCompressParagraphActionA", "PA" },
+    { "categoryCompress", "panelCompressParagraphActionB", "PB" },
+    { "categoryCompress", "panelCompressEditingActionA", "EA" },
+    { "categoryCompress", "panelCompressEditingActionB", "EB" },
+    { "categoryCompress", "panelCompressViewActionA", "VA" },
+    { "categoryCompress", "panelCompressViewActionB", "VB" },
+
+    // Context category 1, Page 1 (L) - "set text" is shared by two buttons, so it owns one label.
+    { "context1Page1", "hide action", "HA" },
+    { "context1Page1", "Disable", "D" },
+    { "context1Page1", "unlock", "U" },
+    { "context1Page1", "1", "S1" },
+    { "context1Page1", "set text", "ST" },
+    { "context1Page1", "show beside panel", "SP" },
+    { "context1Page1", "hide action 2", "H2" },
+    { "context1Page1", "hide action 4", "H4" },
+    { "context1Page1", "action2", "A2" },
+    { "context1Page1", "action3", "A3" },
+    { "context1Page1", "action4", "A4" },
+
+    // Context category 1, Page 2 (T): layout showcase, L1..L5 / M1..M7 / S1..S8.
+    { "context1Page2", "delete this category", "DC" },
+    { "context1Page2", "@Large1", "L1" },
+    { "context1Page2", "@Large2", "L2" },
+    { "context1Page2", "@Large3", "L3" },
+    { "context1Page2", "@Large4", "L4" },
+    { "context1Page2", "@Large5", "L5" },
+    { "context1Page2", "@Medium1", "M1" },
+    { "context1Page2", "@Medium2", "M2" },
+    { "context1Page2", "@Medium3", "M3" },
+    { "context1Page2", "@Medium4", "M4" },
+    { "context1Page2", "@Medium5", "M5" },
+    { "context1Page2", "@Medium6", "M6" },
+    { "context1Page2", "@Medium7", "M7" },
+    { "context1Page2", "@Small1", "S1" },
+    { "context1Page2", "@Small2", "S2" },
+    { "context1Page2", "@Small3", "S3" },
+    { "context1Page2", "@Small4", "S4" },
+    { "context1Page2", "@Small5", "S5" },
+    { "context1Page2", "@Small6", "S6" },
+    { "context1Page2", "@Small7", "S7" },
+    { "context1Page2", "@Small8", "S8" },
+
+    // Context category 2 (K / Q): the pages used to be empty placeholders; each now
+    // carries one ordinary demo command so every visible tab has a second-level response.
+    { "context2Page1", "actionContext2Page1Command", "C1" },
+    { "context2Page2", "actionContext2Page2Command", "C2" },
+};
+
+// Two-letter label for the n-th panel inserted from the Delete page.
+// Sequence 1..9 -> I1..I9, 10..35 -> IA..IZ, 36 -> I0, 37 -> J1, ...
+// The first letter set skips A and R (used by the static Delete labels) and gives room
+// for 17 * 36 = 612 inserted panels before the label space is exhausted.
+QString insertedPanelKeyTip(int sequence)
+{
+    static const char kFirstLetters[]  = "IJKLMNOPQSTUVWXYZ";
+    static const char kSecondDigits[] = "123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0";
+    if (sequence <= 0) {
+        return QString();
+    }
+    const int index = sequence - 1;
+    const int first = index / 36;
+    if (first >= static_cast< int >(sizeof(kFirstLetters) - 1)) {
+        return QString();
+    }
+    QString tip;
+    tip.append(QLatin1Char(kFirstLetters[first]));
+    tip.append(QLatin1Char(kSecondDigits[index % 36]));
+    return tip;
+}
+
+QString oneLineText(QString text)
+{
+    text.replace(QLatin1Char('\n'), QLatin1Char(' '));
+    text.replace(QLatin1Char('\r'), QLatin1Char(' '));
+    return text.simplified();
+}
 }  // namespace
 
 /**
@@ -231,7 +407,16 @@ void MainWindow::initUI()
     createWorkspace();
 
     connect(ribbonBar, &SARibbonBar::actionTriggered, this, [ this ](QAction* triggeredAction) {
-        ui->textBrowser->append(QString("action object name=%1 triggered").arg(triggeredAction->objectName()));
+        // A real button click reaches both this signal and QAction::triggered; Key Tip
+        // activation calls QAction::trigger() directly and only reaches the latter.
+        logActionTriggered(triggeredAction, triggeredAction && triggeredAction->isChecked(), QStringLiteral("ribbon button"));
+    });
+    connect(ribbonBar, &SARibbonBar::keyTipsActiveChanged, this, [ this ](bool active) {
+        ui->textBrowser->append(active ? tr("[key tips] badges visible - press a badge, Esc backs out, Alt cancels")
+                                       : tr("[key tips] closed"));
+    });
+    connect(ribbonBar, &SARibbonBar::applicationButtonClicked, this, [ this ]() {
+        ui->textBrowser->append(tr("[application button] clicked - backstage toggled"));
     });
 
     createRibbonApplicationButton();
@@ -305,6 +490,9 @@ void MainWindow::initUI()
     createWindowButtonGroupBar();
 
     createActionsManager();
+
+    observeAllActionsAndMenus();
+    configureKeyTips();
 
     setMinimumWidth(500);
     setWindowIcon(QIcon(":/icon/icon/SA.svg"));
@@ -599,7 +787,15 @@ void MainWindow::createRibbonApplicationButton()
 void MainWindow::onShowContextCategory(bool visible)
 {
     if (mContextCategory == nullptr) {
+        if (!visible) {
+            return;
+        }
         createContextCategory1();
+        // Recreated after "delete Context": let the user delete it again and keep the
+        // checkable C/C1 actions in sync (see onDeleteContextActionTriggered).
+        if (mActionDeleteContext) {
+            mActionDeleteContext->setEnabled(true);
+        }
     }
     if (visible) {
         this->ribbonBar()->showContextCategory(mContextCategory);
@@ -1607,6 +1803,14 @@ void MainWindow::onDeleteContextActionTriggered()
         if (mActionDeleteContext) {
             mActionDeleteContext->setDisabled(true);
         }
+        // Uncheck the checkable show actions without triggering them, so the next press of
+        // C (Main) or C1 (Other) recreates and shows context category 1 again in one step.
+        if (QAction* showContext = findChild< QAction* >(QStringLiteral("actionShowContext"))) {
+            showContext->setChecked(false);
+        }
+        if (QAction* showContext1 = findChild< QAction* >(QStringLiteral("Context Category 1"))) {
+            showContext1->setChecked(false);
+        }
     }
 }
 
@@ -1705,14 +1909,22 @@ void MainWindow::onInsertPanelAtStartActionTriggered(SARibbonCategory* category)
 {
     if (!category)
         return;
-    SARibbonPanel* newPanel = new SARibbonPanel(("Inserted at 0"));
-    static int insertCount  = 0;
-    ++insertCount;
-    QAction* newAction = new QAction("Inserted at 0\n Action " + QString::number(insertCount), newPanel);
+    SARibbonPanel* newPanel = new SARibbonPanel(QStringLiteral("Inserted at 0"));
+    ++mInsertedPanelSequence;
+    const int sequence = mInsertedPanelSequence;
+    QAction* newAction = createAction(tr("Inserted at 0\n Action %1").arg(sequence),
+                                      QString(),
+                                      QStringLiteral("insertedAtStartAction%1").arg(sequence));
     newPanel->addLargeAction(newAction);
     SARibbonToolButton* toolButton = newPanel->actionToRibbonToolButton(newAction);
     toolButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     category->insertPanel(newPanel, 0);
+    const QString keyTip = insertedPanelKeyTip(sequence);
+    if (keyTip.isEmpty()) {
+        qWarning().noquote() << "MainWindowExample: inserted panel Key Tip space exhausted for sequence" << sequence;
+    } else {
+        assignKeyTip(newAction, keyTip);
+    }
 }
 
 /**
@@ -1732,14 +1944,22 @@ void MainWindow::onInsertPanelAtEndActionTriggered(SARibbonCategory* category)
 {
     if (!category)
         return;
-    SARibbonPanel* newPanel = new SARibbonPanel(("Inserted at end"));
-    static int insertCount  = 0;
-    ++insertCount;
-    QAction* newAction = new QAction("Inserted at end\n Action " + QString::number(insertCount), newPanel);
+    SARibbonPanel* newPanel = new SARibbonPanel(QStringLiteral("Inserted at end"));
+    ++mInsertedPanelSequence;
+    const int sequence = mInsertedPanelSequence;
+    QAction* newAction = createAction(tr("Inserted at end\n Action %1").arg(sequence),
+                                      QString(),
+                                      QStringLiteral("insertedAtEndAction%1").arg(sequence));
     newPanel->addLargeAction(newAction);
     SARibbonToolButton* toolButton = newPanel->actionToRibbonToolButton(newAction);
     toolButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     category->insertPanel(newPanel, category->panelCount());
+    const QString keyTip = insertedPanelKeyTip(sequence);
+    if (keyTip.isEmpty()) {
+        qWarning().noquote() << "MainWindowExample: inserted panel Key Tip space exhausted for sequence" << sequence;
+    } else {
+        assignKeyTip(newAction, keyTip);
+    }
 }
 
 /**
@@ -1759,14 +1979,22 @@ void MainWindow::onInsertPanelAtNegativeOneActionTriggered(SARibbonCategory* cat
 {
     if (!category)
         return;
-    SARibbonPanel* newPanel = new SARibbonPanel(("Inserted at -1"));
-    static int insertCount  = 0;
-    ++insertCount;
-    QAction* newAction = new QAction("Inserted at -1\n Action " + QString::number(insertCount), newPanel);
+    SARibbonPanel* newPanel = new SARibbonPanel(QStringLiteral("Inserted at -1"));
+    ++mInsertedPanelSequence;
+    const int sequence = mInsertedPanelSequence;
+    QAction* newAction = createAction(tr("Inserted at -1\n Action %1").arg(sequence),
+                                      QString(),
+                                      QStringLiteral("insertedAtNegativeOneAction%1").arg(sequence));
     newPanel->addLargeAction(newAction);
     SARibbonToolButton* toolButton = newPanel->actionToRibbonToolButton(newAction);
     toolButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     category->insertPanel(newPanel, -1);
+    const QString keyTip = insertedPanelKeyTip(sequence);
+    if (keyTip.isEmpty()) {
+        qWarning().noquote() << "MainWindowExample: inserted panel Key Tip space exhausted for sequence" << sequence;
+    } else {
+        assignKeyTip(newAction, keyTip);
+    }
 }
 
 /**
@@ -2028,7 +2256,8 @@ void MainWindow::onChangeLanguageActionTriggered(bool toEnglish)
  */
 void MainWindow::onContextCategory1ActionTriggered(bool visible)
 {
-    ribbonBar()->setContextCategoryVisible(mContextCategory, visible);
+    // Go through the same path as C so C1 can also recreate the context category after X.
+    onShowContextCategory(visible);
 }
 
 /**
@@ -2046,7 +2275,9 @@ void MainWindow::onContextCategory1ActionTriggered(bool visible)
  */
 void MainWindow::onContextCategory2ActionTriggered(bool visible)
 {
-    ribbonBar()->setContextCategoryVisible(mContextCategory2, visible);
+    if (mContextCategory2) {
+        ribbonBar()->setContextCategoryVisible(mContextCategory2, visible);
+    }
 }
 
 /**
@@ -2113,7 +2344,7 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     connect(actionShowTitleIcon, &QAction::triggered, this, &MainWindow::onShowTitleIconActionTriggered);
     panelStyle->addSmallAction(actionShowTitleIcon);
 
-    QAction* actionAppBtnExpand = createAction(tr("App Btn\n Expand"), ":/icon/icon/layout.svg");
+    QAction* actionAppBtnExpand = createAction(tr("App Btn\n Expand"), ":/icon/icon/layout.svg", "actionAppBtnExpand");
     actionAppBtnExpand->setCheckable(true);
     actionAppBtnExpand->setChecked(ribbonBar()->isApplicationButtonVerticalExpansion());
     panelStyle->addSmallAction(actionAppBtnExpand);
@@ -2223,6 +2454,8 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
     SARibbonPanel* panelToolButtonStyle = categoryPage->addPanel(("sa ribbon toolbutton style"));
 
     SARibbonMenu* demoMenu  = new SARibbonMenu(this);
+    demoMenu->setObjectName(QStringLiteral("menuToolButtonDemo"));
+    demoMenu->setTitle(tr("Tool button popup menu"));
     QAction* menuItemAction = nullptr;
     {
         QIcon itemIcon = QIcon(":/icon/icon/item.svg");
@@ -2246,7 +2479,7 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
 
     panelToolButtonStyle->addSeparator();
 
-    QAction* actionDelayedPopup = createAction(tr("Delayed\nPopup"), ":/icon/icon/folder-cog.svg");
+    QAction* actionDelayedPopup = createAction(tr("Delayed\nPopup"), ":/icon/icon/folder-cog.svg", "actionDelayedPopup");
     actionDelayedPopup->setMenu(demoMenu);
     panelToolButtonStyle->addLargeAction(actionDelayedPopup, QToolButton::DelayedPopup);
     connect(actionDelayedPopup, &QAction::triggered, this, &MainWindow::onDelayedPopupCheckabletriggered);
@@ -2289,20 +2522,20 @@ void MainWindow::createCategoryMain(SARibbonCategory* categoryPage)
 
     SARibbonPanel* panelContextTest = categoryPage->addPanel(("panel 2"));
 
-    QAction* actionShowContext = createAction(tr("show Context"), ":/icon/icon/showContext.svg");
+    QAction* actionShowContext = createAction(tr("show Context"), ":/icon/icon/showContext.svg", "actionShowContext");
     actionShowContext->setCheckable(true);
     panelContextTest->addLargeAction(actionShowContext);
     connect(actionShowContext, &QAction::triggered, this, &MainWindow::onShowContextCategory);
 
-    mActionDeleteContext = createAction(tr("delete Context"), ":/icon/icon/deleteContext.svg");
+    mActionDeleteContext = createAction(tr("delete Context"), ":/icon/icon/deleteContext.svg", "actionDeleteContext");
     panelContextTest->addLargeAction(mActionDeleteContext);
     connect(mActionDeleteContext, &QAction::triggered, this, &MainWindow::onDeleteContextActionTriggered);
 
-    QAction* actionWordWrapDemo = createAction(tr("Word\nWrap"), ":/icon/icon/setText.svg");
+    QAction* actionWordWrapDemo = createAction(tr("Word\nWrap"), ":/icon/icon/setText.svg", "actionWordWrapDemo");
     panelContextTest->addLargeAction(actionWordWrapDemo);
     connect(actionWordWrapDemo, &QAction::triggered, this, &MainWindow::onWordWrapDemoActionTriggered);
 
-    QAction* actionWordWrapWithMenu = createAction(tr("Word \nWrap"), ":/icon/icon/setText.svg");
+    QAction* actionWordWrapWithMenu = createAction(tr("Word \nWrap"), ":/icon/icon/setText.svg", "actionWordWrapWithMenu");
     actionWordWrapWithMenu->setMenu(demoMenu);
     panelContextTest->addLargeAction(actionWordWrapWithMenu);
     connect(actionWordWrapWithMenu, &QAction::triggered, this, &MainWindow::onWordWrapWithMenuActionTriggered);
@@ -2671,7 +2904,7 @@ void MainWindow::createCategoryDelete(SARibbonCategory* categoryPage)
     SARibbonPanel* panelRemoveTest   = new SARibbonPanel(("panel 1"));
     SARibbonPanel* panelCategoryTest = new SARibbonPanel(("panel 2"));
 
-    QAction* actionRemovePanel = createAction(tr("remove panel"), ":/icon/icon/remove.svg");
+    QAction* actionRemovePanel = createAction(tr("remove panel"), ":/icon/icon/remove.svg", "actionRemovePanel");
     QPointer< SARibbonPanel > panelCategoryTestPtr = panelCategoryTest;
     connect(actionRemovePanel, &QAction::triggered, this, [ this, categoryPage, panelCategoryTestPtr, actionRemovePanel ]() {
         if (panelCategoryTestPtr) {
@@ -2681,7 +2914,7 @@ void MainWindow::createCategoryDelete(SARibbonCategory* categoryPage)
     });
     panelRemoveTest->addLargeAction(actionRemovePanel);
 
-    QAction* actionRemoveCategory = createAction(tr("remove this category"), ":/icon/icon/removePage.svg");
+    QAction* actionRemoveCategory = createAction(tr("remove this category"), ":/icon/icon/removePage.svg", "actionRemoveCategory");
     connect(actionRemoveCategory, &QAction::triggered, this, [ this, categoryPage, actionRemoveCategory ]() {
         onRemoveCategoryActionTriggered(categoryPage);
         actionRemoveCategory->setDisabled(true);
@@ -2692,9 +2925,12 @@ void MainWindow::createCategoryDelete(SARibbonCategory* categoryPage)
     categoryPage->addPanel(panelCategoryTest);
 
     SARibbonPanel* panelInsertTest  = categoryPage->addPanel(("insert panel test"));
-    QAction* actionInsertPanelAt0   = createAction(tr("insert at 0"), ":/icon/icon/test1.svg");
-    QAction* actionInsertPanelAtEnd = createAction(tr("insert at end"), ":/icon/icon/test2.svg");
-    QAction* actionInsertPanelAtNeg = createAction(tr("insert at -1"), ":/icon/icon/item.svg");
+    QAction* actionInsertPanelAt0 =
+        createAction(tr("insert at 0"), ":/icon/icon/test1.svg", "actionInsertPanelAt0");
+    QAction* actionInsertPanelAtEnd =
+        createAction(tr("insert at end"), ":/icon/icon/test2.svg", "actionInsertPanelAtEnd");
+    QAction* actionInsertPanelAtNeg =
+        createAction(tr("insert at -1"), ":/icon/icon/item.svg", "actionInsertPanelAtNegativeOne");
 
     connect(actionInsertPanelAt0, &QAction::triggered, this, [ this, categoryPage ]() {
         onInsertPanelAtStartActionTriggered(categoryPage);
@@ -3158,12 +3394,16 @@ void MainWindow::createContextCategory1()
     mContextCategory              = currentRibbonBar->addContextCategory(tr("context"), QColor(), 1);
 
     SARibbonCategory* contextCategoryPage1 = mContextCategory->addCategoryPage(tr("Page1"));
+    contextCategoryPage1->setObjectName(QStringLiteral("context1Page1"));
     contextCategoryPage1->setKeyTip("L");
     createContextCategoryPage1(contextCategoryPage1);
+    configurePageKeyTips(contextCategoryPage1);
 
     SARibbonCategory* contextCategoryPage2 = mContextCategory->addCategoryPage(tr("Page2"));
+    contextCategoryPage2->setObjectName(QStringLiteral("context1Page2"));
     contextCategoryPage2->setKeyTip("T");
     createContextCategoryPage2(contextCategoryPage2);
+    configurePageKeyTips(contextCategoryPage2);
 }
 
 /**
@@ -3182,9 +3422,22 @@ void MainWindow::createContextCategory2()
     SARibbonBar* currentRibbonBar = ribbonBar();
     mContextCategory2             = currentRibbonBar->addContextCategory(("context2"), QColor(), 2);
     SARibbonCategory* contextPage1 = mContextCategory2->addCategoryPage(("context2 Page1"));
+    contextPage1->setObjectName(QStringLiteral("context2Page1"));
     contextPage1->setKeyTip("K");
+    SARibbonPanel* contextPanel1 = contextPage1->addPanel(tr("context2 commands"));
+    QAction* contextCommand1 =
+        createAction(tr("Context 2 command 1"), ":/icon/icon/action.svg", "actionContext2Page1Command");
+    contextPanel1->addLargeAction(contextCommand1);
+    configurePageKeyTips(contextPage1);
+
     SARibbonCategory* contextPage2 = mContextCategory2->addCategoryPage(("context2 Page2"));
+    contextPage2->setObjectName(QStringLiteral("context2Page2"));
     contextPage2->setKeyTip("Q");
+    SARibbonPanel* contextPanel2 = contextPage2->addPanel(tr("context2 commands"));
+    QAction* contextCommand2 =
+        createAction(tr("Context 2 command 2"), ":/icon/icon/action2.svg", "actionContext2Page2Command");
+    contextPanel2->addLargeAction(contextCommand2);
+    configurePageKeyTips(contextPage2);
 }
 
 /**
@@ -3441,6 +3694,8 @@ void MainWindow::createQuickAccessBar()
     quickAccessBar->addSeparator();
 
     QMenu* menuPresentationFile1 = new QMenu("Presentation File 1", this);
+    menuPresentationFile1->setObjectName(QStringLiteral("menuQuickAccessPresentationFile1"));
+    menuPresentationFile1->menuAction()->setObjectName(QStringLiteral("actionQuickAccessPresentationFile1"));
     menuPresentationFile1->setIcon(QIcon(":/icon/icon/presentationFile.svg"));
     for (int fileIndex = 0; fileIndex < 10; ++fileIndex) {
         menuPresentationFile1->addAction(createAction(QString("file%1 - 1").arg(fileIndex + 1), ":/icon/icon/file.svg"));
@@ -3448,6 +3703,8 @@ void MainWindow::createQuickAccessBar()
     quickAccessBar->addMenuAction(menuPresentationFile1->menuAction());
 
     QMenu* menuPresentationFile2 = new QMenu("Presentation File 2", this);
+    menuPresentationFile2->setObjectName(QStringLiteral("menuQuickAccessPresentationFile2"));
+    menuPresentationFile2->menuAction()->setObjectName(QStringLiteral("actionQuickAccessPresentationFile2"));
     menuPresentationFile2->setIcon(QIcon(":/icon/icon/presentationFile.svg"));
     for (int fileIndex = 0; fileIndex < 10; ++fileIndex) {
         menuPresentationFile2->addAction(createAction(QString("file%1 - 2").arg(fileIndex + 1), ":/icon/icon/file.svg"));
@@ -3525,6 +3782,7 @@ void MainWindow::createWindowButtonGroupBar()
         return;
     }
     QAction* actionLogin = new QAction(QIcon(), tr("Login"), this);
+    actionLogin->setObjectName(QStringLiteral("actionLoginWindowButtonBar"));
     QAction* actionHelp  = createAction(tr("help"), ":/icon/icon/help.svg", "actionHelpWindowButtonBar");
     connect(actionLogin, &QAction::triggered, this, &MainWindow::onLoginActionTriggered);
     connect(actionHelp, &QAction::triggered, this, &MainWindow::onActionHelpTriggered);
@@ -3618,6 +3876,7 @@ QAction* MainWindow::createAction(const QString& text, const QString& iconPath, 
     newAction->setText(text);
     newAction->setIcon(QIcon(iconPath));
     newAction->setObjectName(objName);
+    observeAction(newAction);
     return newAction;
 }
 
@@ -3644,7 +3903,327 @@ QAction* MainWindow::createAction(const QString& text, const QString& iconPath)
     newAction->setText(text);
     newAction->setIcon(QIcon(iconPath));
     newAction->setObjectName(text);
+    observeAction(newAction);
     return newAction;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Return the Key Tip this example assigned to a command action
+ * @details The bar keeps its action-to-Key-Tip map private; this example keeps the
+ *          accepted assignments so the coverage audit can explain and verify them.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 返回本示例给某个命令动作分配的 Key Tip
+ * @details bar 的 action 到 Key Tip 映射是私有的；示例保留已接受的分配，
+ *          供覆盖审计解释与校验。
+ * \endif
+ */
+QString MainWindow::keyTipForAction(const QAction* action) const
+{
+    return mAssignedKeyTips.value(const_cast< QAction* >(action));
+}
+
+/**
+ * \if ENGLISH
+ * @brief Apply the page assignment table to the command buttons of one ribbon page
+ * @param category Ribbon page whose buttons should receive their Key Tips
+ * @details Lookups use the page and action objectNames, never visible captions, so a
+ *          translated or newline-wrapped label cannot move a badge to a sibling command.
+ *          Buttons created by panel-hosted SARibbonButtonRow widgets are reached through
+ *          findChildren() as well; the collector covers those rows too.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把页级映射表应用到某个 Ribbon 页的命令按钮
+ * @param category 需要设置 Key Tip 的 Ribbon 页
+ * @details 查表只使用页和 action 的 objectName，不使用可见文本，因此翻译或带换行的
+ *          标题不会把徽标配到相邻命令上。面板内嵌 SARibbonButtonRow 创建的按钮同样
+ *          通过 findChildren() 找到（采集器也覆盖这些行内按钮）。
+ * \endif
+ */
+void MainWindow::configurePageKeyTips(SARibbonCategory* category)
+{
+    SARibbonBar* bar = ribbonBar();
+    if (!bar || !category || category->objectName().isEmpty()) {
+        return;
+    }
+    const QString categoryName = category->objectName();
+    QHash< QString, QAction* > actionsByObjectName;
+    const QList< SARibbonToolButton* > buttons = category->findChildren< SARibbonToolButton* >();
+    for (SARibbonToolButton* button : buttons) {
+        QAction* action = button ? button->defaultAction() : nullptr;
+        if (!action || action->objectName().isEmpty() || qobject_cast< SARibbonColorToolButton* >(button)) {
+            continue;
+        }
+        actionsByObjectName.insert(action->objectName(), action);
+    }
+    for (const KeyTipAssignment& assignment : kKeyTipAssignments) {
+        if (categoryName != QLatin1String(assignment.category)) {
+            continue;
+        }
+        const QString actionName = QLatin1String(assignment.action);
+        QAction* action          = actionsByObjectName.value(actionName);
+        if (!action) {
+            qWarning().noquote() << "MainWindowExample: Key Tip" << assignment.keyTip
+                                 << "does not match a command button on page" << categoryName << "-" << actionName;
+            continue;
+        }
+        assignKeyTip(action, QLatin1String(assignment.keyTip));
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Apply the root-scope Key Tips that are assigned to commands rather than tabs
+ * @details Tabs and the application button get their tips where they are created
+ *          (setKeyTip / setApplicationButtonKeyTip); this function adds the two header
+ *          rows: the accessory bar at the tab-row end and the Login/help buttons of
+ *          SARibbonSystemButtonBar. All root labels are prefix-free against F and the
+ *          H/O/D/Z/C/M/P + L/T/K/Q tab labels, and are letters so the quick access bar
+ *          can keep its automatic 1-9 numbers.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 设置根层中“命令类”候选（按钮排/标题栏按钮）的 Key Tip
+ * @details 页签与应用按钮在创建处设置（setKeyTip / setApplicationButtonKeyTip）；这里补上
+ *          两排标题行命令：标签行末端的 accessory 栏与 SARibbonSystemButtonBar 里的
+ *          Login/help。所有根层显式标签都与 F 及页签 H/O/D/Z/C/M/P + L/T/K/Q 互不为前缀，
+ *          且不使用数字，给快速访问栏自动编号 1-9 留出空间。
+ * \endif
+ */
+void MainWindow::configureRootKeyTips()
+{
+    SARibbonBar* bar = ribbonBar();
+    if (!bar) {
+        return;
+    }
+    bar->setApplicationButtonKeyTip(QStringLiteral("F"));
+
+    QHash< QString, QAction* > actionsByObjectName;
+    if (SARibbonAccessoryBar* accessory = bar->accessoryBar()) {
+        const QList< QAction* > actions = accessory->actions();
+        for (QAction* action : actions) {
+            if (action && !action->objectName().isEmpty()) {
+                actionsByObjectName.insert(action->objectName(), action);
+            }
+        }
+    }
+    if (SARibbonSystemButtonBar* systemBar = windowButtonBar()) {
+        if (SARibbonButtonRow* row = systemBar->findChild< SARibbonButtonRow* >(QStringLiteral("SASystemButtonGroup"))) {
+            const QList< QAction* > actions = row->actions();
+            for (QAction* action : actions) {
+                if (action && !action->objectName().isEmpty()) {
+                    actionsByObjectName.insert(action->objectName(), action);
+                }
+            }
+        }
+    }
+
+    struct RootAssignment
+    {
+        const char* action;
+        const char* keyTip;
+    };
+    static const RootAssignment kRootAssignments[] = {
+        { "actionHelpAccessoryBar", "A" },      // accessory bar: help
+        { "Visible", "V" },                     // accessory bar: show/hide all registered actions
+        { "actionLoginWindowButtonBar", "G" },  // window caption row: Login (loGin)
+        { "actionHelpWindowButtonBar", "W" },   // window caption row: help (Window help)
+    };
+    for (const RootAssignment& assignment : kRootAssignments) {
+        QAction* action = actionsByObjectName.value(QLatin1String(assignment.action));
+        if (!action) {
+            qWarning().noquote() << "MainWindowExample: root Key Tip" << assignment.keyTip << "does not match action"
+                                 << assignment.action;
+            continue;
+        }
+        assignKeyTip(action, QLatin1String(assignment.keyTip));
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Assign one command Key Tip through the bar and record the accepted mapping
+ * @param action Command action to label
+ * @param keyTip Label such as "S", "AE" or "I1"
+ * @details The bar is the owner of the real mapping. This example only mirrors the
+ *          assignments the bar accepted (setActionKeyTip() returned true) so the coverage
+ *          audit can report and check them; the recording is dropped when the action dies.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 通过 bar 设置一个命令的 Key Tip，并记录被接受的映射
+ * @param action 要标注的命令 action
+ * @param keyTip 例如 "S"、"AE" 或 "I1" 的标签
+ * @details 真正的映射由 bar 持有；示例只镜像 bar 接受（setActionKeyTip 返回 true）的分配，
+ *          供覆盖审计报告与校验；action 销毁时同步移除记录。
+ * \endif
+ */
+void MainWindow::assignKeyTip(QAction* action, const QString& keyTip)
+{
+    SARibbonBar* bar = ribbonBar();
+    if (!bar || !action) {
+        return;
+    }
+    if (!bar->setActionKeyTip(action, keyTip)) {
+        qWarning().noquote() << "MainWindowExample: SARibbonBar rejected Key Tip" << keyTip << "for"
+                             << action->objectName();
+        return;
+    }
+    mAssignedKeyTips.insert(action, keyTip.trimmed().toUpper());
+    if (!action->property("saribbonExampleKeyTipTracked").toBool()) {
+        action->setProperty("saribbonExampleKeyTipTracked", true);
+        connect(action, &QObject::destroyed, this, [ this, action ]() { mAssignedKeyTips.remove(action); });
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Install the central page and root Key Tip assignments
+ * @details Called once after the whole UI exists and again whenever the first context
+ *          category is recreated. Tabs and the application button already carry their
+ *          tips from creation; this function adds root command rows and every page's
+ *          command table. Re-running it is idempotent.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 安装集中式页级与根层 Key Tip 分配
+ * @details 整个界面构建完成后调用一次；第一个上下文分类重建后再调用。页签与应用按钮在
+ *          创建时已有提示；本函数补上根层命令排与各页命令映射表。重复调用是幂等的。
+ * \endif
+ */
+void MainWindow::configureKeyTips()
+{
+    SARibbonBar* bar = ribbonBar();
+    if (!bar) {
+        return;
+    }
+    configureRootKeyTips();
+    const QList< SARibbonCategory* > pages = bar->categoryPages(true);
+    for (SARibbonCategory* category : pages) {
+        configurePageKeyTips(category);
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Connect one action's triggered signal to the unified example log once
+ * @param action Action created by this window
+ * @details Key Tip activation calls QAction::trigger() directly (it does not emit
+ *          QToolButton::triggered), so this hook is what makes every command observable
+ *          in the log view regardless of whether it has a dedicated slot.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把某个 action 的 triggered 信号接入统一日志（只接一次）
+ * @param action 本窗口创建的 action
+ * @details Key Tip 激活直接调用 QAction::trigger()（不经过 QToolButton::triggered），
+ *          因此无论命令有没有专属槽，都靠这个钩子让日志视图里能看到响应。
+ * \endif
+ */
+void MainWindow::observeAction(QAction* action)
+{
+    if (!action || action->property(kObservedActionProperty).toBool()) {
+        return;
+    }
+    action->setProperty(kObservedActionProperty, true);
+    connect(action, &QAction::triggered, this, [ this, action ](bool checked) {
+        logActionTriggered(action, checked, QStringLiteral("command"));
+    });
+}
+
+/**
+ * \if ENGLISH
+ * @brief Hook every action and popup menu currently owned by the window into the log
+ * @details createAction() already calls observeAction(), so this pass picks up actions
+ *          created directly with new QAction (menu entries, option actions, the Login
+ *          button, etc.) and attaches one aboutToShow hook per QMenu. Menu buttons opened
+ *          by Key Tips do not emit triggered; the menu log makes that response visible.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 把当前窗口拥有的全部 action 与弹出菜单接入日志
+ * @details createAction() 已经会调用 observeAction()；这一遍补齐直接 new 出来的
+ *          QAction（菜单项、面板选项 action、Login 按钮等），并给每个 QMenu 接一次
+ *          aboutToShow。Key Tip 打开菜单按钮时不会触发 triggered，用菜单日志把响应显式化。
+ * \endif
+ */
+void MainWindow::observeAllActionsAndMenus()
+{
+    const QList< QAction* > actions = findChildren< QAction* >();
+    for (QAction* action : actions) {
+        observeAction(action);
+    }
+    const QList< QMenu* > menus = findChildren< QMenu* >();
+    for (QMenu* menu : menus) {
+        if (!menu || menu->property(kObservedMenuProperty).toBool()) {
+            continue;
+        }
+        menu->setProperty(kObservedMenuProperty, true);
+        connect(menu, &QMenu::aboutToShow, this, [ this, menu ]() { logMenuOpened(menu); });
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Append one triggered-action line to the log view
+ * @param action Triggered action
+ * @param checked Check state delivered by the triggered signal
+ * @param source "ribbon button" for SARibbonBar::actionTriggered, "command" for QAction::triggered
+ * @details Always prints the objectName and text, so actions without an objectName (or with
+ *          a translated caption) stay distinguishable; the check state is appended only for
+ *          checkable actions.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 向日志视图追加一行 action 触发记录
+ * @param action 被触发的 action
+ * @param checked triggered 信号携带的勾选状态
+ * @param source "ribbon button" 表示 SARibbonBar::actionTriggered，"command" 表示 QAction::triggered
+ * @details 同时打印 objectName 与 text，确保没有 objectName 或标题被翻译/换行的 action 也能分辨；
+ *          仅可勾选 action 才附加勾选状态。
+ * \endif
+ */
+void MainWindow::logActionTriggered(QAction* action, bool checked, const QString& source)
+{
+    if (!action || !ui || !ui->textBrowser) {
+        return;
+    }
+    const QString objectName = action->objectName().isEmpty() ? QStringLiteral("<no objectName>") : action->objectName();
+    QString line = QStringLiteral("[%1] objectName=\"%2\" text=\"%3\"").arg(source, objectName, oneLineText(action->text()));
+    if (action->isCheckable()) {
+        line += QStringLiteral(" checked=%1").arg(checked ? QStringLiteral("true") : QStringLiteral("false"));
+    }
+    ui->textBrowser->append(line);
+}
+
+/**
+ * \if ENGLISH
+ * @brief Append one opened-menu line to the log view
+ * @param menu Menu that just became visible
+ * @details Makes menu-button responses observable for Key Tips, where the controller calls
+ *          showMenu() and deliberately does not trigger the button's main action. The line
+ *          is also printed for mouse-opened menus so the two paths look alike in the log.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 向日志视图追加一行菜单打开记录
+ * @param menu 刚刚显示的菜单
+ * @details Key Tip 对菜单按钮调用 showMenu()，且不会触发主 action；[menu] 行让这种响应可见。
+ *          鼠标打开的菜单也会打印同样的行，两条路径在日志里一致。
+ * \endif
+ */
+void MainWindow::logMenuOpened(QMenu* menu)
+{
+    if (!menu || !ui || !ui->textBrowser) {
+        return;
+    }
+    const QString objectName = menu->objectName().isEmpty() ? QStringLiteral("<no objectName>") : menu->objectName();
+    ui->textBrowser->append(QStringLiteral("[menu] objectName=\"%1\" title=\"%2\" opened - menu buttons do not trigger "
+                                           "their main action")
+                                .arg(objectName, oneLineText(menu->title())));
 }
 
 /**
