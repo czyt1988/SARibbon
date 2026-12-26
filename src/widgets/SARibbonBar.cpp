@@ -2301,13 +2301,16 @@ void SARibbonBar::setMinimumMode(bool isMinimum)
 #if SARIBBONBAR_DEBUG_PRINT
     qDebug() << "SARibbonBar::setHideMode " << isMinimum;
 #endif
+    // Key Tips own a popup preview in minimum mode; let the controller collapse it
+    // before the stacked widget changes window flags/focus. Entering minimum mode
+    // keeps cancelling any active Key Tips, as before.
+    if (d_ptr->mKeyTipController) {
+        d_ptr->mKeyTipController->onRibbonModeChanged(isMinimum);
+    }
     if (isMinimum) {
         d_ptr->setMinimumMode();
     } else {
         d_ptr->setNormalMode();
-    }
-    if (isMinimum && d_ptr->mKeyTipController) {
-        d_ptr->mKeyTipController->dismiss();
     }
     // 任何途径（按钮、双击tab、代码调用）切换模式都更新按钮图标
     d_ptr->updateMinimumModeButtonIcon();
@@ -2689,6 +2692,78 @@ void SARibbonBar::onStackWidgetHided()
 
 /**
  * \if ENGLISH
+ * @brief Show the non-modal minimum-mode popup preview (Key Tips and tab switches)
+ * @details The stacked content widget is a Qt::Popup top-level in minimum mode. This
+ * helper lays it out below the tab bar, focuses it and shows it with a plain show()
+ * so no nested modal event loop is entered. It is a no-op outside minimum mode or when
+ * the popup is already visible, which makes it safe to call for both a tab switch
+ * (already shown by onCurrentRibbonTabChanged) and re-selecting the current tab.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 显示非模态最小化弹出预览（供 Key Tips 与页签切换复用）
+ * @details 最小模式下堆叠内容控件是 Qt::Popup 顶层窗口。此函数把它布局到页签栏下方、
+ * 设置焦点并用普通 show() 显示，不进入嵌套模态事件循环。非最小模式或弹窗已经可见时为空操作，
+ * 因此既可用于切换页签（onCurrentRibbonTabChanged 已显示），也可用于重选当前页签。
+ * \endif
+ */
+void SARibbonBar::showMinimumModeKeyTipPreview()
+{
+    SA_D(d);
+    QPointer< SARibbonBar > self(this);
+    if (!isMinimumMode() || !d->mStackedContainerWidget || !d->mRibbonTabBar) {
+        return;
+    }
+    if (d->mStackedContainerWidget->isVisible() || !d->mStackedContainerWidget->isPopupMode()) {
+        return;
+    }
+    // 在stackedContainerWidget弹出前，先给tabbar一个QHoverEvent,让tabbar知道鼠标已经移开
+    QPoint pos = d->mRibbonTabBar->mapFromGlobal(QCursor::pos());
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    QHoverEvent ehl(QEvent::HoverLeave, pos, pos);
+#else
+    QHoverEvent ehl(QEvent::HoverLeave, QPointF(pos), QPointF(pos));
+#endif
+    QApplication::sendEvent(d->mRibbonTabBar, &ehl);
+    d->layoutStackedContainerWidget();
+    d->mStackedContainerWidget->setFocus();
+    if (d->mKeyTipController) {
+        d->mKeyTipController->onExternalPreviewShown();
+    }
+    // The notification above can run user slots that destroy the bar/controller.
+    if (self && d->mStackedContainerWidget) {
+        d->mStackedContainerWidget->show();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Hide the minimum-mode preview popup
+ * @details Only the popup is hidden; the Key Tips controller restores focus and main
+ * window activation afterwards (and skips that when the dismissal came from losing
+ * the foreground). The minimum mode itself is untouched: the stacked widget stays in
+ * popup mode and isMinimumMode() remains true.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 隐藏最小化预览弹窗
+ * @details 只隐藏弹窗；焦点与主窗口激活由 Key Tips 控制器随后恢复（若退出原因是失去前台，
+ * 则跳过恢复）。最小化模式本身不变：堆叠控件仍处于弹出模式，isMinimumMode() 保持为 true。
+ * \endif
+ */
+void SARibbonBar::hideMinimumModeKeyTipPreview()
+{
+    SA_D(d);
+    if (!d->mStackedContainerWidget) {
+        return;
+    }
+    if (d->mStackedContainerWidget->isVisible()) {
+        d->mStackedContainerWidget->hide();
+    }
+}
+
+/**
+ * \if ENGLISH
  * @brief Slot for tab change triggered
  * @param index New tab index
  * \endif
@@ -2711,22 +2786,7 @@ void SARibbonBar::onCurrentRibbonTabChanged(int index)
     Q_EMIT currentRibbonTabChanged(index);
     if (isMinimumMode()) {
         d_ptr->mRibbonTabBar->clearFocus();
-        if (!d_ptr->mStackedContainerWidget->isVisible()) {
-            if (d_ptr->mStackedContainerWidget->isPopupMode()) {
-                // 在stackedContainerWidget弹出前，先给tabbar一个QHoverEvent,让tabbar知道鼠标已经移开
-                QPoint pos = d_ptr->mRibbonTabBar->mapFromGlobal(QCursor::pos());
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-                QHoverEvent ehl(QEvent::HoverLeave, pos, pos);
-#else
-                QHoverEvent ehl(QEvent::HoverLeave, QPointF(pos), QPointF(pos));
-#endif
-                QApplication::sendEvent(d_ptr->mRibbonTabBar, &ehl);
-                d_ptr->layoutStackedContainerWidget();
-                d_ptr->mStackedContainerWidget->setFocus();
-                // exec之前先发射信息号，否则会被exec阻塞
-                d_ptr->mStackedContainerWidget->show();
-            }
-        }
+        showMinimumModeKeyTipPreview();
     }
 }
 

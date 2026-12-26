@@ -112,6 +112,7 @@ private:
     void setActiveFlag(bool active);
     void enterRoot(const Collected& root);
     void exitToOff();
+    void collapseOwnedMinimumPreview();
     void releaseWindowClaim();
     void connectWindowSignals();
 
@@ -129,6 +130,7 @@ private:
     bool mActiveFlag { false };
     bool mConflictWarned { false };
     bool mWaitingForScope { false };
+    bool mOwnsMinimumPreview { false };  ///< Controller expanded the minimum-mode preview for a tab scope
     bool mScopeLayoutSeen { false };
     bool mScopeFinalQueued { false };
     quint64 mScopeGeneration { 0 };

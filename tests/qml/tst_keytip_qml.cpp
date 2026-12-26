@@ -99,7 +99,7 @@ private:
 
 namespace
 {
-QString sceneSource(bool backstage = false)
+QString sceneSource(bool backstage = false, bool startMinimumMode = false)
 {
     QString src = QStringLiteral(R"QML(import QtQuick 2.12
 import QtQuick.Controls 2.12
@@ -115,6 +115,7 @@ Item {
         y: 8
         width: parent.width - 24
         applicationLabel: "File"
+        __START_MINIMUM__
         __APPLICATION_HOST__
         RibbonCategory {
             objectName: "catHome"
@@ -179,6 +180,8 @@ Item {
         src.replace(
             QStringLiteral("__APPLICATION_HOST__"), QStringLiteral("applicationMenuActions: [ RibbonAction { objectName: \"appMenuItem\"; text: \"Application item\" } ]"));
     }
+    src.replace(QStringLiteral("__START_MINIMUM__"),
+                startMinimumMode ? QStringLiteral("minimumMode: true") : QString());
     return src;
 }
 }  // namespace
@@ -199,12 +202,12 @@ struct QmlTipFixture
     RibbonToolButton* menuButton { nullptr };
     QQuickItem* editor { nullptr };
 
-    explicit QmlTipFixture(bool backstage = false)
+    explicit QmlTipFixture(bool backstage = false, bool startMinimumMode = false)
     {
         saRibbonRegisterQmlTypes(&engine);
         engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
         component = new QQmlComponent(&engine);
-        component->setData(sceneSource(backstage).toUtf8(), QUrl());
+        component->setData(sceneSource(backstage, startMinimumMode).toUtf8(), QUrl());
         QObject* rootObj = component->create();
         if (!rootObj) {
             qWarning().noquote() << "QML scene create failed:" << component->errorString();
@@ -329,6 +332,49 @@ struct QmlTipFixture
         process();
     }
 
+    bool previewExpanded() const
+    {
+        return bar && bar->property("minimumModeExpanded").toBool();
+    }
+
+    RibbonTab* tabNamed(const QString& text) const
+    {
+        if (!bar) {
+            return nullptr;
+        }
+        for (RibbonTab* tab : bar->findChildren< RibbonTab* >()) {
+            if (tab && tab->isVisible() && tab->text() == text) {
+                return tab;
+            }
+        }
+        return nullptr;
+    }
+
+    void clickTab(const QString& text)
+    {
+        RibbonTab* tab = tabNamed(text);
+        if (!tab) {
+            return;
+        }
+        const QPointF center = tab->mapToScene(QPointF(tab->width() / 2, tab->height() / 2));
+        QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, center.toPoint());
+        process();
+    }
+
+    bool configureMultiLetterTips()
+    {
+        if (!bar) {
+            return false;
+        }
+        bool ok = bar->setActionKeyTip(backend.actionSave(), QStringLiteral("FSX"));
+        ok      = bar->setActionKeyTip(backend.actionCopy(), QStringLiteral("FC")) && ok;
+        ok      = bar->setActionKeyTip(backend.actionMenu(), QStringLiteral("P")) && ok;
+        ok      = bar->setActionKeyTip(backend.actionPicture(), QStringLiteral("IP")) && ok;
+        ok      = bar->setActionKeyTip(backend.actionZoom(), QStringLiteral("ZP")) && ok;
+        process();
+        return ok;
+    }
+
     void closeApplicationMenu()
     {
         if (bar && bar->qmlLeaf()) {
@@ -361,6 +407,13 @@ private Q_SLOTS:
     void backstagePopupBlocksAndCloses();
     void rapidTabSwitchAndGenerationInvalidation();
     void featureToggleDeactivationAndWindowLifecycle();
+    void normalModeMultiLetterScope();
+    void minimumModeRootAndCommandScope();
+    void minimumModeDirectEntryAndTabSwitch();
+    void minimumModeUserExpandedPreviewPreserved();
+    void minimumModeMenuAndApplicationButton();
+    void minimumModeDisabledAndExitPaths();
+    void minimumModeStartsCollapsed();
 };
 
 void TestKeyTipQml::initTestCase()
@@ -853,6 +906,664 @@ void TestKeyTipQml::featureToggleDeactivationAndWindowLifecycle()
     f.process();
     QVERIFY(!f.bar->isKeyTipsActive());
     QVERIFY(!f.overlay()->isVisible());
+}
+
+/**
+ * @brief Normal (non-minimized) mode multi-letter command scope
+ * @details Two double-letter labels share the first key under Home: S filters
+ *          the layer to the full two-letter badges SF/SO (single-letter P is
+ *          hidden), the second key activates the matching action. Backspace
+ *          restores the full scope and Esc walks the scope stack back out.
+ */
+void TestKeyTipQml::normalModeMultiLetterScope()
+{
+    QmlTipFixture f;
+    QVERIFY(f.bar);
+    QVERIFY(!f.bar->isMinimumMode());
+    QVERIFY(f.bar->setActionKeyTip(f.backend.actionSave(), QStringLiteral("SF")));
+    QVERIFY(f.bar->setActionKeyTip(f.backend.actionCopy(), QStringLiteral("SO")));
+    QVERIFY(f.bar->setActionKeyTip(f.backend.actionMenu(), QStringLiteral("P")));
+    f.process();
+    QSignalSpy saveSpy(f.backend.actionSave(), &QAction::triggered);
+    QSignalSpy copySpy(f.backend.actionCopy(), &QAction::triggered);
+
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!f.previewExpanded());
+
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("SF")) && f.texts().contains(QStringLiteral("SO"))
+                                 && f.texts().contains(QStringLiteral("P")) && f.texts().size() == 3,
+                             2000);
+    // First letter keeps only the matching prefix; badges keep both letters.
+    f.typeKey(Qt::Key_S);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 2, 2000);
+    QCOMPARE(f.texts(), QStringList({ QStringLiteral("SF"), QStringLiteral("SO") }));
+    QVERIFY(!f.modelForText(QStringLiteral("SF")).isEmpty());
+    QVERIFY(!f.modelForText(QStringLiteral("SO")).isEmpty());
+    QVERIFY(f.modelForText(QStringLiteral("S")).isEmpty());
+    QVERIFY(!f.texts().contains(QStringLiteral("P")));
+    // Second letter triggers the matching action (SF -> Save).
+    f.typeKey(Qt::Key_F);
+    QCOMPARE(saveSpy.count(), 1);
+    QCOMPARE(copySpy.count(), 0);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!f.overlay()->isVisible());
+
+    // The other branch of the same prefix: SO -> Copy.
+    f.pressAlt();
+    f.releaseAlt();
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 3, 2000);
+    f.typeKey(Qt::Key_S);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 2, 2000);
+    f.typeKey(Qt::Key_O);
+    QCOMPARE(copySpy.count(), 1);
+    QCOMPARE(saveSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // Backspace clears the prefix; Esc pops the scope then exits.
+    f.pressAlt();
+    f.releaseAlt();
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 3, 2000);
+    f.typeKey(Qt::Key_S);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 2, 2000);
+    f.typeKey(Qt::Key_Backspace);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 3, 2000);
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("H")) && f.texts().contains(QStringLiteral("I"))
+                                 && f.texts().contains(QStringLiteral("V")),
+                             2000);
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!f.overlay()->isVisible());
+}
+
+/**
+ * @brief Collapsed bar: Alt shows the root layer, a tab Key Tip expands the
+ *        inline preview, waits for layout and exposes the command scope
+ * @details Double-letter prefixes filter and activate inside the preview;
+ *          Backspace/Esc walk the scope stack without collapsing the preview
+ *          until the whole Key Tips session exits.
+ */
+void TestKeyTipQml::minimumModeRootAndCommandScope()
+{
+    QmlTipFixture f;
+    QVERIFY(f.bar);
+    QVERIFY(f.configureMultiLetterTips());
+
+    f.bar->setMinimumMode(true);
+    f.process();
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.previewExpanded());
+    QVERIFY(!f.home->isVisible());
+    QVERIFY(!f.bar->isKeyTipsActive());
+    const int collapsedHeight = int(f.bar->height());
+    QVERIFY(collapsedHeight > 0);
+
+    // Alt enters the root layer over the still-collapsed tab row.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.previewExpanded());
+    QVERIFY(!f.home->isVisible());
+    QVERIFY(f.overlay() && f.overlay()->isVisible());
+    const QStringList root = f.texts();
+    for (const QString& tip : { QStringLiteral("F"), QStringLiteral("H"), QStringLiteral("I"), QStringLiteral("V"),
+                                QStringLiteral("A"), QStringLiteral("1"), QStringLiteral("2"), QStringLiteral("3") }) {
+        QVERIFY2(root.contains(tip), qPrintable(QStringLiteral("missing root tip %1 in %2").arg(tip, root.join(","))));
+    }
+    QCOMPARE(f.bar->currentIndex(), 0);
+
+    // Root badges keep the normal tab-row placement while collapsed.
+    RibbonTab* homeTab = f.tabNamed(QStringLiteral("Home"));
+    QVERIFY(homeTab);
+    const QRectF tabRect = homeTab->mapRectToScene(QRectF(0, 0, homeTab->width(), homeTab->height()));
+    const QRectF homeBadge = f.badgeRect(QStringLiteral("H"));
+    QVERIFY(homeBadge.isValid());
+    QVERIFY(qAbs(homeBadge.center().x() - tabRect.center().x()) < 1.5);
+    QVERIFY(qAbs(homeBadge.bottom() - (tabRect.bottom() - 2.0)) < 1.5);
+
+    // A tab Key Tip expands the preview, waits for the relayout and only then
+    // pushes the command scope (mixed single/double/triple-letter tips).
+    QSignalSpy expandedSpy(f.bar, &RibbonBar::minimumModeExpandedChanged);
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.home->isVisible());
+    QVERIFY(!f.insert->isVisible());
+    QVERIFY(expandedSpy.count() >= 1);
+    // The preview overlays below the bar: the bar itself stays collapsed.
+    QCOMPARE(int(f.bar->height()), collapsedHeight);
+    QVERIFY(f.bar->height() < f.home->y() + f.home->height());
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("FSX")) && f.texts().contains(QStringLiteral("FC"))
+                                 && f.texts().contains(QStringLiteral("P")) && f.texts().size() == 3,
+                             2000);
+    QVERIFY(f.overlay()->isVisible());
+    const QRectF saveRect   = f.saveButton->mapRectToScene(QRectF(0, 0, f.saveButton->width(), f.saveButton->height()));
+    const QRectF saveBadge  = f.badgeRect(QStringLiteral("FSX"));
+    QVERIFY(saveBadge.isValid());
+    QVERIFY(qAbs(saveBadge.center().x() - saveRect.center().x()) < 1.5);
+    QVERIFY(qAbs(saveBadge.top() - (saveRect.top() + 2.0)) < 1.5);
+
+    // Three-letter path: F narrows to FSX/FC, S to FSX alone, X activates.
+    f.typeKey(Qt::Key_F);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 2, 2000);
+    QVERIFY(f.texts().contains(QStringLiteral("FSX")));
+    QVERIFY(f.texts().contains(QStringLiteral("FC")));
+    QVERIFY(!f.texts().contains(QStringLiteral("P")));
+    QSignalSpy saveSpy(f.backend.actionSave(), &QAction::triggered);
+    f.typeKey(Qt::Key_S);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts() == QStringList({ QStringLiteral("FSX") }), 2000);
+    f.typeKey(Qt::Key_X);
+    QCOMPARE(saveSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.home->isVisible());
+    QVERIFY(!f.overlay()->isVisible());
+
+    // Double-letter path: F filters, C activates the copy action.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.home->isVisible() && f.texts().size() == 3, 2000);
+    f.typeKey(Qt::Key_F);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 2, 2000);
+    QSignalSpy copySpy(f.backend.actionCopy(), &QAction::triggered);
+    f.typeKey(Qt::Key_C);
+    QCOMPARE(copySpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.home->isVisible());
+
+    // Backspace clears a prefix; Esc pops the scope back to root and collapses the
+    // preview the controller expanded, matching the widgets frontend.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.home->isVisible() && f.texts().size() == 3, 2000);
+    f.typeKey(Qt::Key_F);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 2, 2000);
+    f.typeKey(Qt::Key_Backspace);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 3, 2000);
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("H")) && f.texts().contains(QStringLiteral("I"))
+                                 && f.texts().contains(QStringLiteral("V")),
+                             2000);
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.home->isVisible());
+    QVERIFY(!f.overlay()->isVisible());
+
+    // Alt press exits an active command scope and collapses the owned preview.
+    f.pressAlt();
+    f.releaseAlt();
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.texts().contains(QStringLiteral("FSX")), 2000);
+    f.typeKey(Qt::Key_Alt);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.overlay()->isVisible());
+    f.releaseAlt();
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // A mouse click on another tab during an owned preview scope dismisses Key
+    // Tips and then follows the normal minimum-mode tab-click preview path.
+    f.pressAlt();
+    f.releaseAlt();
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.home->isVisible() && f.texts().size() == 3, 2000);
+    f.clickTab(QStringLiteral("Insert"));
+    QTRY_VERIFY_WITH_TIMEOUT(!f.bar->isKeyTipsActive(), 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(f.bar->currentIndex() == 1, 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.insert->isVisible(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.home->isVisible());
+    QVERIFY(!f.overlay()->isVisible());
+    QTest::mouseClick(f.view.get(), Qt::LeftButton, Qt::NoModifier, QPoint(40, 380));
+    f.process();
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.insert->isVisible());
+}
+
+/**
+ * @brief Direct Alt+TabTip entry, rapid tab switching and preview-preserving
+ *        scope changes inside minimum mode
+ */
+void TestKeyTipQml::minimumModeDirectEntryAndTabSwitch()
+{
+    QmlTipFixture f;
+    QVERIFY(f.bar);
+    QVERIFY(f.configureMultiLetterTips());
+    QSignalSpy pictureSpy(f.backend.actionPicture(), &QAction::triggered);
+
+    f.bar->setMinimumMode(true);
+    f.process();
+    QVERIFY(!f.previewExpanded());
+
+    // Direct entry while Alt is held: Alt+I opens the Insert scope (IP badge),
+    // then releasing Alt must not cancel the pending preview handoff.
+    f.pressAlt();
+    f.typeKey(Qt::Key_I, Qt::AltModifier);
+    f.releaseAlt();
+    QTRY_VERIFY_WITH_TIMEOUT(f.bar->isKeyTipsActive() && f.previewExpanded() && f.bar->currentIndex() == 1, 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts() == QStringList({ QStringLiteral("IP") }), 2000);
+    QVERIFY(f.insert && f.insert->isVisible());
+    QVERIFY(!f.home->isVisible());
+    QVERIFY(f.bar->isMinimumMode());
+    f.typeKey(Qt::Key_I);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts() == QStringList({ QStringLiteral("IP") }), 2000);
+    f.typeKey(Qt::Key_P);
+    QCOMPARE(pictureSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.insert->isVisible());
+
+    // From the root layer, switching to another tab expands a fresh preview and
+    // waits for the new page's layout.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.texts().contains(QStringLiteral("FSX"))
+                                 && f.texts().size() == 3,
+                             2000);
+    f.typeKey(Qt::Key_Escape);
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("H")) && f.texts().contains(QStringLiteral("I"))
+                                 && f.texts().contains(QStringLiteral("V")),
+                             2000);
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_V);
+    QTRY_VERIFY_WITH_TIMEOUT(f.bar->currentIndex() == 2 && f.previewExpanded(), 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts() == QStringList({ QStringLiteral("ZP") }), 2000);
+    QVERIFY(f.viewCat && f.viewCat->isVisible());
+    QVERIFY(!f.home->isVisible() && !f.insert->isVisible());
+    f.typeKey(Qt::Key_Escape);
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("H")) && f.texts().contains(QStringLiteral("I")), 2000);
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.home->isVisible() && !f.insert->isVisible() && !f.viewCat->isVisible());
+
+    // Two tab requests before the first relayout: the latest generation wins
+    // and the intermediate preview expansion does not dismiss the session.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTest::keyClick(f.view.get(), Qt::Key_I);
+    QTest::keyClick(f.view.get(), Qt::Key_V);
+    QCoreApplication::processEvents();
+    QTest::qWait(40);
+    f.process();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(f.bar->currentIndex() == 2 && f.texts() == QStringList({ QStringLiteral("ZP") }), 2000);
+    QVERIFY(f.previewExpanded());
+    QVERIFY(f.viewCat && f.viewCat->isVisible());
+    f.typeKey(Qt::Key_Escape);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("H")), 2000);
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.viewCat->isVisible());
+
+    // An external tab switch while the preview handoff is pending invalidates
+    // the scope and collapses the owned preview.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTest::keyClick(f.view.get(), Qt::Key_I);
+    QVERIFY(f.bar->currentIndex() == 1);
+    QVERIFY(f.previewExpanded());
+    f.bar->setCurrentIndex(0);
+    QCoreApplication::processEvents();
+    QTest::qWait(40);
+    f.process();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.insert->isVisible());
+
+    // Esc while the scope handoff is still pending cancels it and collapses the
+    // owned preview immediately, without waiting for the layout callback.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTest::keyClick(f.view.get(), Qt::Key_I);
+    QVERIFY(f.previewExpanded());
+    QTest::keyClick(f.view.get(), Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    f.process();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!f.previewExpanded());
+}
+
+/**
+ * @brief A preview the user expanded before Alt is not collapsed by Key Tips
+ * @details Also covers entering Key Tips with the preview already open and
+ *          switching tabs from that state; the normal outside-click dismissal
+ *          still belongs to the bar afterwards.
+ */
+void TestKeyTipQml::minimumModeUserExpandedPreviewPreserved()
+{
+    QmlTipFixture f;
+    QVERIFY(f.bar);
+    QVERIFY(f.configureMultiLetterTips());
+
+    f.bar->setMinimumMode(true);
+    f.process();
+    QVERIFY(!f.previewExpanded());
+    f.clickTab(QStringLiteral("Home"));
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded(), 2000);
+    QVERIFY(f.home->isVisible());
+    QVERIFY(f.bar->isMinimumMode());
+
+    // Alt enters the root layer over the user-expanded preview.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.previewExpanded());
+    QVERIFY(f.texts().contains(QStringLiteral("F")) && f.texts().contains(QStringLiteral("H")));
+
+    // Same (current) tab scope is already laid out, so the command scope is
+    // available immediately and the preview stays user-owned.
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("FSX")) && f.texts().contains(QStringLiteral("FC"))
+                                 && f.texts().contains(QStringLiteral("P")) && f.texts().size() == 3,
+                             2000);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.previewExpanded());
+    f.typeKey(Qt::Key_Escape);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("H")), 2000);
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    f.process();
+    QVERIFY(f.previewExpanded());
+    QVERIFY(f.home->isVisible());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.overlay()->isVisible());
+
+    // Switching to another tab through Key Tips with the preview already open
+    // must leave it open after an action trigger exits the session as well.
+    QSignalSpy pictureSpy(f.backend.actionPicture(), &QAction::triggered);
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_I);
+    QTRY_VERIFY_WITH_TIMEOUT(f.bar->currentIndex() == 1 && f.texts() == QStringList({ QStringLiteral("IP") }), 2000);
+    QVERIFY(f.previewExpanded());
+    QVERIFY(f.insert && f.insert->isVisible());
+    f.typeKey(Qt::Key_I);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts() == QStringList({ QStringLiteral("IP") }), 2000);
+    f.typeKey(Qt::Key_P);
+    QCOMPARE(pictureSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    f.process();
+    QVERIFY(f.previewExpanded());
+    QVERIFY(f.insert->isVisible());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.overlay()->isVisible());
+
+    // The bar's own outside-click preview dismissal still works afterwards.
+    QTest::mouseClick(f.view.get(), Qt::LeftButton, Qt::NoModifier, QPoint(40, 380));
+    f.process();
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.insert->isVisible());
+}
+
+/**
+ * @brief Application button and preview menu buttons triggered by Key Tips in
+ *        minimum mode: the owned preview collapses while the popup opens.
+ */
+void TestKeyTipQml::minimumModeMenuAndApplicationButton()
+{
+    QmlTipFixture f;
+    QVERIFY(f.bar);
+    QVERIFY(f.configureMultiLetterTips());
+    QSignalSpy appSpy(f.bar, &RibbonBar::applicationButtonClicked);
+
+    f.bar->setMinimumMode(true);
+    f.process();
+    QVERIFY(!f.previewExpanded());
+
+    // Root application-button tip opens the app menu without touching the preview.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_F);
+    QCOMPARE(appSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!f.previewExpanded());
+    QVERIFY(f.bar->isMinimumMode());
+    QTRY_VERIFY_WITH_TIMEOUT(f.bar->qmlLeaf() && f.bar->qmlLeaf()->property("keyTipBlockingPopupOpen").toBool(), 2000);
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    f.closeApplicationMenu();
+    QTRY_VERIFY_WITH_TIMEOUT(!f.bar->qmlLeaf()->property("keyTipBlockingPopupOpen").toBool(), 2000);
+
+    // Menu button inside the preview: the menu opens, the owned preview
+    // collapses and the menu is a real blocking popup until closed.
+    QSignalSpy menuSpy(f.backend.actionMenu(), &QAction::triggered);
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.texts().size() == 3, 2000);
+    f.typeKey(Qt::Key_P);
+    QCOMPARE(menuSpy.count(), 0);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QTRY_VERIFY_WITH_TIMEOUT(f.menuButton->isMenuVisible(), 2000);
+    QVERIFY(!f.home->isVisible());
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    f.menuButton->closeMenu();
+    QTRY_VERIFY_WITH_TIMEOUT(!f.menuButton->isMenuVisible(), 2000);
+    f.process();
+    QVERIFY(!f.previewExpanded());
+
+    // Once the popup is gone the root layer is reachable again.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!f.previewExpanded());
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+}
+
+/**
+ * @brief Disabled tabs/commands in minimum mode and the non-key exit paths
+ *        (focus loss / mouse click) collapse only the controller-owned preview
+ */
+void TestKeyTipQml::minimumModeDisabledAndExitPaths()
+{
+    QmlTipFixture f;
+    QVERIFY(f.bar);
+    QVERIFY(f.configureMultiLetterTips());
+    QSignalSpy copySpy(f.backend.actionCopy(), &QAction::triggered);
+
+    f.bar->setMinimumMode(true);
+    f.process();
+    QVERIFY(!f.previewExpanded());
+
+    // Disabled tab at the root layer: the tip does not expand the preview.
+    f.insert->setEnabled(false);
+    f.process();
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_I);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!f.previewExpanded());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.modelEnabled(QStringLiteral("I")), 2000);
+    QVERIFY(f.texts().contains(QStringLiteral("H")));
+    QCOMPARE(f.bar->currentIndex(), 0);
+    // Root items are resolved when the root scope is entered: leave and
+    // re-enter after enabling the tab to pick up its live enabled state.
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!f.previewExpanded());
+    f.insert->setEnabled(true);
+    f.process();
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKey(Qt::Key_I);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.bar->currentIndex() == 1, 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts() == QStringList({ QStringLiteral("IP") }), 2000);
+    QVERIFY(f.insert && f.insert->isVisible());
+
+    // Esc back to root, then exit; preview collapses.
+    f.typeKey(Qt::Key_Escape);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("H")), 2000);
+    f.typeKey(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+
+    // Disabled command in the command scope: beep keeps the session and prefix.
+    f.pressAlt();
+    f.releaseAlt();
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.texts().size() == 3, 2000);
+    f.backend.actionCopy()->setEnabled(false);
+    f.process();
+    f.typeKey(Qt::Key_F);
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().size() == 2, 2000);
+    f.typeKey(Qt::Key_C);
+    QCOMPARE(copySpy.count(), 0);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.previewExpanded());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.modelEnabled(QStringLiteral("FC")), 2000);
+    f.backend.actionCopy()->setEnabled(true);
+    f.process();
+    f.typeKey(Qt::Key_C);
+    QCOMPARE(copySpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+
+    // Window hide (focus loss): the owned preview collapses with the session.
+    f.pressAlt();
+    f.releaseAlt();
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.texts().contains(QStringLiteral("FSX")), 2000);
+    f.view->hide();
+    f.process();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.overlay()->isVisible());
+    f.view->show();
+    f.view->requestActivate();
+    QTest::qWait(60);
+    f.process();
+
+    // Leaving minimum mode while only the root layer is active cancels Key Tips.
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!f.previewExpanded());
+    f.bar->setMinimumMode(false);
+    f.process();
+    QVERIFY(!f.bar->isMinimumMode());
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!f.overlay()->isVisible());
+    // Restore minimum mode for the outside-click case below.
+    f.bar->setMinimumMode(true);
+    f.process();
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.previewExpanded());
+    f.view->requestActivate();
+    QTest::qWait(80);
+    f.process();
+
+    // A mouse press outside the preview exits and collapses the owned preview.
+    f.pressAlt();
+    f.releaseAlt();
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.texts().contains(QStringLiteral("FSX")), 2000);
+    QTest::mouseClick(f.view.get(), Qt::LeftButton, Qt::NoModifier, QPoint(40, 380));
+    f.process();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.home->isVisible());
+    QVERIFY(!f.overlay()->isVisible());
+
+}
+
+/**
+ * @brief Bar declared with minimumMode: true from the start
+ * @details The categories were never shown in normal mode; the first tab Key
+ *          Tip must still wait for the expanded page's layout and produce the
+ *          command scope, then exit back to the collapsed state.
+ */
+void TestKeyTipQml::minimumModeStartsCollapsed()
+{
+    QmlTipFixture f(false, true);
+    QVERIFY(f.bar);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(f.configureMultiLetterTips());
+    QVERIFY(!f.previewExpanded());
+    QVERIFY(!f.home->isVisible());
+
+    f.pressAlt();
+    f.releaseAlt();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!f.previewExpanded());
+    QVERIFY(f.texts().contains(QStringLiteral("H")) && f.texts().contains(QStringLiteral("F")));
+
+    f.typeKey(Qt::Key_H);
+    QTRY_VERIFY_WITH_TIMEOUT(f.previewExpanded() && f.home->isVisible(), 2000);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QTRY_VERIFY_WITH_TIMEOUT(f.texts().contains(QStringLiteral("FSX")) && f.texts().contains(QStringLiteral("FC"))
+                                 && f.texts().contains(QStringLiteral("P")) && f.texts().size() == 3,
+                             2000);
+    QVERIFY(f.overlay() && f.overlay()->isVisible());
+
+    // Alt exits the command scope and collapses the owned preview.
+    f.pressAlt();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QTRY_VERIFY_WITH_TIMEOUT(!f.previewExpanded(), 2000);
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.home->isVisible());
+    QVERIFY(!f.overlay()->isVisible());
+    f.releaseAlt();
+    QVERIFY(!f.bar->isKeyTipsActive());
 }
 
 QTEST_MAIN(TestKeyTipQml)

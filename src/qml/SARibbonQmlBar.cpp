@@ -331,7 +331,9 @@ void RibbonBar::setMinimumMode(bool on)
         return;
     }
     mMinimumMode = on;
-    if (on && mKeyTipController) {
+    // Any mode switch cancels an active Key Tips layer, including leaving
+    // minimum mode with only the root badges visible.
+    if (mKeyTipController) {
         mKeyTipController->dismiss();
     }
     // leaving minimum mode shows the category row in place: the preview has

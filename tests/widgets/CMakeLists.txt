@@ -118,3 +118,9 @@ add_saribbon_test(SARibbonLargeButtonTextLayoutTest SARibbonLargeButtonTextLayou
 add_saribbon_test(SARibbonKeyTipTest SARibbonKeyTipTest.cpp)
 set_tests_properties(SARibbonKeyTipTest PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# Plan ribbon-keytips: multi-letter (2/3-character) progressive Key Tips in the
+# regular, non-minimized widgets flow.
+add_saribbon_test(SARibbonKeyTipMultiLetterTest SARibbonKeyTipMultiLetterTest.cpp)
+set_tests_properties(SARibbonKeyTipMultiLetterTest PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

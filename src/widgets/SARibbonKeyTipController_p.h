@@ -17,6 +17,7 @@ class QWindow;
 class SARibbonBar;
 class SARibbonCategory;
 class SARibbonKeyTipOverlay;
+class SARibbonStackedWidget;
 class SARibbonWidgetsKeyTipNativeFilter;
 
 /**
@@ -45,6 +46,10 @@ public:
     void dismiss();
     // Called when keyTipsEnabled turns off
     void onEnabledChanged();
+    // Called before the bar switches between minimum and normal mode
+    void onRibbonModeChanged(bool minimum);
+    // Called when the bar shows the minimum-mode popup outside a Key Tips preview
+    void onExternalPreviewShown();
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -86,6 +91,7 @@ private:
     bool handleInputOutput(const SARibbon::Core::SARibbonKeyTipSession::InputOutput& output);
     bool activateTarget(const QString& id, int keyCode);
     bool openScopeTarget(const QString& id);
+    void collapsePreview();
 
     Collected collectRoot(bool reportWarnings) const;
     Collected collectCommandScope(SARibbonCategory* category, bool reportWarnings) const;
@@ -95,13 +101,22 @@ private:
     void syncApplicationFilter(bool install);
     QWidget* topWidget() const;
     QWindow* targetWindow() const;
+    SARibbonStackedWidget* previewWidget() const;
+    QWidget* overlayRoot() const;
+    QWindow* previewWindow() const;
+    bool isPreviewShown() const;
+    bool isRibbonPopupVisible() const;
+    QWindow* ribbonPopupWindow() const;
+    bool isOwnWindow(QWindow* window) const;
     bool canEnterBase() const;
     bool belongsToTargetWindow(QObject* watched) const;
+    void closeExternalRibbonPopupForRoot();
     bool isPureAltModifiers(Qt::KeyboardModifiers modifiers) const;
     char tipCharForEvent(QKeyEvent* event) const;
     static bool isModifierKey(int key);
 
     QRect rectInTop(QWidget* widget) const;
+    QRect rectInRoot(QWidget* widget, QWidget* root) const;
     void ensureOverlay(QWidget* top);
     void hideOverlay();
     void updateOverlay();
@@ -113,6 +128,7 @@ private:
     QPointer< QWidget > mTopWidget;
     QPointer< QWindow > mTargetWindow;
     QPointer< SARibbonKeyTipOverlay > mOverlay;
+    QPointer< QWidget > mFocusBeforePreview;
     QHash< QString, Target > mTargets;
     QSet< QString > mRuntimeDisabled;
     QPointer< QWindow > mClaimedWindow;
@@ -123,6 +139,11 @@ private:
     bool mBarFilterInstalled { false };
     bool mActiveFlag { false };
     bool mConflictWarned { false };
+    bool mPreviewActive { false };
+    bool mPreviewAnimationDisabled { false };
+    bool mSuppressFocusDismiss { false };
+    bool mIgnoreNextMainActivate { false };
+    bool mRestoreFocusOnCollapse { true };
     int mSuppressedKey { 0 };
 };
 

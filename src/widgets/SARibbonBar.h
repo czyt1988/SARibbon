@@ -785,6 +785,10 @@ private:
     friend class SARibbonKeyTipController;
     QString keyTipForAction(QAction* action) const;
     void setKeyTipsActiveInternal(bool active);
+    // Show the non-modal minimum-mode popup preview (Key Tips or a tab switch)
+    void showMinimumModeKeyTipPreview();
+    // Hide the minimum-mode popup preview without leaving minimum mode
+    void hideMinimumModeKeyTipPreview();
     int tabIndex(SARibbonCategory* obj);
     // Push the current style state (row mode / word wrap / panel title / icon-right-text ...) to one category
     void applyRibbonStyleToCategory(SARibbonCategory* category);

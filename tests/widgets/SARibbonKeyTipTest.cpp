@@ -20,6 +20,8 @@
 #include "SARibbonMainWindow.h"
 #include "SARibbonPanel.h"
 #include "SARibbonQuickAccessBar.h"
+#include "SARibbonStackedWidget.h"
+#include "SARibbonSystemButtonBar.h"
 #include "SARibbonTabBar.h"
 #include "SARibbonToolButton.h"
 
@@ -190,6 +192,36 @@ struct TipFixture
         QTest::keyClick(window.get(), static_cast< Qt::Key >(key), mods);
         QCoreApplication::processEvents();
     }
+
+    QWidget* keyTarget() const
+    {
+        QWidget* target = QApplication::focusWidget();
+        return target ? target : window.get();
+    }
+
+    void pressAltFocus()
+    {
+        QTest::keyPress(keyTarget(), Qt::Key_Alt);
+        QCoreApplication::processEvents();
+    }
+
+    void releaseAltFocus()
+    {
+        QTest::keyRelease(keyTarget(), Qt::Key_Alt);
+        QCoreApplication::processEvents();
+    }
+
+    void typeKeyToFocus(int key, Qt::KeyboardModifiers mods = Qt::NoModifier)
+    {
+        QTest::keyClick(keyTarget(), static_cast< Qt::Key >(key), mods);
+        QCoreApplication::processEvents();
+    }
+
+    void enterKeyTips()
+    {
+        pressAltFocus();
+        releaseAltFocus();
+    }
 };
 
 bool sendKey(QWidget* target, QEvent::Type type, int key, const QString& text, Qt::KeyboardModifiers mods)
@@ -223,6 +255,15 @@ private Q_SLOTS:
     void applicationButtonAndActionChain();
     void realtimeHiddenTargetAndOtherKeyExit();
     void pendingDirectRequiresAlt();
+    void minimumModeRootAndPreview();
+    void minimumModeFocusLossCollapsesPreview();
+    void minimumModeModeChangeAndDisabledTab();
+    void hiddenCategoriesKeepRootKeyTips();
+    void embeddedButtonRowCommandTips();
+    void windowButtonBarRootKeyTip();
+    void minimumModeMenuCommand();
+    void minimumModeExternalPopupTakeover();
+    void minimumModeAnimationPreview();
 };
 
 void SARibbonKeyTipTest::apiNormalizationAndStorage()
@@ -618,9 +659,12 @@ void SARibbonKeyTipTest::mouseWheelAndLifecycle()
 
     f.window->resize(1200, 420);
     QCoreApplication::processEvents();
-    enter();
     f.bar->setMinimumMode(true);
     QCoreApplication::processEvents();
+    enter();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    f.typeKey(Qt::Key_Escape);
     QVERIFY(!f.bar->isKeyTipsActive());
     f.bar->setMinimumMode(false);
     QCoreApplication::processEvents();
@@ -868,6 +912,581 @@ void SARibbonKeyTipTest::pendingDirectRequiresAlt()
     QVERIFY(f.bar->isKeyTipsActive());
     f.typeKey(Qt::Key_Escape);
     QVERIFY(!f.bar->isKeyTipsActive());
+}
+
+void SARibbonKeyTipTest::minimumModeRootAndPreview()
+{
+    TipFixture f;
+    SARibbonStackedWidget* stack = f.bar->ribbonStackedWidget();
+    QVERIFY(stack);
+
+    // A command row embedded in the panel contributes a two-letter command.
+    SARibbonButtonRow* row = new SARibbonButtonRow(f.homePanel);
+    row->setObjectName(QStringLiteral("testKeyTipRow"));
+    QAction* format = new QAction(QStringLiteral("Format Painter"), f.window.get());
+    format->setObjectName(QStringLiteral("actFormatPainter"));
+    row->addAction(format);
+    QVERIFY(f.bar->setActionKeyTip(format, QStringLiteral("FP")));
+    f.homePanel->addWidget(row, SARibbonPanelItem::Medium);
+    QCoreApplication::processEvents();
+    SARibbonToolButton* formatButton = qobject_cast< SARibbonToolButton* >(row->widgetForAction(format));
+    QVERIFY(formatButton);
+    QVERIFY(formatButton->isVisible());
+
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(stack->isPopupMode());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // Alt in minimum mode shows the root layer over the main window.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QWidget* overlay = f.overlay();
+    QVERIFY(overlay);
+    QVERIFY(overlay->isVisible());
+    QCOMPARE(overlay->parentWidget(), static_cast< QWidget* >(f.window.get()));
+    const QStringList rootTips = f.texts();
+    for (const QString& tip : { QStringLiteral("F"),
+                                QStringLiteral("H"),
+                                QStringLiteral("I"),
+                                QStringLiteral("V"),
+                                QStringLiteral("A"),
+                                QStringLiteral("1"),
+                                QStringLiteral("2"),
+                                QStringLiteral("3") }) {
+        QVERIFY2(rootTips.contains(tip), qPrintable(QStringLiteral("missing root tip %1 in %2").arg(tip, rootTips.join(","))));
+    }
+    QVERIFY(!f.modelEnabled(QStringLiteral("3")));
+
+    // Re-selecting the current tab opens the non-modal popup preview and moves
+    // both the command badges and the active popup ownership to Key Tips.
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QCOMPARE(f.bar->currentIndex(), 0);
+    QVERIFY(stack->isVisible());
+    QCOMPARE(stack->currentWidget(), static_cast< QWidget* >(f.home));
+    QVERIFY(overlay->isVisible());
+    QCOMPARE(overlay->parentWidget(), static_cast< QWidget* >(stack));
+    QCOMPARE(overlay->geometry(), stack->rect());
+    const QStringList homeTips = f.texts();
+    QCOMPARE(homeTips.size(), 4);
+    for (const QString& tip : { QStringLiteral("S"), QStringLiteral("C"), QStringLiteral("P"), QStringLiteral("FP") }) {
+        QVERIFY2(homeTips.contains(tip), qPrintable(QStringLiteral("missing home tip %1 in %2").arg(tip, homeTips.join(","))));
+    }
+    QVERIFY(formatButton->isVisible());
+    const QRect formatAnchor(formatButton->mapTo(stack, QPoint(0, 0)), formatButton->size());
+    const QRectF formatBadge = f.badgeRect(QStringLiteral("FP"));
+    QVERIFY(formatBadge.isValid());
+    QVERIFY(qAbs(formatBadge.center().x() - QRectF(formatAnchor).center().x()) < 1.5);
+    QVERIFY(qAbs(formatBadge.top() - (QRectF(formatAnchor).top() + 2.0)) < 1.5);
+    for (const QVariant& v : f.model()) {
+        const QVariantMap m = v.toMap();
+        const QRectF r(m.value("x").toDouble(), m.value("y").toDouble(), m.value("w").toDouble(), m.value("h").toDouble());
+        QVERIFY(QRectF(stack->rect()).contains(r));
+    }
+
+    // The embedded row button is a normal two-letter command in the preview.
+    QSignalSpy formatSpy(format, &QAction::triggered);
+    format->setEnabled(false);
+    QCoreApplication::processEvents();
+    f.typeKeyToFocus(Qt::Key_F);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QCOMPARE(f.texts(), QStringList({ QStringLiteral("FP") }));
+    QVERIFY(stack->isVisible());
+    // A disabled exact hit keeps the layer and prefix alive and marks the badge disabled.
+    f.typeKeyToFocus(Qt::Key_P);
+    QCOMPARE(formatSpy.count(), 0);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(stack->isVisible());
+    QVERIFY(!f.modelEnabled(QStringLiteral("FP")));
+    format->setEnabled(true);
+    QCoreApplication::processEvents();
+    f.typeKeyToFocus(Qt::Key_P);
+    QCOMPARE(formatSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(!overlay->isVisible());
+    QTRY_VERIFY(QApplication::activePopupWidget() == nullptr);
+    QVERIFY(f.window->isActiveWindow());
+    QVERIFY(QApplication::focusWidget());
+    QCOMPARE(QApplication::focusWidget()->window(), static_cast< QWidget* >(f.window.get()));
+
+    // Esc pops the command scope: the popup collapses, root returns to the main window.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(stack->isVisible());
+    QCOMPARE(overlay->parentWidget(), static_cast< QWidget* >(stack));
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(overlay->isVisible());
+    QCOMPARE(overlay->parentWidget(), static_cast< QWidget* >(f.window.get()));
+    const QStringList backAtRoot = f.texts();
+    QVERIFY(backAtRoot.contains(QStringLiteral("H")));
+    QVERIFY(backAtRoot.contains(QStringLiteral("1")));
+    QVERIFY(!backAtRoot.contains(QStringLiteral("S")));
+    QVERIFY(QApplication::focusWidget());
+    QCOMPARE(QApplication::focusWidget()->window(), static_cast< QWidget* >(f.window.get()));
+
+    // Switching to another tab from the root layer opens that tab's preview scope.
+    f.typeKeyToFocus(Qt::Key_I);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QCOMPARE(f.bar->currentIndex(), 1);
+    QVERIFY(stack->isVisible());
+    QVERIFY(overlay->isVisible());
+    QCOMPARE(overlay->parentWidget(), static_cast< QWidget* >(stack));
+    QCOMPARE(f.texts(), QStringList({ QStringLiteral("P") }));
+
+    // Esc twice exits the whole session without leaving minimum mode.
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!stack->isVisible());
+    QCOMPARE(overlay->parentWidget(), static_cast< QWidget* >(f.window.get()));
+    QVERIFY(f.texts().contains(QStringLiteral("H")));
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!overlay->isVisible());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+
+    // Alt cancels an active preview as well.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(stack->isVisible());
+    f.pressAltFocus();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!overlay->isVisible());
+    f.releaseAltFocus();
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // A mouse press dismisses the preview and collapses it.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(stack->isVisible());
+    QTest::mouseClick(stack, Qt::LeftButton, Qt::NoModifier, QPoint(8, 8));
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!overlay->isVisible());
+
+    // An externally hidden popup (e.g. the platform closing it) also ends the session.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(stack->isVisible());
+    stack->hide();
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(!overlay->isVisible());
+}
+
+void SARibbonKeyTipTest::minimumModeFocusLossCollapsesPreview()
+{
+    TipFixture f;
+    SARibbonStackedWidget* stack = f.bar->ribbonStackedWidget();
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(stack->isVisible());
+
+    // Switching to another top-level window must dismiss and collapse, and must
+    // not steal activation back to the ribbon window.
+    QWidget other;
+    other.resize(320, 180);
+    other.show();
+    other.activateWindow();
+    QApplication::setActiveWindow(&other);
+    QTest::qWait(30);
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(!f.overlay()->isVisible());
+
+    other.close();
+    QCoreApplication::processEvents();
+}
+
+void SARibbonKeyTipTest::minimumModeModeChangeAndDisabledTab()
+{
+    TipFixture f;
+    SARibbonStackedWidget* stack = f.bar->ribbonStackedWidget();
+
+    // Switching into minimum mode from an active normal-mode session still cancels.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+
+    // A disabled tab stays in the root layer and does not open a preview.
+    SARibbonTabBar* tabBar = f.bar->ribbonTabBar();
+    QVERIFY(tabBar);
+    tabBar->setTabEnabled(1, false);
+    QCoreApplication::processEvents();
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!f.modelEnabled(QStringLiteral("I")));
+    f.typeKeyToFocus(Qt::Key_I);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(f.texts().contains(QStringLiteral("H")));
+    QVERIFY(!f.texts().contains(QStringLiteral("P")));
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // After re-enabling, a fresh session reaches the tab's command scope.
+    tabBar->setTabEnabled(1, true);
+    QCoreApplication::processEvents();
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_I);
+    QVERIFY(stack->isVisible());
+    QCOMPARE(f.bar->currentIndex(), 1);
+    QCOMPARE(f.texts(), QStringList({ QStringLiteral("P") }));
+
+    // Programmatic leave-minimum while a preview is open cancels cleanly.
+    f.bar->setMinimumMode(false);
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isMinimumMode());
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!f.overlay()->isVisible());
+    QVERIFY(stack->isVisible());
+    QVERIFY(!stack->isPopupMode());
+
+    // The normal inline mode still provides its command layer.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.texts().contains(QStringLiteral("S")));
+    f.typeKeyToFocus(Qt::Key_Escape);
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // Leaving minimum mode while only the root layer is active (no preview popup)
+    // cancels Key Tips and hides the badges as well.
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!stack->isVisible());
+    f.bar->setMinimumMode(false);
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isMinimumMode());
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(!f.overlay()->isVisible());
+}
+
+void SARibbonKeyTipTest::hiddenCategoriesKeepRootKeyTips()
+{
+    TipFixture f;
+    SARibbonStackedWidget* stack = f.bar->ribbonStackedWidget();
+
+    // Hiding one category removes only its tab tip; the other root candidates stay.
+    f.bar->hideCategory(f.insert);
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isCategoryVisible(f.insert));
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    const QStringList partial = f.texts();
+    QVERIFY(partial.contains(QStringLiteral("H")));
+    QVERIFY(partial.contains(QStringLiteral("V")));
+    QVERIFY(!partial.contains(QStringLiteral("I")));
+    QVERIFY(partial.contains(QStringLiteral("F")));
+    QVERIFY(partial.contains(QStringLiteral("A")));
+    QVERIFY(partial.contains(QStringLiteral("1")));
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(stack->isVisible());
+    QVERIFY(f.texts().contains(QStringLiteral("S")));
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!stack->isVisible());
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // Batch-hide the remaining categories in normal mode, then enter minimum mode:
+    // the non-tab root candidates still work.
+    f.bar->setMinimumMode(false);
+    QCoreApplication::processEvents();
+    f.bar->setCategoriesVisible({ f.home, f.view }, false);
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isCategoryVisible(f.home));
+    QVERIFY(!f.bar->isCategoryVisible(f.view));
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    const QStringList allHidden = f.texts();
+    QVERIFY(allHidden.contains(QStringLiteral("F")));
+    QVERIFY(allHidden.contains(QStringLiteral("A")));
+    QVERIFY(allHidden.contains(QStringLiteral("1")));
+    QVERIFY(!allHidden.contains(QStringLiteral("H")));
+    QVERIFY(!allHidden.contains(QStringLiteral("I")));
+    QVERIFY(!allHidden.contains(QStringLiteral("V")));
+    QSignalSpy saveSpy(f.save, &QAction::triggered);
+    f.typeKeyToFocus(Qt::Key_1);
+    QCOMPARE(saveSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+
+    // Restoring tabs in normal mode makes the tab tips available again.
+    f.bar->setMinimumMode(false);
+    QCoreApplication::processEvents();
+    f.bar->setCategoriesVisible({ f.home, f.insert, f.view }, true);
+    QCoreApplication::processEvents();
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    const QStringList restored = f.texts();
+    QVERIFY(restored.contains(QStringLiteral("H")));
+    QVERIFY(restored.contains(QStringLiteral("I")));
+    QVERIFY(restored.contains(QStringLiteral("V")));
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // Hiding the current category while already in minimum mode may leave the bar's
+    // own content popup visible (currentChanged opens it non-modally). Alt still takes
+    // over, closes that popup and shows the remaining root candidates.
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    f.bar->setCategoriesVisible({ f.home }, false);
+    QCoreApplication::processEvents();
+    QVERIFY(!f.bar->isCategoryVisible(f.home));
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    const QStringList afterMinHide = f.texts();
+    QVERIFY(afterMinHide.contains(QStringLiteral("I")));
+    QVERIFY(afterMinHide.contains(QStringLiteral("V")));
+    QVERIFY(!afterMinHide.contains(QStringLiteral("H")));
+    QVERIFY(afterMinHide.contains(QStringLiteral("F")));
+    f.typeKeyToFocus(Qt::Key_V);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(stack->isVisible());
+    QCOMPARE(f.bar->currentIndex(), 1);
+    QVERIFY(f.texts().contains(QStringLiteral("Z")));
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!stack->isVisible());
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+}
+
+void SARibbonKeyTipTest::embeddedButtonRowCommandTips()
+{
+    TipFixture f;
+    SARibbonButtonRow* row = new SARibbonButtonRow(f.homePanel);
+    row->setObjectName(QStringLiteral("testCommandRow"));
+    QAction* bold   = new QAction(QStringLiteral("Bold"), f.window.get());
+    QAction* italic = new QAction(QStringLiteral("Italic"), f.window.get());
+    bold->setObjectName(QStringLiteral("actBold"));
+    italic->setObjectName(QStringLiteral("actItalic"));
+    row->addAction(bold);
+    row->addSeparator();
+    row->addAction(italic);
+    QLabel* label = new QLabel(QStringLiteral("label"), row);
+    row->addWidget(label);
+    QVERIFY(f.bar->setActionKeyTip(bold, QStringLiteral("B")));
+    QVERIFY(f.bar->setActionKeyTip(italic, QStringLiteral("IT")));
+    f.homePanel->addWidget(row, SARibbonPanelItem::Medium);
+    QCoreApplication::processEvents();
+    QVERIFY(row->isVisible());
+
+    QSignalSpy boldSpy(bold, &QAction::triggered);
+    QSignalSpy italicSpy(italic, &QAction::triggered);
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(f.bar->isKeyTipsActive());
+    const QStringList tips = f.texts();
+    QCOMPARE(tips.size(), 5);
+    for (const QString& tip : { QStringLiteral("S"), QStringLiteral("C"), QStringLiteral("P"), QStringLiteral("B"), QStringLiteral("IT") }) {
+        QVERIFY2(tips.contains(tip), qPrintable(QStringLiteral("missing command tip %1 in %2").arg(tip, tips.join(","))));
+    }
+
+    // The row button's badge aligns with the row button.
+    SARibbonToolButton* italicButton = qobject_cast< SARibbonToolButton* >(row->widgetForAction(italic));
+    QVERIFY(italicButton);
+    QVERIFY(italicButton->isVisible());
+    const QRectF italicBadge = f.badgeRect(QStringLiteral("IT"));
+    QVERIFY(italicBadge.isValid());
+    const QRect italicAnchor(italicButton->mapTo(f.window.get(), QPoint(0, 0)), italicButton->size());
+    QVERIFY(qAbs(italicBadge.center().x() - QRectF(italicAnchor).center().x()) < 1.5);
+    QVERIFY(qAbs(italicBadge.top() - (QRectF(italicAnchor).top() + 2.0)) < 1.5);
+
+    // A direct panel button and a row button both trigger from the same scope.
+    f.typeKeyToFocus(Qt::Key_B);
+    QCOMPARE(boldSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    f.enterKeyTips();
+    f.typeKeyToFocus(Qt::Key_H);
+    f.typeKeyToFocus(Qt::Key_I);
+    QCOMPARE(f.texts(), QStringList({ QStringLiteral("IT") }));
+    f.typeKeyToFocus(Qt::Key_T);
+    QCOMPARE(italicSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+}
+
+void SARibbonKeyTipTest::windowButtonBarRootKeyTip()
+{
+    TipFixture f;
+    SARibbonSystemButtonBar* systemBar = f.window->windowButtonBar();
+    QVERIFY(systemBar);
+    QAction* login = new QAction(QStringLiteral("Login"), f.window.get());
+    login->setObjectName(QStringLiteral("actLogin"));
+    QSignalSpy loginSpy(login, &QAction::triggered);
+    systemBar->addAction(login);
+    QVERIFY(f.bar->setActionKeyTip(login, QStringLiteral("L")));
+    f.bar->updateRibbonGeometry();
+    QCoreApplication::processEvents();
+
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.texts().contains(QStringLiteral("L")));
+    // The built-in minimize/maximize/close glyphs are not action tips.
+    QVERIFY(!f.texts().contains(QStringLiteral("X")));
+    QVERIFY(!f.texts().contains(QStringLiteral("C")));
+    f.typeKeyToFocus(Qt::Key_L);
+    QCOMPARE(loginSpy.count(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // The same title-row command is available in minimum mode's root layer.
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.texts().contains(QStringLiteral("L")));
+    QVERIFY(f.texts().contains(QStringLiteral("A")));
+    f.typeKeyToFocus(Qt::Key_L);
+    QCOMPARE(loginSpy.count(), 2);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+}
+
+void SARibbonKeyTipTest::minimumModeMenuCommand()
+{
+    TipFixture f;
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.bar->ribbonStackedWidget()->isVisible());
+
+    QSignalSpy pasteSpy(f.paste, &QAction::triggered);
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->ribbonStackedWidget()->isVisible());
+
+    // A menu button in the preview collapses the preview, opens its menu and
+    // does not trigger the main action. The menu must stay usable afterwards.
+    bool sawPopup = false;
+    QTimer::singleShot(0, [ &sawPopup ]() {
+        if (QWidget* popup = QApplication::activePopupWidget()) {
+            sawPopup = true;
+            popup->close();
+        }
+    });
+    f.typeKeyToFocus(Qt::Key_P);
+    QCOMPARE(pasteSpy.count(), 0);
+    QVERIFY(sawPopup);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!f.bar->ribbonStackedWidget()->isVisible());
+    QTRY_VERIFY(QApplication::activePopupWidget() == nullptr);
+    // Closing a menu popup can leave the next test without an active window in
+    // the shared Qt test process; restore the normal test fixture foreground.
+    f.window->activateWindow();
+    QApplication::setActiveWindow(f.window.get());
+    QTest::qWait(20);
+    QCoreApplication::processEvents();
+}
+
+void SARibbonKeyTipTest::minimumModeExternalPopupTakeover()
+{
+    TipFixture f;
+    SARibbonStackedWidget* stack = f.bar->ribbonStackedWidget();
+    SARibbonTabBar* tabBar       = f.bar->ribbonTabBar();
+    QVERIFY(stack);
+    QVERIFY(tabBar);
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+
+    // A normal mouse click on another tab opens the bar's own non-modal content
+    // popup outside Key Tips.
+    const QRect tabRect = tabBar->tabRect(1);
+    QTest::mouseClick(tabBar, Qt::LeftButton, Qt::NoModifier, tabRect.center());
+    QTRY_VERIFY(stack->isVisible());
+    QCOMPARE(f.bar->currentIndex(), 1);
+    QVERIFY(!f.bar->isKeyTipsActive());
+
+    // Alt takes over: it closes that popup and draws the root layer on the main window.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(f.texts().contains(QStringLiteral("H")));
+    QVERIFY(f.texts().contains(QStringLiteral("I")));
+    QCOMPARE(f.overlay()->parentWidget(), static_cast< QWidget* >(f.window.get()));
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(f.bar->isMinimumMode());
+    QVERIFY(!stack->isVisible());
+}
+
+void SARibbonKeyTipTest::minimumModeAnimationPreview()
+{
+    TipFixture f;
+    SARibbonStackedWidget* stack = f.bar->ribbonStackedWidget();
+    QVERIFY(stack);
+    stack->setUseAnimation(true);
+    f.bar->setMinimumMode(true);
+    QCoreApplication::processEvents();
+    QVERIFY(f.bar->isMinimumMode());
+
+    // The preview must be laid out at full size before the command scope is
+    // collected, even when the caller enabled the popup show animation.
+    f.enterKeyTips();
+    QVERIFY(f.bar->isKeyTipsActive());
+    f.typeKeyToFocus(Qt::Key_H);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(stack->isVisible());
+    QVERIFY(!stack->isUseAnimation());
+    QVERIFY(f.texts().contains(QStringLiteral("S")));
+    QVERIFY(f.badgeRect(QStringLiteral("S")).isValid());
+
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(f.bar->isKeyTipsActive());
+    QVERIFY(!stack->isVisible());
+    QVERIFY(stack->isUseAnimation());
+    f.typeKeyToFocus(Qt::Key_Escape);
+    QVERIFY(!f.bar->isKeyTipsActive());
+    QVERIFY(stack->isUseAnimation());
+    QVERIFY(f.bar->isMinimumMode());
 }
 
 QTEST_MAIN(SARibbonKeyTipTest)

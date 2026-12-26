@@ -8,6 +8,7 @@
 #include "SARibbonPanel.h"
 #include "SARibbonQuickAccessBar.h"
 #include "SARibbonStackedWidget.h"
+#include "SARibbonSystemButtonBar.h"
 #include "SARibbonTabBar.h"
 #include "SARibbonToolButton.h"
 #include <SARibbonCore/SARibbonKeyTipLayout.h>
@@ -19,6 +20,7 @@
 #include <QInputMethod>
 #include <QKeyEvent>
 #include <QMenu>
+#include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
 #include <QWidgetAction>
@@ -97,13 +99,24 @@ SARibbonKeyTipController::SARibbonKeyTipController(SARibbonBar* bar) : QObject(b
     QGuiApplication* app = qobject_cast< QGuiApplication* >(QCoreApplication::instance());
     if (app) {
         connect(app, &QGuiApplication::focusWindowChanged, this, [ this ](QWindow* window) {
-            if (mState != State::Off && window != mTargetWindow) {
-                dismiss();
+            if (mState == State::Off || isOwnWindow(window)) {
+                return;
             }
+            if (mSuppressFocusDismiss) {
+                return;
+            }
+            // A preview collapse temporarily leaves no focus window; the main window
+            // is still the active widget window while focus is being restored.
+            if (!window && mTopWidget && mTopWidget->isActiveWindow()) {
+                return;
+            }
+            mRestoreFocusOnCollapse = false;
+            dismiss();
         });
         connect(app, &QGuiApplication::applicationStateChanged, this, [ this ](Qt::ApplicationState state) {
             Q_UNUSED(state)
             if (mState != State::Off) {
+                mRestoreFocusOnCollapse = false;
                 dismiss();
             }
         });
@@ -160,12 +173,119 @@ void SARibbonKeyTipController::onEnabledChanged()
     }
 }
 
+/**
+ * \if ENGLISH
+ * @brief React to the bar switching between minimum and normal mode
+ * @details Entering minimum mode always cancels active Key Tips (the content area
+ * collapses). Leaving minimum mode also cancels them when they own the popup preview,
+ * so the popup is collapsed before the bar turns it into an inline widget.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 响应 ribbon bar 在最小模式与正常模式之间切换
+ * @details 进入最小模式时始终取消正在显示的 Key Tips（内容区折叠）。离开最小模式时，
+ * 若当前 Key Tips 正持有弹出预览，也先取消，以便在 bar 把弹出窗口切回内联控件前收起预览。
+ * \endif
+ */
+void SARibbonKeyTipController::onRibbonModeChanged(bool minimum)
+{
+    // Any mode switch cancels an active layer, including leaving minimum mode
+    // while only the root badges are visible and no popup preview is owned.
+    if (minimum || mPreviewActive || (mBar && mBar->isMinimumMode())) {
+        dismiss();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief React when the bar shows the minimum-mode popup outside a Key Tips preview
+ * @details A popup opened by the mouse or by programmatic tab switching is a genuine
+ * blocking popup. If Key Tips are currently showing, dismiss them instead of mistaking
+ * that popup for their own preview.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 当 ribbon bar 在 Key Tips 预览之外显示最小化弹窗时响应
+ * @details 由鼠标或程序化切换页签打开的弹窗是真正的外部弹窗。若 Key Tips 正在显示，
+ * 直接取消它，而不是把这个弹窗误当作 Key Tips 自己的预览。
+ * \endif
+ */
+void SARibbonKeyTipController::onExternalPreviewShown()
+{
+    if (!mPreviewActive && mState != State::Off) {
+        mRestoreFocusOnCollapse = false;
+        dismiss();
+    }
+}
+
+/**
+ * \if ENGLISH
+ * @brief Collapse the minimum-mode preview popup owned by Key Tips
+ * @details Clears the preview flag before hiding so the resulting hide/focus events are
+ * not mistaken for an external dismissal. Focus returns to the widget that had it before
+ * the preview opened, with the ribbon tab bar as fallback, and the main window is
+ * reactivated because hiding a Qt::Popup does not restore it on every platform.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 收起由 Key Tips 持有的最小模式弹出预览
+ * @details 在隐藏前清除预览标记，避免随之而来的隐藏/焦点事件被误判为外部退出。
+ * 焦点恢复到预览打开前的控件（失效时退回页签栏），并重新激活主窗口，
+ * 因为隐藏 Qt::Popup 并非在所有平台都会自动恢复激活。
+ * \endif
+ */
+void SARibbonKeyTipController::collapsePreview()
+{
+    if (!mPreviewActive) {
+        return;
+    }
+    const QPointer< QWindow > previewWin = previewWindow();
+    QPointer< SARibbonStackedWidget > stack = mBar ? mBar->ribbonStackedWidget() : nullptr;
+    mPreviewActive          = false;
+    mSuppressFocusDismiss   = true;
+    mIgnoreNextMainActivate = true;
+    QPointer< SARibbonBar > barGuard(mBar);
+    if (mBar) {
+        mBar->hideMinimumModeKeyTipPreview();
+    }
+    if (mPreviewAnimationDisabled) {
+        mPreviewAnimationDisabled = false;
+        if (stack) {
+            stack->setUseAnimation(true);
+        }
+    }
+    QPointer< QWidget > focus = mFocusBeforePreview;
+    mFocusBeforePreview.clear();
+    if (barGuard) {
+        QWidget* top = barGuard->window();
+        QWindow* focusWindow = QGuiApplication::focusWindow();
+        // Restore focus/activation only while the main window still owns the
+        // foreground. When the dismissal was caused by the user switching to
+        // another window or application, stealing activation back would be wrong.
+        const bool shouldRestoreFocus =
+            top && top->isVisible() && QApplication::applicationState() == Qt::ApplicationActive && top->isActiveWindow()
+            && mRestoreFocusOnCollapse
+            && (!focusWindow || focusWindow == barGuard->window()->windowHandle() || focusWindow == targetWindow()
+                || (previewWin && focusWindow == previewWin));
+        if (shouldRestoreFocus) {
+            if (focus && focus->isVisible() && focus->isEnabled() && focus->window() == top) {
+                focus->setFocus(Qt::OtherFocusReason);
+            } else if (SARibbonTabBar* tabBar = barGuard->ribbonTabBar()) {
+                tabBar->setFocus(Qt::OtherFocusReason);
+            }
+            top->activateWindow();
+        }
+    }
+    QTimer::singleShot(0, this, [ this ]() { mSuppressFocusDismiss = false; });
+}
+
 void SARibbonKeyTipController::exitToOff()
 {
+    mState = State::Off;
+    collapsePreview();
     mSession.leave();
     mTargets.clear();
     mRuntimeDisabled.clear();
-    mState = State::Off;
     hideOverlay();
     setActiveFlag(false);
 }
@@ -195,6 +315,7 @@ bool SARibbonKeyTipController::handleBarEvent(QObject* watched, QEvent* event)
         syncAttachment();
         break;
     case QEvent::Hide:
+        mRestoreFocusOnCollapse = false;
         dismiss();
         syncApplicationFilter(false);
         releaseWindowClaim();
@@ -218,6 +339,16 @@ bool SARibbonKeyTipController::handleAppEvent(QObject* watched, QEvent* event)
     }
     const QEvent::Type type = event->type();
 
+    // An externally hidden/closed preview (e.g. the popup auto-closes after a click
+    // outside) ends the whole Key Tips session. Our own collapsePreview() clears
+    // mPreviewActive before hiding, so its hide event falls through here.
+    if (mPreviewActive && (watched == previewWidget() || watched == previewWindow())) {
+        if (type == QEvent::Hide || type == QEvent::Close) {
+            dismiss();
+            return false;
+        }
+    }
+
     if (watched == mTopWidget.data() || watched == mTargetWindow.data()) {
         switch (type) {
         case QEvent::Resize:
@@ -227,16 +358,38 @@ bool SARibbonKeyTipController::handleAppEvent(QObject* watched, QEvent* event)
             return false;
         case QEvent::Hide:
         case QEvent::Close:
-        case QEvent::WindowDeactivate:
         case QEvent::WindowBlocked:
-        case QEvent::WindowActivate:
         case QEvent::ApplicationActivate:
+            if (mState != State::Off) {
+                mRestoreFocusOnCollapse = false;
+                dismiss();
+            }
+            return false;
+        case QEvent::WindowDeactivate:
+            // Showing our own Qt::Popup preview may deactivate the main window; that
+            // is not a user focus loss. Genuine focus moves are caught by
+            // focusWindowChanged / applicationStateChanged.
+            // Collapsing our own popup / taking over an external ribbon popup can
+            // deactivate the main window before its activation event arrives.
+            if (isPreviewShown() || mIgnoreNextMainActivate) {
+                return false;
+            }
+            if (mState != State::Off) {
+                dismiss();
+            }
+            return false;
+        case QEvent::WindowActivate:
+            if (isPreviewShown() || mIgnoreNextMainActivate) {
+                mIgnoreNextMainActivate = false;
+                return false;
+            }
             if (mState != State::Off) {
                 dismiss();
             }
             return false;
         case QEvent::WindowStateChange:
             if (mState != State::Off) {
+                mRestoreFocusOnCollapse = false;
                 dismiss();
             }
             return false;
@@ -387,6 +540,11 @@ bool SARibbonKeyTipController::handleKeyPress(QObject* watched, QKeyEvent* event
         if (root.items.isEmpty()) {
             return false;
         }
+        // Alt takes over from a minimum-mode content popup that was opened by the
+        // bar (mouse/programmatic currentChanged): close it so the root layer sits
+        // on a clean main window again. The release then enters the root normally.
+        mIgnoreNextMainActivate = false;
+        closeExternalRibbonPopupForRoot();
         mState = State::Pending;
         return true;
     }
@@ -434,7 +592,8 @@ bool SARibbonKeyTipController::handleKeyPress(QObject* watched, QKeyEvent* event
                     exitToOff();
                     return true;
                 }
-                mState = State::Active;
+                mState                  = State::Active;
+                mRestoreFocusOnCollapse = true;
                 setActiveFlag(true);
                 updateOverlay();
                 const auto output = mSession.input(ch);
@@ -463,6 +622,11 @@ bool SARibbonKeyTipController::handleKeyPress(QObject* watched, QKeyEvent* event
             if (result == SARibbon::Core::SARibbonKeyTipSession::BackResult::Exited || !mSession.isActive()) {
                 exitToOff();
             } else {
+                // Popping the command scope while it owns the minimum-mode preview
+                // must collapse the popup and move the overlay back to the main window.
+                if (mPreviewActive && mSession.scopeDepth() <= 1) {
+                    collapsePreview();
+                }
                 updateOverlay();
             }
             return true;
@@ -533,7 +697,8 @@ bool SARibbonKeyTipController::handleKeyRelease(QObject* watched, QKeyEvent* eve
             exitToOff();
             return false;
         }
-        mState = State::Active;
+        mState                  = State::Active;
+        mRestoreFocusOnCollapse = true;
         setActiveFlag(true);
         updateOverlay();
         return true;
@@ -647,7 +812,34 @@ bool SARibbonKeyTipController::openScopeTarget(const QString& id)
     }
     mRuntimeDisabled.remove(id);
     hideOverlay();
+    const bool minimumMode = mBar->isMinimumMode();
+    if (minimumMode) {
+        // Remember the focus owner before the popup window takes focus so that
+        // collapsing the preview restores the user's previous editing context.
+        mFocusBeforePreview = QApplication::focusWidget();
+        mPreviewActive      = true;
+        // A show animation starts with a zero-height popup; Key Tips need the
+        // command widgets laid out synchronously to collect and anchor badges.
+        if (SARibbonStackedWidget* stack = mBar->ribbonStackedWidget()) {
+            if (stack->isUseAnimation()) {
+                stack->setUseAnimation(false);
+                mPreviewAnimationDisabled = true;
+            }
+        }
+    }
     mBar->setCurrentIndex(index);
+    if (!mBar || !category) {
+        if (mBar) {
+            exitToOff();
+        }
+        return true;
+    }
+    if (minimumMode) {
+        // Switching tabs already shows the popup non-modally through
+        // onCurrentRibbonTabChanged; re-selecting the current tab emits no signal,
+        // so ask the bar explicitly. The helper is idempotent when already visible.
+        mBar->showMinimumModeKeyTipPreview();
+    }
     if (category) {
         category->updateItemGeometry();
     }
@@ -819,6 +1011,18 @@ SARibbonKeyTipController::Collected SARibbonKeyTipController::collectRoot(bool r
         }
     }
 
+    // 3b. Custom actions added to the title-row window button group. The built-in
+    // minimize/maximize/close buttons are separate QToolButtons, so only actions
+    // explicitly added to the group's SARibbonButtonRow and carrying a Key Tip are
+    // collected here.
+    if (SARibbonSystemButtonBar* systemBar =
+            mBar->findChild< SARibbonSystemButtonBar* >(QStringLiteral("objSARibbonSystemButtonBar"))) {
+        if (SARibbonButtonRow* row =
+                systemBar->findChild< SARibbonButtonRow* >(QStringLiteral("SASystemButtonGroup"))) {
+            collectRow(row);
+        }
+    }
+
     // 4. Visible quick access buttons, auto-numbered 1-9.
     if (SARibbonQuickAccessBar* qat = mBar->quickAccessBar()) {
         QRect qatRect;
@@ -871,20 +1075,43 @@ SARibbonKeyTipController::Collected SARibbonKeyTipController::collectRoot(bool r
     return result;
 }
 
+/**
+ * \if ENGLISH
+ * @brief Collect command-layer Key Tip targets from one category page
+ * @details Collects both direct SARibbonToolButtons of each visible panel and the
+ * buttons owned by SARibbonButtonRows embedded in the panel (for example via
+ * panel->addWidget(row, Medium)). Row buttons whose action is a widget action,
+ * separator or colour button are skipped, the same as direct buttons. Targets from
+ * both sources are ordered by their visual y/x position, duplicate buttons/actions
+ * are emitted once, and anchors are mapped into the current overlay root so badges
+ * line up in normal mode and in the minimum-mode preview popup alike.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 从一个 category 页面采集命令层 Key Tip 目标
+ * @details 同时采集每个可见 panel 的直接 SARibbonToolButton，以及嵌入在 panel 中的
+ * SARibbonButtonRow（例如 panel->addWidget(row, Medium)）所拥有的按钮。与直接按钮一样，
+ * 跳过控件 action、分隔符和颜色按钮。两类目标按整体视觉 y/x 排序，重复的按钮/动作只生成
+ * 一次，锚点映射到当前覆盖层根控件，从而在普通模式与最小化预览弹窗中都能对齐。
+ * \endif
+ */
 SARibbonKeyTipController::Collected SARibbonKeyTipController::collectCommandScope(SARibbonCategory* category,
                                                                                   bool reportWarnings) const
 {
     Collected result;
-    if (!mBar || !category || !topWidget()) {
+    if (!mBar || !category) {
         return result;
     }
-    QWidget* top = topWidget();
-    if (!category->isVisibleTo(mBar) || !category->isVisible()) {
+    QWidget* root = overlayRoot();
+    if (!root || !root->isVisible()) {
         return result;
     }
-    const QRect topRect      = top->rect();
-    const QRect categoryRect = rectInTop(category);
-    if (categoryRect.isEmpty() || !categoryRect.intersects(topRect)) {
+    if (!category->isVisible() || !category->isVisibleTo(root)) {
+        return result;
+    }
+    const QRect rootRect     = root->rect();
+    const QRect categoryRect = rectInRoot(category, root);
+    if (categoryRect.isEmpty() || !categoryRect.intersects(rootRect)) {
         return result;
     }
 
@@ -894,7 +1121,7 @@ SARibbonKeyTipController::Collected SARibbonKeyTipController::collectCommandScop
 
     const QList< SARibbonPanel* > panels = category->panelList();
     for (SARibbonPanel* panel : panels) {
-        if (!panel || !panel->isVisibleTo(category) || !panel->isVisibleTo(mBar) || category->isPanelCompressed(panel)) {
+        if (!panel || !panel->isVisible() || !panel->isVisibleTo(root) || category->isPanelCompressed(panel)) {
             continue;
         }
         struct OrderedButton
@@ -903,12 +1130,42 @@ SARibbonKeyTipController::Collected SARibbonKeyTipController::collectCommandScop
             QPoint topLeftInCategory;
         };
         QVector< OrderedButton > ordered;
+        QSet< SARibbonToolButton* > seenButtons;
+        auto appendButton = [ & ](SARibbonToolButton* button) {
+            if (!button || !button->isVisible() || seenButtons.contains(button)) {
+                return;
+            }
+            seenButtons.insert(button);
+            ordered.append({ button, button->mapTo(category, QPoint(0, 0)) });
+        };
+
+        // Direct action buttons of the panel.
         const QList< SARibbonToolButton* > buttons = panel->ribbonToolButtons();
         for (SARibbonToolButton* button : buttons) {
-            if (!button) {
+            appendButton(button);
+        }
+        // Buttons hosted by SARibbonButtonRows placed inside this panel. The rows
+        // are direct panel children created by `panel->addWidget(row, ...)`.
+        const QList< SARibbonButtonRow* > rows =
+            panel->findChildren< SARibbonButtonRow* >(QString(), Qt::FindDirectChildrenOnly);
+        for (SARibbonButtonRow* row : rows) {
+            if (!row || !row->isVisible() || !row->isVisibleTo(root)) {
                 continue;
             }
-            ordered.append({ button, button->mapTo(category, QPoint(0, 0)) });
+            const QList< QAction* > rowActions = row->actions();
+            for (QAction* action : rowActions) {
+                if (!action || action->isSeparator() || qobject_cast< QWidgetAction* >(action)) {
+                    continue;
+                }
+                SARibbonToolButton* button = qobject_cast< SARibbonToolButton* >(row->widgetForAction(action));
+                if (!button || button->defaultAction() != action || qobject_cast< SARibbonColorToolButton* >(button)) {
+                    continue;
+                }
+                if (!button->isVisibleTo(row) || !button->isVisibleTo(root)) {
+                    continue;
+                }
+                appendButton(button);
+            }
         }
         std::sort(ordered.begin(), ordered.end(), [](const OrderedButton& a, const OrderedButton& b) {
             if (a.topLeftInCategory.y() != b.topLeftInCategory.y()) {
@@ -919,6 +1176,7 @@ SARibbonKeyTipController::Collected SARibbonKeyTipController::collectCommandScop
             }
             return std::less< SARibbonToolButton* >()(a.button, b.button);
         });
+        QSet< QAction* > seenActions;
         for (const OrderedButton& entry : ordered) {
             SARibbonToolButton* button = entry.button;
             if (qobject_cast< SARibbonColorToolButton* >(button)) {
@@ -928,18 +1186,22 @@ SARibbonKeyTipController::Collected SARibbonKeyTipController::collectCommandScop
             if (!action || action->isSeparator() || qobject_cast< QWidgetAction* >(action)) {
                 continue;
             }
-            if (!button->isVisibleTo(panel) || !button->isVisibleTo(category) || !button->isVisibleTo(mBar)
+            if (seenActions.contains(action)) {
+                continue;
+            }
+            if (!button->isVisibleTo(panel) || !button->isVisibleTo(category) || !button->isVisibleTo(root)
                 || !action->isVisible()) {
                 continue;
             }
-            const QRect buttonRect = rectInTop(button);
-            if (buttonRect.isEmpty() || !buttonRect.intersects(categoryRect) || !buttonRect.intersects(topRect)) {
+            const QRect buttonRect = rectInRoot(button, root);
+            if (buttonRect.isEmpty() || !buttonRect.intersects(categoryRect) || !buttonRect.intersects(rootRect)) {
                 continue;
             }
             const QString tip = mBar->keyTipForAction(action);
             if (tip.isEmpty()) {
                 continue;
             }
+            seenActions.insert(action);
             const QString id = nextId();
             SARibbon::Core::SARibbonKeyTipItem item;
             item.id      = id;
@@ -979,6 +1241,7 @@ void SARibbonKeyTipController::syncAttachment()
     }
     QWidget* top = mBar->window();
     if (top != mTopWidget.data()) {
+        collapsePreview();
         if (mOverlay) {
             mOverlay->hide();
             mOverlay->deleteLater();
@@ -1098,9 +1361,69 @@ QWindow* SARibbonKeyTipController::targetWindow() const
     return top ? top->windowHandle() : nullptr;
 }
 
+SARibbonStackedWidget* SARibbonKeyTipController::previewWidget() const
+{
+    if (!mPreviewActive || !mBar) {
+        return nullptr;
+    }
+    return mBar->ribbonStackedWidget();
+}
+
+bool SARibbonKeyTipController::isPreviewShown() const
+{
+    SARibbonStackedWidget* preview = previewWidget();
+    return preview && preview->isVisible() && preview->isPopupMode();
+}
+
+bool SARibbonKeyTipController::isRibbonPopupVisible() const
+{
+    if (!mBar || !mBar->isMinimumMode()) {
+        return false;
+    }
+    SARibbonStackedWidget* stack = mBar->ribbonStackedWidget();
+    return stack && stack->isVisible() && stack->isPopupMode();
+}
+
+QWindow* SARibbonKeyTipController::ribbonPopupWindow() const
+{
+    if (!mBar) {
+        return nullptr;
+    }
+    SARibbonStackedWidget* stack = mBar->ribbonStackedWidget();
+    return stack ? stack->windowHandle() : nullptr;
+}
+
+QWidget* SARibbonKeyTipController::overlayRoot() const
+{
+    if (isPreviewShown()) {
+        return previewWidget();
+    }
+    return topWidget();
+}
+
+QWindow* SARibbonKeyTipController::previewWindow() const
+{
+    QWidget* preview = previewWidget();
+    return preview ? preview->windowHandle() : nullptr;
+}
+
+bool SARibbonKeyTipController::isOwnWindow(QWindow* window) const
+{
+    if (!window) {
+        return false;
+    }
+    if (window == mTargetWindow) {
+        return true;
+    }
+    if (!mBar || !mBar->isMinimumMode()) {
+        return false;
+    }
+    return window == ribbonPopupWindow();
+}
+
 bool SARibbonKeyTipController::canEnterBase() const
 {
-    if (!mBar || !mBar->isKeyTipsEnabled() || !mBar->isEnabled() || !mBar->isVisible() || mBar->isMinimumMode()) {
+    if (!mBar || !mBar->isKeyTipsEnabled() || !mBar->isEnabled() || !mBar->isVisible()) {
         return false;
     }
     QWidget* top    = topWidget();
@@ -1108,17 +1431,51 @@ bool SARibbonKeyTipController::canEnterBase() const
     if (!top || !window || !top->isVisible() || !window->isVisible() || !top->isEnabled()) {
         return false;
     }
-    if (!top->isActiveWindow() || !window->isActive()) {
-        return false;
-    }
-    if (QGuiApplication::focusWindow() != window) {
-        return false;
+    const bool previewShown   = isPreviewShown();
+    const bool externalPopup  = isRibbonPopupVisible() && !mPreviewActive;
+    if (previewShown || externalPopup) {
+        // The popup is a Qt::Popup top-level: it is the active popup widget and may
+        // own the focus window (offscreen) or leave the focus window on the main
+        // window while its focus widget lives in the popup (Windows).
+        QWindow* popupWindow = ribbonPopupWindow();
+        QWindow* focusWindow = QGuiApplication::focusWindow();
+        if (!popupWindow || !popupWindow->isVisible()) {
+            return false;
+        }
+        if (focusWindow != window && focusWindow != popupWindow) {
+            return false;
+        }
+    } else {
+        if (!top->isActiveWindow() || !window->isActive()) {
+            return false;
+        }
+        QWindow* focusWindow = QGuiApplication::focusWindow();
+        if (focusWindow != window) {
+            // After collapsing the minimum-mode popup some platforms/plugins leave
+            // the hidden popup window reported as the focus window until activation
+            // settles. The main window is still active, so treat that as stale.
+            SARibbonStackedWidget* stack = mBar->ribbonStackedWidget();
+            const bool staleMinModeFocus =
+                mBar->isMinimumMode() && stack && !stack->isVisible()
+                && (!focusWindow || (stack->windowHandle() && focusWindow == stack->windowHandle()));
+            if (!staleMinModeFocus) {
+                return false;
+            }
+        }
     }
     if (QGuiApplication::modalWindow()) {
         return false;
     }
-    if (QApplication::activeModalWidget() || QApplication::activePopupWidget()) {
+    if (QApplication::activeModalWidget()) {
         return false;
+    }
+    if (QWidget* activePopup = QApplication::activePopupWidget()) {
+        // The ribbon's own minimum-mode popup is ours, not a blocking popup. This
+        // covers the Key Tips preview as well as a content popup opened by the bar.
+        const bool ownPopup = (previewShown || externalPopup) && activePopup == mBar->ribbonStackedWidget();
+        if (!ownPopup) {
+            return false;
+        }
     }
     if (QInputMethod* im = QGuiApplication::inputMethod()) {
         if (im->isVisible()) {
@@ -1134,12 +1491,64 @@ bool SARibbonKeyTipController::belongsToTargetWindow(QObject* watched) const
         return false;
     }
     if (QWidget* widget = qobject_cast< QWidget* >(watched)) {
-        return widget->window() == mTopWidget.data();
+        if (widget->window() == mTopWidget.data()) {
+            return true;
+        }
+        if (mBar && mBar->isMinimumMode()) {
+            SARibbonStackedWidget* stack = mBar->ribbonStackedWidget();
+            return stack && widget->window() == stack;
+        }
+        return false;
     }
     if (QWindow* window = qobject_cast< QWindow* >(watched)) {
-        return window == mTargetWindow.data();
+        if (window == mTargetWindow.data()) {
+            return true;
+        }
+        if (mBar && mBar->isMinimumMode()) {
+            SARibbonStackedWidget* stack = mBar->ribbonStackedWidget();
+            return stack && stack->windowHandle() && window == stack->windowHandle();
+        }
+        return false;
     }
     return false;
+}
+
+/**
+ * \if ENGLISH
+ * @brief Close an already visible minimum-mode content popup before showing root Key Tips
+ * @details The bar opens its content popup non-modally when the current tab changes in
+ * minimum mode. Pressing Alt while that popup is visible takes over from it: the popup
+ * is hidden, focus returns to the ribbon tab bar and the root layer is drawn on the main
+ * window. Nothing happens when the visible popup is already the Key Tips preview.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 在显示根层 Key Tips 前关闭已可见的最小化内容弹窗
+ * @details 最小模式下当前页签变化时，ribbon bar 会非模态打开内容弹窗。弹窗可见时按 Alt
+ * 会接管它：隐藏弹窗、把焦点交还页签栏，并在主窗口显示根层。若可见弹窗已是 Key Tips
+ * 预览则不做任何处理。
+ * \endif
+ */
+void SARibbonKeyTipController::closeExternalRibbonPopupForRoot()
+{
+    if (!mBar || !isRibbonPopupVisible() || mPreviewActive) {
+        return;
+    }
+    QWidget* top = mBar->window();
+    mSuppressFocusDismiss = true;
+    mIgnoreNextMainActivate = true;
+    mBar->hideMinimumModeKeyTipPreview();
+    if (SARibbonTabBar* tabBar = mBar->ribbonTabBar()) {
+        tabBar->setFocus(Qt::OtherFocusReason);
+    }
+    // Reactivate after hiding: on some platforms the owner window only becomes
+    // inactive once the Qt::Popup has been hidden, so checking before hide skipped
+    // the activation and left the root layer without a valid active window.
+    if (top && top->isVisible()) {
+        top->activateWindow();
+        QApplication::setActiveWindow(top);
+    }
+    QTimer::singleShot(0, this, [ this ]() { mSuppressFocusDismiss = false; });
 }
 
 bool SARibbonKeyTipController::isPureAltModifiers(Qt::KeyboardModifiers modifiers) const
@@ -1187,11 +1596,15 @@ bool SARibbonKeyTipController::isModifierKey(int key)
 
 QRect SARibbonKeyTipController::rectInTop(QWidget* widget) const
 {
-    QWidget* top = topWidget();
-    if (!widget || !top) {
+    return rectInRoot(widget, topWidget());
+}
+
+QRect SARibbonKeyTipController::rectInRoot(QWidget* widget, QWidget* root) const
+{
+    if (!widget || !root) {
         return QRect();
     }
-    return QRect(widget->mapTo(top, QPoint(0, 0)), widget->size());
+    return QRect(widget->mapTo(root, QPoint(0, 0)), widget->size());
 }
 
 void SARibbonKeyTipController::ensureOverlay(QWidget* top)
@@ -1211,7 +1624,7 @@ void SARibbonKeyTipController::ensureOverlay(QWidget* top)
 
 void SARibbonKeyTipController::hideOverlay()
 {
-    if (mOverlay && mOverlay->isVisible()) {
+    if (mOverlay) {
         mOverlay->hide();
     }
 }
@@ -1223,8 +1636,8 @@ void SARibbonKeyTipController::updateOverlay()
         return;
     }
     QToolTip::hideText();
-    QWidget* top = topWidget();
-    if (!top || !top->isVisible()) {
+    QWidget* root = overlayRoot();
+    if (!root || !root->isVisible()) {
         dismiss();
         return;
     }
@@ -1233,7 +1646,7 @@ void SARibbonKeyTipController::updateOverlay()
         hideOverlay();
         return;
     }
-    ensureOverlay(top);
+    ensureOverlay(root);
     if (!mOverlay) {
         return;
     }
@@ -1250,7 +1663,7 @@ void SARibbonKeyTipController::updateOverlay()
         layoutEntry.placement = item.placement;
         layoutEntries.append(layoutEntry);
     }
-    const QVector< QRectF > rects = SARibbon::Core::SARibbonKeyTipLayout::layout(layoutEntries, QRectF(top->rect()));
+    const QVector< QRectF > rects = SARibbon::Core::SARibbonKeyTipLayout::layout(layoutEntries, QRectF(root->rect()));
     QVector< SARibbonKeyTipOverlay::Entry > overlayEntries;
     overlayEntries.reserve(items.size());
     for (int i = 0; i < items.size() && i < rects.size(); ++i) {
@@ -1286,7 +1699,8 @@ void SARibbonKeyTipController::enterRoot(const Collected& root)
         exitToOff();
         return;
     }
-    mState = State::Active;
+    mState                  = State::Active;
+    mRestoreFocusOnCollapse = true;
     setActiveFlag(true);
     updateOverlay();
 }

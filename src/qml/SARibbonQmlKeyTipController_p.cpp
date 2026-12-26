@@ -161,6 +161,7 @@ void RibbonKeyTipController::detach()
     mRuntimeDisabled.clear();
     mState         = State::Off;
     mSuppressedKey = 0;
+    mOwnsMinimumPreview = false;
     syncApplicationFilter(false);
     releaseWindowClaim();
     if (mOverlay) {
@@ -209,6 +210,30 @@ void RibbonKeyTipController::exitToOff()
     mState = State::Off;
     hideOverlay();
     setActiveFlag(false);
+    collapseOwnedMinimumPreview();
+}
+
+/**
+ * \if ENGLISH
+ * @brief Collapse the minimum-mode category preview when Key Tips expanded it
+ * @details A preview the user had already expanded before entering Key Tips is
+ *          left untouched; only the expansion requested by this controller is undone.
+ * \endif
+ *
+ * \if CHINESE
+ * @brief 若最小化预览由 Key Tips 自行展开，则收起它
+ * @details 进入 Key Tips 前用户已手动展开的预览保持不变，只撤销控制器请求的展开。
+ * \endif
+ */
+void RibbonKeyTipController::collapseOwnedMinimumPreview()
+{
+    if (!mOwnsMinimumPreview) {
+        return;
+    }
+    mOwnsMinimumPreview = false;
+    if (mBar && mBar->isMinimumMode() && mBar->isMinimumModeExpanded()) {
+        mBar->setMinimumModeExpanded(false);
+    }
 }
 
 void RibbonKeyTipController::connectWindowSignals()
@@ -439,6 +464,9 @@ bool RibbonKeyTipController::hasBlockingPopup() const
             return true;
         }
     }
+    // The minimum-mode category preview is an inline region of the bar leaf,
+    // not a Popup: it never matches the Popup scan below and therefore cannot
+    // be mistaken for a blocking popup.
     const QList< RibbonToolButton* > buttons = mBar->findChildren< RibbonToolButton* >();
     for (RibbonToolButton* button : buttons) {
         if (button && button->isMenuVisible()) {
@@ -469,7 +497,7 @@ bool RibbonKeyTipController::hasBlockingPopup() const
 bool RibbonKeyTipController::canEnterBase() const
 {
     if (!mBar || !mWindow || !mBar->isKeyTipsEnabled() || !mBar->isEnabled() || !mBar->isVisible() || mBar->width() <= 0
-        || mBar->height() <= 0 || mBar->isMinimumMode() || mBar->isMinimumModeExpanded()) {
+        || mBar->height() <= 0) {
         return false;
     }
     if (!mWindow->isVisible() || !mWindow->isActive()) {
@@ -725,6 +753,13 @@ bool RibbonKeyTipController::handleKeyPress(QObject* watched, QKeyEvent* event)
             if (result == SARibbon::Core::SARibbonKeyTipSession::BackResult::Exited || !mSession.isActive()) {
                 exitToOff();
             } else {
+                // Popping back to the root layer collapses a preview the controller
+                // expanded, matching the widgets frontend; a preview the user opened
+                // before Key Tips stays theirs and is left untouched.
+                if (result == SARibbon::Core::SARibbonKeyTipSession::BackResult::ScopePopped
+                    && mSession.scopeDepth() <= 1) {
+                    collapseOwnedMinimumPreview();
+                }
                 updateOverlay();
             }
             return true;
@@ -975,7 +1010,17 @@ bool RibbonKeyTipController::openScopeTarget(const QString& id)
         mBar->setCurrentIndex(index);
     } else {
         mBar->setCurrentIndex(index);
-        QMetaObject::invokeMethod(mBar.data(), "polish", Qt::QueuedConnection);
+        // Same index: setCurrentIndex returns early, so nudge the bar to run
+        // the layout pass that publishes the pending category geometry.
+        mBar->polish();
+    }
+    // Minimum mode: the current category is hidden until the preview is
+    // expanded. Expand it for the scope handoff and remember ownership so the
+    // exit path restores the collapsed bar; a preview the user had already
+    // expanded before Key Tips stays theirs.
+    if (mBar->isMinimumMode() && !mBar->isMinimumModeExpanded()) {
+        mOwnsMinimumPreview = true;
+        mBar->setMinimumModeExpanded(true);
     }
     QTimer::singleShot(0, this, [ this, generation ]() {
         if (generation == mScopeGeneration && mWaitingForScope && mScopeLayoutSeen && !mScopeFinalQueued) {
